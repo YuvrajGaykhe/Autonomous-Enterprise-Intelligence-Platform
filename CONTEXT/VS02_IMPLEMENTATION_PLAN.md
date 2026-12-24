@@ -38,6 +38,10 @@ the customer it joins to the scope, so that two rows could come back under one c
 fixture, configuration, migration, frontend or README file. The implementation of the decision is
 the commit that follows it (§B7).**
 
+**VS-02 is COMPLETE and this plan is closed (2026-12-24, §0.19). The owner approved VS02-M4 and
+VS02-M5 on that date and directed the closure commit, `docs: close VS-02 implementation plan`. The
+paragraphs above are kept as written at their dates.**
+
 | Milestone | Status | Evidence |
 |---|---|---|
 | **VS02-M0** — pre-flight baseline | COMPLETE (2026-10-01) | §0.11; measured at `b0fcaa2`; recorded by the commit `VS-02: record the M0 baseline` |
@@ -1521,6 +1525,66 @@ The order and collation ones cannot show on this server: every database here has
 The real repository was never mutated.
 
 Python 3.11.18; Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39; PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit; pytest 9.2.0, SQLAlchemy 2.0.59, psycopg2-binary 2.9.13, PyYAML 6.0.5, pydantic 2.14.4, fastapi 0.168.4, ruff 0.16.7.
+
+## 0.19 Closure (2026-12-24)
+
+**The owner's approval.** The owner approved VS02-M4 and then VS02-M5, both on 2026-12-24, and
+directed this closure. Its commit changes this file and appends §20 to
+`CONTEXT/AI_CEO_PROJECT_CONTEXT.md`, and nothing else.
+
+**The criteria of §A26.** All sixteen hold on the tree committed as `9c77551`, measured before that
+commit by one run of `make verify-vs02 ARGS="--with-tests"`: exit 0, 17 passed, 0 failed, 0 skipped.
+
+| Criterion | Proved by |
+|---|---|
+| 1 | `V2.1`, `V2.1b`, and the command's exit status |
+| 2 | `V2.3` |
+| 3 | `V2.4`, with `V2.9` for the risk bands |
+| 4 | `V2.5`; the leave-out by named test 3 in `V2.13` |
+| 5 | `V2.6` |
+| 6 | `V2.7` |
+| 7 | `V2.8` |
+| 8 | `V2.9`; named test 10 in `V2.13` |
+| 9 | `V2.2` |
+| 10 | named tests 9 and 24 in `V2.13` |
+| 11 | `V2.10` |
+| 12 | `V2.11` |
+| 13 | `V2.12` |
+| 14 | `V2.13` |
+| 15 | `V2.14` |
+| 16 | `V2.15` |
+
+**Deviations and limits of the evidence.**
+
+1. **The environment.** M4 and M5 were built and measured in a Linux cloud container on Python
+   3.11.18, not on the machine M0 to M3 were measured on. The packages came from `pyproject.toml`
+   and resolved SQLAlchemy 2.0.59, ruff 0.16.7 and mypy 2.3.1. The full command was completed once.
+   The Docker image was not rebuilt or run, and `make verify-layer1` was not run.
+2. **Coverage and the network.** Two frozen connector tests expect a connection to `192.0.2.1` to
+   time out. The container's network refuses it at once, which leaves four statements of
+   `app/connectors/odoo.py` and `app/connectors/rest.py` unexecuted. 100% was measured with a local
+   route that drops that traffic, so that the connection times out as the tests intend.
+3. **A gate run that was stopped.** The first final run used a stand-in that assigned `192.0.2.1` to
+   the machine. A parallel run of the suite then failed
+   `test_a_socket_that_cannot_be_bound_is_refused` in the VS-01 and the VS-02 acceptance tests,
+   which need that address to be unassigned. The run was stopped, the stand-in replaced, and the
+   command run again from the start. No code or test was changed for it.
+4. **The strategy document.** §B5 records the hash of the owner's uncommitted change to
+   `CONTEXT/AI_CEO_POST_LAYER1_STRATEGY.md`. That change is not in the container's clone, so the
+   hash was not measured at M4 or M5. Neither commit touches the file.
+5. **The seeded-fault review of the command** (§0.18) is a development check and not a criterion.
+
+**Open, and outside VS-02.**
+
+- `frontend/tests/contract/fixtures.test.ts` fails: 579 of the frontend's 580 unit and contract
+  tests pass. The test requires the backend to be the one its recorded fixtures were taken from
+  (`2b43522`), and VS-02 adds to `app/` and `config/`. It failed at `e30ddc1`, before M4. Recording
+  the fixtures again is a change under `frontend/**`, which SD-6 freezes, so it needs the owner's
+  approval.
+- The README's "What each layer covers" table and its "Related checks" section name
+  `make verify-vs01` and not `make verify-vs02`. §B3 allows no other README line to change.
+- As in VS-01, `as_of=0` is read as 1970-01-01, and a blank `source_system` answers `500`.
+- Nothing is deployed. The hosted site does not serve the pipeline route.
 
 ---
 
