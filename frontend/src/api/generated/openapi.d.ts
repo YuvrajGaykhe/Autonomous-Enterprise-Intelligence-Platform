@@ -532,6 +532,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pipeline/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pipeline View
+         * @description The open pipeline: totals, partitions, concentration, deals, limitations and citations.
+         */
+        get: operations["get_pipeline_view_api_v1_pipeline_view_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1496,6 +1516,514 @@ export interface components {
             offset: number;
             /** Items */
             items: components["schemas"]["OrganizationCanonical"][];
+        };
+        /**
+         * PipelineAmount
+         * @description An open exposure in one currency, unweighted and weighted by stated probability.
+         */
+        PipelineAmount: {
+            /** Currency */
+            currency: string;
+            /**
+             * Unweighted
+             * @description A decimal in plain notation, as a string
+             */
+            unweighted: string;
+            /**
+             * Weighted
+             * @description A decimal in plain notation, as a string
+             */
+            weighted: string;
+        };
+        /**
+         * PipelineBandBucket
+         * @description The deals of the customers in one risk band. A band groups and is never applied.
+         */
+        PipelineBandBucket: {
+            /** Key */
+            key: string;
+            /** Deal Count */
+            deal_count: number;
+            /** Deal Ids */
+            deal_ids: string[];
+            /** Native */
+            native: components["schemas"]["PipelineAmount"][];
+            base: components["schemas"]["PipelineAmount"];
+            /** Customer Count */
+            customer_count: number;
+            /** Customer Ids */
+            customer_ids: string[];
+        };
+        /**
+         * PipelineBucket
+         * @description Open valued deals under one key. native is per currency and is never summed.
+         */
+        PipelineBucket: {
+            /** Key */
+            key: string;
+            /** Deal Count */
+            deal_count: number;
+            /** Deal Ids */
+            deal_ids: string[];
+            /** Native */
+            native: components["schemas"]["PipelineAmount"][];
+            base: components["schemas"]["PipelineAmount"];
+        };
+        /**
+         * PipelineCitation
+         * @description The canonical deal field a stated value was read from.
+         */
+        PipelineCitation: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "record";
+            /**
+             * Entity
+             * @constant
+             */
+            entity: "deals";
+            /** Id */
+            id: string;
+            /** Field */
+            field: string;
+        };
+        /**
+         * PipelineClosedDeal
+         * @description A closed deal: its stage and its activity, and no amount.
+         */
+        PipelineClosedDeal: {
+            /** Id */
+            id: string;
+            /** Stage */
+            stage: string | null;
+            /**
+             * Is Active
+             * @constant
+             */
+            is_active: false;
+        };
+        /**
+         * PipelineConcentration
+         * @description How concentrated one total is. With no open exposure it states no share and says why.
+         */
+        PipelineConcentration: {
+            /** Currency */
+            currency: string;
+            /** Rate Set Version */
+            rate_set_version: string;
+            /**
+             * Total
+             * @description A decimal in plain notation, as a string
+             */
+            total: string;
+            /** Holder Count */
+            holder_count: number;
+            /** Top */
+            top: components["schemas"]["PipelineHolder"][];
+            /** Cumulative */
+            cumulative: components["schemas"]["PipelineCumulativeShare"][];
+            /** Hhi */
+            hhi: string | null;
+            /** Reason */
+            reason: "NO_OPEN_EXPOSURE" | null;
+        };
+        /**
+         * PipelineConcentrationPair
+         * @description Concentration of the unweighted and of the weighted total.
+         */
+        PipelineConcentrationPair: {
+            unweighted: components["schemas"]["PipelineConcentration"];
+            weighted: components["schemas"]["PipelineConcentration"];
+        };
+        /**
+         * PipelineConcentrations
+         * @description Concentration by customer and by owner.
+         */
+        PipelineConcentrations: {
+            by_customer: components["schemas"]["PipelineConcentrationPair"];
+            by_owner: components["schemas"]["PipelineConcentrationPair"];
+        };
+        /**
+         * PipelineCumulativeShare
+         * @description The share of the total held by the largest holders, up to this many.
+         */
+        PipelineCumulativeShare: {
+            /** Holders */
+            holders: number;
+            /**
+             * Share
+             * @description A decimal in plain notation, as a string
+             */
+            share: string;
+        };
+        /**
+         * PipelineCurrencyBucket
+         * @description The deals held in one currency, and the rate applied to them.
+         */
+        PipelineCurrencyBucket: {
+            /** Key */
+            key: string;
+            /** Deal Count */
+            deal_count: number;
+            /** Deal Ids */
+            deal_ids: string[];
+            /** Native */
+            native: components["schemas"]["PipelineAmount"][];
+            base: components["schemas"]["PipelineAmount"];
+            /**
+             * Rate To Base
+             * @description A decimal in plain notation, as a string
+             */
+            rate_to_base: string;
+        };
+        /**
+         * PipelineCustomerBucket
+         * @description One customer's deals with its stored band and verdict, or the deals with no customer.
+         */
+        PipelineCustomerBucket: {
+            /** Key */
+            key: string;
+            /** Deal Count */
+            deal_count: number;
+            /** Deal Ids */
+            deal_ids: string[];
+            /** Native */
+            native: components["schemas"]["PipelineAmount"][];
+            base: components["schemas"]["PipelineAmount"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "CUSTOMER" | "UNLINKED";
+            /** Band */
+            band: ("CRITICAL" | "ELEVATED" | "WATCH" | "NONE" | "UNASSESSED") | null;
+            /** Executive Worthy */
+            executive_worthy: boolean | null;
+        };
+        /**
+         * PipelineDealCounts
+         * @description Every deal in scope, counted by state and by stage.
+         */
+        PipelineDealCounts: {
+            /** Total */
+            total: number;
+            /** Open */
+            open: number;
+            /** Open Valued */
+            open_valued: number;
+            /** Open Unvalued */
+            open_unvalued: number;
+            /** Closed */
+            closed: number;
+            /** Unvalued Deal Ids */
+            unvalued_deal_ids: string[];
+            /** By Stage */
+            by_stage: components["schemas"]["PipelineStageCount"][];
+        };
+        /**
+         * PipelineEntityCounts
+         * @description Records in scope per canonical entity type.
+         */
+        PipelineEntityCounts: {
+            /** Organizations */
+            organizations: number;
+            /** Employees */
+            employees: number;
+            /** Customers */
+            customers: number;
+            /** Deals */
+            deals: number;
+            /** Projects */
+            projects: number;
+            /** Support Tickets */
+            support_tickets: number;
+            /** Documents */
+            documents: number;
+        };
+        /**
+         * PipelineFx
+         * @description The whole rate set. It is a stated assumption, not a market quotation.
+         */
+        PipelineFx: {
+            /** Base Currency */
+            base_currency: string;
+            /** Rate Set Version */
+            rate_set_version: string;
+            /**
+             * Rate As Of Date
+             * @description A date, YYYY-MM-DD
+             */
+            rate_as_of_date: string;
+            /** Rate Set Digest */
+            rate_set_digest: string;
+            /**
+             * Standing
+             * @constant
+             */
+            standing: "STATED_ASSUMPTION";
+            /** Source Note */
+            source_note: string;
+            /** Rates */
+            rates: components["schemas"]["PipelineRate"][];
+            /** Used Currencies */
+            used_currencies: string[];
+        };
+        /**
+         * PipelineHolder
+         * @description One of the largest holders. pseudo marks a bucket that is not a customer or employee.
+         */
+        PipelineHolder: {
+            /** Key */
+            key: string;
+            /** Pseudo */
+            pseudo: boolean;
+            /**
+             * Amount
+             * @description A decimal in plain notation, as a string
+             */
+            amount: string;
+            /**
+             * Share
+             * @description A decimal in plain notation, as a string
+             */
+            share: string;
+        };
+        /**
+         * PipelineLimitationText
+         * @description One limitation code of the view, with its wording.
+         */
+        PipelineLimitationText: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "NO_LOST_STAGE" | "NO_ACTUAL_CLOSE_DATE" | "NO_DEAL_HISTORY" | "FX_STATED_ASSUMPTION" | "SHARES_FOLLOW_RATES" | "SOURCE_STATED_PROBABILITY" | "SINGLE_SOURCE_SYSTEM" | "PERIOD_HORIZON" | "BAND_IS_NOT_MONEY";
+            /** Text */
+            text: string;
+        };
+        /**
+         * PipelineNote
+         * @description A data-quality note on one deal, or on the scope when entity and id are null.
+         */
+        PipelineNote: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "INCOMPLETE_DEAL" | "NEGATIVE_AMOUNT" | "STAGE_ACTIVITY_MISMATCH" | "OWNER_KEY_MISSING" | "OWNER_KEY_UNRESOLVED" | "CUSTOMER_KEY_MISSING" | "CUSTOMER_KEY_UNRESOLVED" | "EXPECTED_CLOSE_MISSING" | "NO_ASSESSMENT_FOR_SCOPE";
+            /** Entity */
+            entity: "deals" | null;
+            /** Id */
+            id: string | null;
+            /** Fields */
+            fields: string[];
+            /** Key */
+            key: string | null;
+        };
+        /**
+         * PipelineOpenDeal
+         * @description An open deal as stored. The three computed amounts are null when it cannot be valued.
+         */
+        PipelineOpenDeal: {
+            /** Id */
+            id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OPEN_VALUED" | "OPEN_UNVALUED";
+            /** Stage */
+            stage: string | null;
+            /**
+             * Is Active
+             * @constant
+             */
+            is_active: true;
+            /** Amount */
+            amount: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Probability */
+            probability: string | null;
+            /** Expected Close Date */
+            expected_close_date: string | null;
+            /** Owner Source Id */
+            owner_source_id: string | null;
+            /** Owner */
+            owner: string | null;
+            /** Customer Source Id */
+            customer_source_id: string | null;
+            /** Customer */
+            customer: string | null;
+            /** Native Weighted */
+            native_weighted: string | null;
+            /** Base Unweighted */
+            base_unweighted: string | null;
+            /** Base Weighted */
+            base_weighted: string | null;
+        };
+        /**
+         * PipelineOwnerBucket
+         * @description One employee's deals, or those with no owner key, or with a key naming no employee.
+         */
+        PipelineOwnerBucket: {
+            /** Key */
+            key: string;
+            /** Deal Count */
+            deal_count: number;
+            /** Deal Ids */
+            deal_ids: string[];
+            /** Native */
+            native: components["schemas"]["PipelineAmount"][];
+            base: components["schemas"]["PipelineAmount"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "EMPLOYEE" | "UNASSIGNED" | "UNRESOLVED";
+            /** Basis */
+            basis: "SOURCE_KEY_JOIN" | null;
+            /** Carrier Field */
+            carrier_field: "deals.owner_source_id" | null;
+            /** Unresolved Keys */
+            unresolved_keys: string[];
+        };
+        /**
+         * PipelinePeriodBucket
+         * @description The deals expected to close in one calendar month, or outside the twelve.
+         */
+        PipelinePeriodBucket: {
+            /** Key */
+            key: string;
+            /** Deal Count */
+            deal_count: number;
+            /** Deal Ids */
+            deal_ids: string[];
+            /** Native */
+            native: components["schemas"]["PipelineAmount"][];
+            base: components["schemas"]["PipelineAmount"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "OVERDUE" | "MONTH" | "LATER" | "UNDATED";
+        };
+        /**
+         * PipelineRate
+         * @description One currency's rate: units of the base currency per unit of this one.
+         */
+        PipelineRate: {
+            /** Currency */
+            currency: string;
+            /**
+             * Rate To Base
+             * @description A decimal in plain notation, as a string
+             */
+            rate_to_base: string;
+        };
+        /**
+         * PipelineScope
+         * @description The scope the view was computed over. The caller always states its date.
+         */
+        PipelineScope: {
+            /** Source System */
+            source_system: string;
+            /**
+             * As Of
+             * @description A date, YYYY-MM-DD
+             */
+            as_of: string;
+            /** Layer1 Fingerprint */
+            layer1_fingerprint: string;
+            /**
+             * As Of Source
+             * @constant
+             */
+            as_of_source: "EXPLICIT";
+            entity_counts: components["schemas"]["PipelineEntityCounts"];
+        };
+        /**
+         * PipelineStageCount
+         * @description Every deal at one stage; the row UNSTAGED is the deals whose stage is null.
+         */
+        PipelineStageCount: {
+            /** Stage */
+            stage: string;
+            /** Total */
+            total: number;
+            /** Open */
+            open: number;
+            /** Closed */
+            closed: number;
+        };
+        /**
+         * PipelineVersions
+         * @description The pipeline methodology, and the two versions the risk bands were joined under.
+         */
+        PipelineVersions: {
+            /** Pipeline Version */
+            pipeline_version: number;
+            /** Rules Version */
+            rules_version: number;
+            /** Linker Version */
+            linker_version: string;
+        };
+        /**
+         * PipelineViewBody
+         * @description The canonical view, exactly as it was hashed.
+         */
+        PipelineViewBody: {
+            /**
+             * View Version
+             * @constant
+             */
+            view_version: 1;
+            scope: components["schemas"]["PipelineScope"];
+            versions: components["schemas"]["PipelineVersions"];
+            fx: components["schemas"]["PipelineFx"];
+            deal_counts: components["schemas"]["PipelineDealCounts"];
+            open_pipeline: components["schemas"]["PipelineBucket"];
+            /** By Currency */
+            by_currency: components["schemas"]["PipelineCurrencyBucket"][];
+            /** By Stage */
+            by_stage: components["schemas"]["PipelineBucket"][];
+            /** By Owner */
+            by_owner: components["schemas"]["PipelineOwnerBucket"][];
+            /** By Expected Close */
+            by_expected_close: components["schemas"]["PipelinePeriodBucket"][];
+            /** By Risk Band */
+            by_risk_band: components["schemas"]["PipelineBandBucket"][];
+            /** By Customer */
+            by_customer: components["schemas"]["PipelineCustomerBucket"][];
+            /** Risk Coincidence */
+            risk_coincidence: string[];
+            concentration: components["schemas"]["PipelineConcentrations"];
+            /** Open Deals */
+            open_deals: components["schemas"]["PipelineOpenDeal"][];
+            /** Closed Deals */
+            closed_deals: components["schemas"]["PipelineClosedDeal"][];
+            /** Data Quality */
+            data_quality: components["schemas"]["PipelineNote"][];
+            /** Limitations */
+            limitations: ("NO_LOST_STAGE" | "NO_ACTUAL_CLOSE_DATE" | "NO_DEAL_HISTORY" | "FX_STATED_ASSUMPTION" | "SHARES_FOLLOW_RATES" | "SOURCE_STATED_PROBABILITY" | "SINGLE_SOURCE_SYSTEM" | "PERIOD_HORIZON" | "BAND_IS_NOT_MONEY")[];
+        };
+        /**
+         * PipelineViewResponse
+         * @description The pipeline view of one source system at one date.
+         *
+         *     view_hash is the SHA-256 of the view's canonical JSON. limitation_texts
+         *     and citations are rendered from the view and are outside the hash.
+         */
+        PipelineViewResponse: {
+            /** View Hash */
+            view_hash: string;
+            view: components["schemas"]["PipelineViewBody"];
+            /** Limitation Texts */
+            limitation_texts: components["schemas"]["PipelineLimitationText"][];
+            /** Citations */
+            citations: components["schemas"]["PipelineCitation"][];
         };
         /**
          * ProcessIngestionMetrics
@@ -2901,6 +3429,58 @@ export interface operations {
             };
             /** @description Invalid request parameters */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_pipeline_view_api_v1_pipeline_view_get: {
+        parameters: {
+            query: {
+                /** @description The date the view is stated for */
+                as_of: string;
+                /** @description The one source system included */
+                source_system?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineViewResponse"];
+                };
+            };
+            /** @description The rate set holds no rate for a currency of an open deal (FX_RATE_MISSING); no figure is returned */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request parameters */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A system failure; no figure is returned */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

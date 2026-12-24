@@ -1807,6 +1807,86 @@
           }
         }
       }
+    },
+    "/api/v1/pipeline/view": {
+      "get": {
+        "tags": [
+          "pipeline"
+        ],
+        "summary": "Get Pipeline View",
+        "description": "The open pipeline: totals, partitions, concentration, deals, limitations and citations.",
+        "operationId": "get_pipeline_view_api_v1_pipeline_view_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The date the view is stated for",
+              "title": "As Of"
+            },
+            "description": "The date the view is stated for"
+          },
+          {
+            "name": "source_system",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "The one source system included",
+              "default": "csv_demo",
+              "title": "Source System"
+            },
+            "description": "The one source system included"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineViewResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The rate set holds no rate for a currency of an open deal (FX_RATE_MISSING); no figure is returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A system failure; no figure is returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2581,8 +2661,7 @@
           "amount": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -2604,8 +2683,7 @@
           "probability": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -4148,6 +4226,1339 @@
         ],
         "title": "OrganizationListResponse"
       },
+      "PipelineAmount": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "unweighted": {
+            "type": "string",
+            "title": "Unweighted",
+            "description": "A decimal in plain notation, as a string"
+          },
+          "weighted": {
+            "type": "string",
+            "title": "Weighted",
+            "description": "A decimal in plain notation, as a string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "currency",
+          "unweighted",
+          "weighted"
+        ],
+        "title": "PipelineAmount",
+        "description": "An open exposure in one currency, unweighted and weighted by stated probability."
+      },
+      "PipelineBandBucket": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "deal_count": {
+            "type": "integer",
+            "title": "Deal Count"
+          },
+          "deal_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Deal Ids"
+          },
+          "native": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineAmount"
+            },
+            "type": "array",
+            "title": "Native"
+          },
+          "base": {
+            "$ref": "#/components/schemas/PipelineAmount"
+          },
+          "customer_count": {
+            "type": "integer",
+            "title": "Customer Count"
+          },
+          "customer_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Customer Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "deal_count",
+          "deal_ids",
+          "native",
+          "base",
+          "customer_count",
+          "customer_ids"
+        ],
+        "title": "PipelineBandBucket",
+        "description": "The deals of the customers in one risk band. A band groups and is never applied."
+      },
+      "PipelineBucket": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "deal_count": {
+            "type": "integer",
+            "title": "Deal Count"
+          },
+          "deal_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Deal Ids"
+          },
+          "native": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineAmount"
+            },
+            "type": "array",
+            "title": "Native"
+          },
+          "base": {
+            "$ref": "#/components/schemas/PipelineAmount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "deal_count",
+          "deal_ids",
+          "native",
+          "base"
+        ],
+        "title": "PipelineBucket",
+        "description": "Open valued deals under one key. native is per currency and is never summed."
+      },
+      "PipelineCitation": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "record",
+            "title": "Kind"
+          },
+          "entity": {
+            "type": "string",
+            "const": "deals",
+            "title": "Entity"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "entity",
+          "id",
+          "field"
+        ],
+        "title": "PipelineCitation",
+        "description": "The canonical deal field a stated value was read from."
+      },
+      "PipelineClosedDeal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "is_active": {
+            "type": "boolean",
+            "const": false,
+            "title": "Is Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "stage",
+          "is_active"
+        ],
+        "title": "PipelineClosedDeal",
+        "description": "A closed deal: its stage and its activity, and no amount."
+      },
+      "PipelineConcentration": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "rate_set_version": {
+            "type": "string",
+            "title": "Rate Set Version"
+          },
+          "total": {
+            "type": "string",
+            "title": "Total",
+            "description": "A decimal in plain notation, as a string"
+          },
+          "holder_count": {
+            "type": "integer",
+            "title": "Holder Count"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineHolder"
+            },
+            "type": "array",
+            "title": "Top"
+          },
+          "cumulative": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineCumulativeShare"
+            },
+            "type": "array",
+            "title": "Cumulative"
+          },
+          "hhi": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A decimal in plain notation, as a string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hhi"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "NO_OPEN_EXPOSURE"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "currency",
+          "rate_set_version",
+          "total",
+          "holder_count",
+          "top",
+          "cumulative",
+          "hhi",
+          "reason"
+        ],
+        "title": "PipelineConcentration",
+        "description": "How concentrated one total is. With no open exposure it states no share and says why."
+      },
+      "PipelineConcentrationPair": {
+        "properties": {
+          "unweighted": {
+            "$ref": "#/components/schemas/PipelineConcentration"
+          },
+          "weighted": {
+            "$ref": "#/components/schemas/PipelineConcentration"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unweighted",
+          "weighted"
+        ],
+        "title": "PipelineConcentrationPair",
+        "description": "Concentration of the unweighted and of the weighted total."
+      },
+      "PipelineConcentrations": {
+        "properties": {
+          "by_customer": {
+            "$ref": "#/components/schemas/PipelineConcentrationPair"
+          },
+          "by_owner": {
+            "$ref": "#/components/schemas/PipelineConcentrationPair"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "by_customer",
+          "by_owner"
+        ],
+        "title": "PipelineConcentrations",
+        "description": "Concentration by customer and by owner."
+      },
+      "PipelineCumulativeShare": {
+        "properties": {
+          "holders": {
+            "type": "integer",
+            "title": "Holders"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share",
+            "description": "A decimal in plain notation, as a string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "holders",
+          "share"
+        ],
+        "title": "PipelineCumulativeShare",
+        "description": "The share of the total held by the largest holders, up to this many."
+      },
+      "PipelineCurrencyBucket": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "deal_count": {
+            "type": "integer",
+            "title": "Deal Count"
+          },
+          "deal_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Deal Ids"
+          },
+          "native": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineAmount"
+            },
+            "type": "array",
+            "title": "Native"
+          },
+          "base": {
+            "$ref": "#/components/schemas/PipelineAmount"
+          },
+          "rate_to_base": {
+            "type": "string",
+            "title": "Rate To Base",
+            "description": "A decimal in plain notation, as a string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "deal_count",
+          "deal_ids",
+          "native",
+          "base",
+          "rate_to_base"
+        ],
+        "title": "PipelineCurrencyBucket",
+        "description": "The deals held in one currency, and the rate applied to them."
+      },
+      "PipelineCustomerBucket": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "deal_count": {
+            "type": "integer",
+            "title": "Deal Count"
+          },
+          "deal_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Deal Ids"
+          },
+          "native": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineAmount"
+            },
+            "type": "array",
+            "title": "Native"
+          },
+          "base": {
+            "$ref": "#/components/schemas/PipelineAmount"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER",
+              "UNLINKED"
+            ],
+            "title": "Kind"
+          },
+          "band": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "CRITICAL",
+                  "ELEVATED",
+                  "WATCH",
+                  "NONE",
+                  "UNASSESSED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band"
+          },
+          "executive_worthy": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executive Worthy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "deal_count",
+          "deal_ids",
+          "native",
+          "base",
+          "kind",
+          "band",
+          "executive_worthy"
+        ],
+        "title": "PipelineCustomerBucket",
+        "description": "One customer's deals with its stored band and verdict, or the deals with no customer."
+      },
+      "PipelineDealCounts": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "open_valued": {
+            "type": "integer",
+            "title": "Open Valued"
+          },
+          "open_unvalued": {
+            "type": "integer",
+            "title": "Open Unvalued"
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed"
+          },
+          "unvalued_deal_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unvalued Deal Ids"
+          },
+          "by_stage": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineStageCount"
+            },
+            "type": "array",
+            "title": "By Stage"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total",
+          "open",
+          "open_valued",
+          "open_unvalued",
+          "closed",
+          "unvalued_deal_ids",
+          "by_stage"
+        ],
+        "title": "PipelineDealCounts",
+        "description": "Every deal in scope, counted by state and by stage."
+      },
+      "PipelineEntityCounts": {
+        "properties": {
+          "organizations": {
+            "type": "integer",
+            "title": "Organizations"
+          },
+          "employees": {
+            "type": "integer",
+            "title": "Employees"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "deals": {
+            "type": "integer",
+            "title": "Deals"
+          },
+          "projects": {
+            "type": "integer",
+            "title": "Projects"
+          },
+          "support_tickets": {
+            "type": "integer",
+            "title": "Support Tickets"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "organizations",
+          "employees",
+          "customers",
+          "deals",
+          "projects",
+          "support_tickets",
+          "documents"
+        ],
+        "title": "PipelineEntityCounts",
+        "description": "Records in scope per canonical entity type."
+      },
+      "PipelineFx": {
+        "properties": {
+          "base_currency": {
+            "type": "string",
+            "title": "Base Currency"
+          },
+          "rate_set_version": {
+            "type": "string",
+            "title": "Rate Set Version"
+          },
+          "rate_as_of_date": {
+            "type": "string",
+            "title": "Rate As Of Date",
+            "description": "A date, YYYY-MM-DD"
+          },
+          "rate_set_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Rate Set Digest"
+          },
+          "standing": {
+            "type": "string",
+            "const": "STATED_ASSUMPTION",
+            "title": "Standing"
+          },
+          "source_note": {
+            "type": "string",
+            "title": "Source Note"
+          },
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineRate"
+            },
+            "type": "array",
+            "title": "Rates"
+          },
+          "used_currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Used Currencies"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base_currency",
+          "rate_set_version",
+          "rate_as_of_date",
+          "rate_set_digest",
+          "standing",
+          "source_note",
+          "rates",
+          "used_currencies"
+        ],
+        "title": "PipelineFx",
+        "description": "The whole rate set. It is a stated assumption, not a market quotation."
+      },
+      "PipelineHolder": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "pseudo": {
+            "type": "boolean",
+            "title": "Pseudo"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount",
+            "description": "A decimal in plain notation, as a string"
+          },
+          "share": {
+            "type": "string",
+            "title": "Share",
+            "description": "A decimal in plain notation, as a string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "pseudo",
+          "amount",
+          "share"
+        ],
+        "title": "PipelineHolder",
+        "description": "One of the largest holders. pseudo marks a bucket that is not a customer or employee."
+      },
+      "PipelineLimitationText": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "NO_LOST_STAGE",
+              "NO_ACTUAL_CLOSE_DATE",
+              "NO_DEAL_HISTORY",
+              "FX_STATED_ASSUMPTION",
+              "SHARES_FOLLOW_RATES",
+              "SOURCE_STATED_PROBABILITY",
+              "SINGLE_SOURCE_SYSTEM",
+              "PERIOD_HORIZON",
+              "BAND_IS_NOT_MONEY"
+            ],
+            "title": "Code"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "text"
+        ],
+        "title": "PipelineLimitationText",
+        "description": "One limitation code of the view, with its wording."
+      },
+      "PipelineNote": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "INCOMPLETE_DEAL",
+              "NEGATIVE_AMOUNT",
+              "STAGE_ACTIVITY_MISMATCH",
+              "OWNER_KEY_MISSING",
+              "OWNER_KEY_UNRESOLVED",
+              "CUSTOMER_KEY_MISSING",
+              "CUSTOMER_KEY_UNRESOLVED",
+              "EXPECTED_CLOSE_MISSING",
+              "NO_ASSESSMENT_FOR_SCOPE"
+            ],
+            "title": "Code"
+          },
+          "entity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "deals"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "entity",
+          "id",
+          "fields",
+          "key"
+        ],
+        "title": "PipelineNote",
+        "description": "A data-quality note on one deal, or on the scope when entity and id are null."
+      },
+      "PipelineOpenDeal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "OPEN_VALUED",
+              "OPEN_UNVALUED"
+            ],
+            "title": "State"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "is_active": {
+            "type": "boolean",
+            "const": true,
+            "title": "Is Active"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A decimal in plain notation, as a string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "probability": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A decimal in plain notation, as a string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probability"
+          },
+          "expected_close_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A date, YYYY-MM-DD"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Close Date"
+          },
+          "owner_source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Source Id"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "customer_source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Source Id"
+          },
+          "customer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer"
+          },
+          "native_weighted": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A decimal in plain notation, as a string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Native Weighted"
+          },
+          "base_unweighted": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A decimal in plain notation, as a string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Unweighted"
+          },
+          "base_weighted": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A decimal in plain notation, as a string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Weighted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "stage",
+          "is_active",
+          "amount",
+          "currency",
+          "probability",
+          "expected_close_date",
+          "owner_source_id",
+          "owner",
+          "customer_source_id",
+          "customer",
+          "native_weighted",
+          "base_unweighted",
+          "base_weighted"
+        ],
+        "title": "PipelineOpenDeal",
+        "description": "An open deal as stored. The three computed amounts are null when it cannot be valued."
+      },
+      "PipelineOwnerBucket": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "deal_count": {
+            "type": "integer",
+            "title": "Deal Count"
+          },
+          "deal_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Deal Ids"
+          },
+          "native": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineAmount"
+            },
+            "type": "array",
+            "title": "Native"
+          },
+          "base": {
+            "$ref": "#/components/schemas/PipelineAmount"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "EMPLOYEE",
+              "UNASSIGNED",
+              "UNRESOLVED"
+            ],
+            "title": "Kind"
+          },
+          "basis": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "SOURCE_KEY_JOIN"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          },
+          "carrier_field": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "deals.owner_source_id"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carrier Field"
+          },
+          "unresolved_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unresolved Keys"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "deal_count",
+          "deal_ids",
+          "native",
+          "base",
+          "kind",
+          "basis",
+          "carrier_field",
+          "unresolved_keys"
+        ],
+        "title": "PipelineOwnerBucket",
+        "description": "One employee's deals, or those with no owner key, or with a key naming no employee."
+      },
+      "PipelinePeriodBucket": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "deal_count": {
+            "type": "integer",
+            "title": "Deal Count"
+          },
+          "deal_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Deal Ids"
+          },
+          "native": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineAmount"
+            },
+            "type": "array",
+            "title": "Native"
+          },
+          "base": {
+            "$ref": "#/components/schemas/PipelineAmount"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "OVERDUE",
+              "MONTH",
+              "LATER",
+              "UNDATED"
+            ],
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "deal_count",
+          "deal_ids",
+          "native",
+          "base",
+          "kind"
+        ],
+        "title": "PipelinePeriodBucket",
+        "description": "The deals expected to close in one calendar month, or outside the twelve."
+      },
+      "PipelineRate": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "rate_to_base": {
+            "type": "string",
+            "title": "Rate To Base",
+            "description": "A decimal in plain notation, as a string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "currency",
+          "rate_to_base"
+        ],
+        "title": "PipelineRate",
+        "description": "One currency's rate: units of the base currency per unit of this one."
+      },
+      "PipelineScope": {
+        "properties": {
+          "source_system": {
+            "type": "string",
+            "title": "Source System"
+          },
+          "as_of": {
+            "type": "string",
+            "title": "As Of",
+            "description": "A date, YYYY-MM-DD"
+          },
+          "layer1_fingerprint": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Layer1 Fingerprint"
+          },
+          "as_of_source": {
+            "type": "string",
+            "const": "EXPLICIT",
+            "title": "As Of Source"
+          },
+          "entity_counts": {
+            "$ref": "#/components/schemas/PipelineEntityCounts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_system",
+          "as_of",
+          "layer1_fingerprint",
+          "as_of_source",
+          "entity_counts"
+        ],
+        "title": "PipelineScope",
+        "description": "The scope the view was computed over. The caller always states its date."
+      },
+      "PipelineStageCount": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stage",
+          "total",
+          "open",
+          "closed"
+        ],
+        "title": "PipelineStageCount",
+        "description": "Every deal at one stage; the row UNSTAGED is the deals whose stage is null."
+      },
+      "PipelineVersions": {
+        "properties": {
+          "pipeline_version": {
+            "type": "integer",
+            "title": "Pipeline Version"
+          },
+          "rules_version": {
+            "type": "integer",
+            "title": "Rules Version"
+          },
+          "linker_version": {
+            "type": "string",
+            "title": "Linker Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "pipeline_version",
+          "rules_version",
+          "linker_version"
+        ],
+        "title": "PipelineVersions",
+        "description": "The pipeline methodology, and the two versions the risk bands were joined under."
+      },
+      "PipelineViewBody": {
+        "properties": {
+          "view_version": {
+            "type": "integer",
+            "const": 1,
+            "title": "View Version"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/PipelineScope"
+          },
+          "versions": {
+            "$ref": "#/components/schemas/PipelineVersions"
+          },
+          "fx": {
+            "$ref": "#/components/schemas/PipelineFx"
+          },
+          "deal_counts": {
+            "$ref": "#/components/schemas/PipelineDealCounts"
+          },
+          "open_pipeline": {
+            "$ref": "#/components/schemas/PipelineBucket"
+          },
+          "by_currency": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineCurrencyBucket"
+            },
+            "type": "array",
+            "title": "By Currency"
+          },
+          "by_stage": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineBucket"
+            },
+            "type": "array",
+            "title": "By Stage"
+          },
+          "by_owner": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineOwnerBucket"
+            },
+            "type": "array",
+            "title": "By Owner"
+          },
+          "by_expected_close": {
+            "items": {
+              "$ref": "#/components/schemas/PipelinePeriodBucket"
+            },
+            "type": "array",
+            "title": "By Expected Close"
+          },
+          "by_risk_band": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineBandBucket"
+            },
+            "type": "array",
+            "title": "By Risk Band"
+          },
+          "by_customer": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineCustomerBucket"
+            },
+            "type": "array",
+            "title": "By Customer"
+          },
+          "risk_coincidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Risk Coincidence"
+          },
+          "concentration": {
+            "$ref": "#/components/schemas/PipelineConcentrations"
+          },
+          "open_deals": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineOpenDeal"
+            },
+            "type": "array",
+            "title": "Open Deals"
+          },
+          "closed_deals": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineClosedDeal"
+            },
+            "type": "array",
+            "title": "Closed Deals"
+          },
+          "data_quality": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineNote"
+            },
+            "type": "array",
+            "title": "Data Quality"
+          },
+          "limitations": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "NO_LOST_STAGE",
+                "NO_ACTUAL_CLOSE_DATE",
+                "NO_DEAL_HISTORY",
+                "FX_STATED_ASSUMPTION",
+                "SHARES_FOLLOW_RATES",
+                "SOURCE_STATED_PROBABILITY",
+                "SINGLE_SOURCE_SYSTEM",
+                "PERIOD_HORIZON",
+                "BAND_IS_NOT_MONEY"
+              ]
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "view_version",
+          "scope",
+          "versions",
+          "fx",
+          "deal_counts",
+          "open_pipeline",
+          "by_currency",
+          "by_stage",
+          "by_owner",
+          "by_expected_close",
+          "by_risk_band",
+          "by_customer",
+          "risk_coincidence",
+          "concentration",
+          "open_deals",
+          "closed_deals",
+          "data_quality",
+          "limitations"
+        ],
+        "title": "PipelineViewBody",
+        "description": "The canonical view, exactly as it was hashed."
+      },
+      "PipelineViewResponse": {
+        "properties": {
+          "view_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "View Hash"
+          },
+          "view": {
+            "$ref": "#/components/schemas/PipelineViewBody"
+          },
+          "limitation_texts": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineLimitationText"
+            },
+            "type": "array",
+            "title": "Limitation Texts"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/PipelineCitation"
+            },
+            "type": "array",
+            "title": "Citations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "view_hash",
+          "view",
+          "limitation_texts",
+          "citations"
+        ],
+        "title": "PipelineViewResponse",
+        "description": "The pipeline view of one source system at one date.\n\nview_hash is the SHA-256 of the view's canonical JSON. limitation_texts\nand citations are rendered from the view and are outside the hash."
+      },
       "ProcessIngestionMetrics": {
         "properties": {
           "started_at": {
@@ -4298,8 +5709,7 @@
           "budget": {
             "anyOf": [
               {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+                "type": "string"
               },
               {
                 "type": "null"
