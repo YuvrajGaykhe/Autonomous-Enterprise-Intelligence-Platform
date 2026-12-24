@@ -190,7 +190,10 @@ CODE_DIRS = ("app", "scripts", "migrations", "docker")
 #: Who may import app.fx. Extended when a milestone legitimately becomes a
 #: consumer, never relaxed to a substring. M2: app/pipeline/ (plan A22.4, OD-5).
 #: M4: the route, as one file. An entry is `path:line`, so the colon ends its name.
-FX_IMPORTERS = ("app/fx/", "app/pipeline/", f"{ROUTE}:")
+#: M5: the acceptance command, as one file, which loads the rate set to check its
+#: digest against the pin (plan A27, V2.1c).
+ACCEPTANCE = "scripts/vs02_acceptance.py"
+FX_IMPORTERS = ("app/fx/", "app/pipeline/", f"{ROUTE}:", f"{ACCEPTANCE}:")
 
 #: M1's clock and randomness rules (tests/unit/test_m1_boundary.py), verbatim.
 FORBIDDEN_CLOCKS = {"now", "today", "utcnow", "utcfromtimestamp", "fromtimestamp", "time",
@@ -1151,6 +1154,9 @@ FORBIDDEN_IMPORTERS = [
     (ROUTER, "from app.fx.errors import FxRateMissingError\n"),
     ("app/api/v1/risk.py", "from app.fx.errors import FxRateMissingError\n"),
     ("app/api/errors.py", "from app.fx.errors import FxRateMissingError\n"),
+    # M5: the acceptance command is admitted as one file, and no other script is.
+    ("scripts/verify_layer1.py", "from app.fx import load_rate_set\n"),
+    ("scripts/ingest_demo.py", "from app.fx import load_rate_set\n"),
 ]
 
 
@@ -1284,13 +1290,14 @@ def test_the_loader_reads_one_file_one_way():
 
 def test_only_the_fx_package_imports_app_fx():
     """From M2 the pipeline package is a consumer too (OD-5), and from M4 the route, which
-    imports the missing-rate error to catch it (A22.4). There is no other."""
+    imports the missing-rate error to catch it (A22.4). From M5 the acceptance command loads
+    the rate set, to compare its digest with the pin (A27). There is no other."""
     importers = {entry.split(":")[0] for entry in _fx_importers(CODE_SOURCES)}
 
     assert importers, "the scan found no importer, so it would pass if app.fx were unused"
     assert _outside_importers(CODE_SOURCES) == []
     assert {path for path in importers if not path.startswith("app/fx/")} == {
-        P_AGGREGATION, P_CONFIG, P_MEASURES, P_SERVICE, P_VIEW, ROUTE}
+        P_AGGREGATION, P_CONFIG, P_MEASURES, P_SERVICE, P_VIEW, ROUTE, ACCEPTANCE}
     assert {"app/main.py", "app/intelligence/money.py", "scripts/vs01_acceptance.py",
             "migrations/env.py"} <= CODE_SOURCES.keys(), "the scan must read what it clears"
 
@@ -2714,6 +2721,8 @@ FORBIDDEN_PIPELINE_IMPORTERS = [
     ("app/main.py", "from app.pipeline import default_pipeline_rules\n"),
     ("app/api/v1/risk.py", "from app.pipeline.config import default_pipeline_rules\n"),
     ("scripts/vs01_acceptance.py", "from app.pipeline import read_deal_facts\n"),
+    # M5: the acceptance command may not take an expectation from the code under test.
+    ("scripts/vs02_acceptance.py", "from app.pipeline import read_deal_facts\n"),
     ("migrations/env.py", "import app.pipeline\n"),
     # M3: the service is the package's too. Its one importer, from M4, is the route.
     ("app/api/v1/risk.py", "from app.pipeline.service import pipeline_view\n"),
@@ -3834,7 +3843,7 @@ def test_the_route_does_read_one_snapshot_call_the_service_once_and_catch_one_er
 def test_vs02_m4_builds_one_route_one_module_of_models_and_one_error_code():
     """Plan A15, B6. M3's assertion that none of them existed yet, now that all of them do:
     exactly these files, one registration, one code after the others, and still no fourth
-    write. The acceptance command is VS02-M5's."""
+    write. The acceptance command is VS02-M5's, and from M5 it exists."""
     from app.api.errors import ErrorCode
 
     api = APP_DIR / "api"
@@ -3849,7 +3858,7 @@ def test_vs02_m4_builds_one_route_one_module_of_models_and_one_error_code():
     assert [code.value for code in ErrorCode][-1] == ROUTE_ERROR_CODE
     assert _code_users(CODE_SOURCES) == ["app/api/errors.py", ROUTE]
     assert _write_operations(CODE_SOURCES) == WRITE_OPERATIONS
-    assert not (REPO / "scripts" / "vs02_acceptance.py").exists()
+    assert (REPO / "scripts" / "vs02_acceptance.py").is_file()
 
 
 def test_only_the_router_imports_the_route_and_only_the_route_its_models():

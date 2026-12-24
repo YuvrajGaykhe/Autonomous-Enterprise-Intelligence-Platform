@@ -1215,15 +1215,15 @@ Run everything:
 make test
 ```
 
-`make test` runs `pytest` over `tests/`, which is 9308 tests in four layers
+`make test` runs `pytest` over `tests/`, which is 9804 tests in four layers
 (spec Section 15). The layers differ in what they need, so select them by path:
 
 | Layer | Command | Tests | Needs |
 |---|---|---|---|
-| Unit | `pytest tests/unit` | 7544 | nothing |
+| Unit | `pytest tests/unit` | 8031 | nothing |
 | Connector contract | `pytest tests/contract` | 185 | nothing |
 | Database integration | `pytest tests/integration` | 1494 | PostgreSQL |
-| End-to-end | `pytest tests/e2e` | 85 | PostgreSQL |
+| End-to-end | `pytest tests/e2e` | 94 | PostgreSQL |
 
 The unit and contract layers run with no database at all: the contract suite
 starts the mock-source in-process and reads the committed CSVs directly, so
@@ -1331,7 +1331,7 @@ dataset, step A–C reports how many records it found and steps E–F report `NO
 | Validation | The bad fixture produces structured errors and quarantine | `validation`: `PARTIAL_SUCCESS`, structured errors readable at `GET /ingestion/runs/{id}/errors`, and every non-rejected fixture row still queryable |
 | API | Canonical records are queryable with pagination | `api_query`: `limit`/`offset` are echoed, `total` is stable across pages and pages do not overlap |
 | Safety | No source write operations are executed | `read_only`: all 14 committed source files are byte-identical (SHA-256) after the scenario. Structurally: no connector exposes a write method, no connector module names a mutating HTTP verb, and the live mock source records only `GET` (`tests/contract/`) |
-| Tests | All required automated tests pass | `make test` — 9308 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
+| Tests | All required automated tests pass | `make test` — 9804 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
 | Reproducibility | A clean rebuild reproduces the same demo behaviour | Step O: `make docker-down && make docker-build && make docker-up`, then run the command again. The dataset regenerates byte-identically, canonical ids are UUID5 of the source identity, and record hashes cover normalized business fields only |
 | Documentation | The README enables a new developer to run Layer 1 | [Prerequisites](#prerequisites) → [Environment Setup](#environment-setup) → [Running with Docker Compose](#running-with-docker-compose) or [Running Locally](#running-locally-without-docker) → [Ingestion Commands](#ingestion-commands) → [API Usage Examples](#api-usage-examples) → [Test Commands](#test-commands) |
 
@@ -1509,6 +1509,179 @@ python scripts/vs01_acceptance.py --with-tests
   policy and the linker. Every other module relies on its milestone's tests.
 
 The full list is in the plan's §A29.
+
+---
+
+## VS-02 Revenue and Pipeline Intelligence
+
+VS-02 is the second Layer 2 vertical slice. It reads the open deals of one source system and states
+what they are worth, in each currency they were recorded in and in one base currency (INR). It
+breaks that total down by currency, stage, owner, expected close month, customer and VS-01 risk
+band, and measures how much of it rests on a few customers or owners. Every recorded value it
+states for a deal carries a citation to the stored record. The slice ends at a read-only view: it
+stores nothing, recommends nothing, and changes nothing VS-01 computes. The design, the decisions
+behind it and its acceptance criteria are in `CONTEXT/VS02_IMPLEMENTATION_PLAN.md` (Part A). The
+view has one route, described in [Pipeline view](#pipeline-view).
+
+**The exchange rates are illustrative.** The project's owner wrote them for this demo: 85 INR to
+the US dollar and 100 INR to the euro, in `config/intelligence/fx_rates.yaml`. They come from no
+market source, so every INR total below that includes a dollar or euro deal is worked out from an
+assumption. The weighted figures multiply each deal by the probability the source system records
+for it; they are arithmetic over recorded values and predict nothing.
+
+### What VS-02 needs
+
+A reachable PostgreSQL: `make docker-up`, or only the database with
+`docker compose up -d postgres`. The command reads the server's address and credentials from
+`DATABASE_URL` or `POSTGRES_*`, as the application does, and **never uses the development
+database** named there: it does not read, migrate, seed or write it, and it needs no running API
+container.
+
+### Running the VS-02 acceptance command
+
+```bash
+make verify-vs02                        # every check except V2.14 and V2.15
+make verify-vs02 ARGS="--with-tests"    # also VS-01's own command and the full regression gate
+```
+
+`make verify-vs02` runs `python scripts/vs02_acceptance.py`. Each run drops and recreates its own
+acceptance database, `<database>_vs02` (`ai_ceo_layer1_vs02` on the default settings), through the
+server's `postgres` maintenance database, migrates it to the single head, ingests `data/demo`, and
+serves the real application from the working tree on a loopback port the operating system assigns.
+It then reads the view over HTTP and compares it with the figures of the plan's appendices, which
+are written out in the script rather than computed by the code under test. The only request it sends
+that is not a read is one `POST /api/v1/risk/assessments`, which runs VS-01's assessment so that
+the view has risk bands to show.
+
+The database is left in place for inspection and is replaced by the next run. V2.13 runs pytest,
+which recreates the test suite's own `<database>_test`, so do not run the command at the same time
+as the test suite or as another acceptance run on the same server.
+
+Options (pass through `ARGS="..."` with make):
+
+| Option | Purpose |
+|---|---|
+| `--with-tests` | Also run V2.14, VS-01's own acceptance command, and V2.15, the full test suite with coverage, ruff, mypy and the secret scan |
+| `--timeout SECONDS` | Per-request and server-start timeout (default 180) |
+
+Exit status: `0` no executed check failed (`SKIPPED` does not fail), `1` a check failed, `2` the
+scenario could not run: invalid arguments or logging settings, a malformed `DATABASE_URL` (the
+message never repeats it), an installed SQLAlchemy (or, with `--with-tests`, ruff or mypy) outside the version `pyproject.toml` declares, an acceptance database
+name the guard refuses, an unreachable PostgreSQL, a failed recreation or migration, or a server
+that did not start. The command never falls back to the development stack or database. The report
+goes to stdout; the run's log events go to stderr in the usual `LOG_FORMAT`.
+
+The report is deterministic. It carries counts, amounts, source ids, hashes, versions and fixed
+names, and no run id, timestamp, duration or port, so two runs print the same lines. On the default
+settings it reports:
+
+```
+verify-vs02: V2.1  clean_dataset         PASS    sqlalchemy 2.0.59; head 070e4968a497; organizations 1, employees 24, customers 50, deals 44, projects 22, support_tickets 80, documents 12; 233 fetched, 0 rejected: SUCCESS then NOOP
+verify-vs02: V2.1b pinned_fingerprint    PASS    pinned 1d891b0b matched; scope csv_demo at 2026-09-18, EXPLICIT, 233 records; pipeline, rules and linker versions 1, 1, 1
+verify-vs02: V2.1c rate_set              PASS    rate set 1, digest 61313648 matched; base INR; EUR 100, INR 1, USD 85
+verify-vs02: V2.2  unassessed_view       PASS    0 assessments stored; 30 deals of 23 customers UNASSESSED; NO_ASSESSMENT_FOR_SCOPE noted; totals as pinned, INR 73,442,577.10 unweighted
+verify-vs02: V2.3  native_totals         PASS    30 open deals, all valued, of 44; EUR 96,633.33 weighted 38,653.33; INR 47,342,500.00 weighted 20,707,975.00; USD 193,373.46 weighted 91,796.37
+verify-vs02: V2.4  partitions            PASS    all 6 partitions sum exactly to 30 deals: 3 currencies, 3 stages, 6 owners, 15 periods, 6 bands, 23 customers and UNLINKED, each deal under its own key; 4 concentration blocks as the deals give, CUST-042 leads at 0.2556
+verify-vs02: V2.5  doc004_reproduction   PASS    DOC-004 [170, 187) reads INR 47,342,500.00; the open INR deals sum to INR 47,342,500.00
+verify-vs02: V2.6  base_labelling        PASS    58 base amounts and 4 concentration blocks name INR; rate set 1, digest 61313648, stated for 2026-10-01, STATED_ASSUMPTION
+verify-vs02: V2.7  reconciliation        PASS    INR 73,442,577.10 and 32,375,999.45 weighted are exactly the sums of 3 currencies and of 30 deals worked again; hand check differs by EUR 0.00 and 0.00 (bound 0.005), INR 0.00 and 0.00 (bound 0.105), USD 0.00 and 0.00 (bound 0.04)
+verify-vs02: V2.8  lost_stage_limitation PASS    NO_LOST_STAGE is the first of 9 limitations, each with its exact text; the stages are negotiation, qualification, won
+verify-vs02: V2.9  risk_band_crosstab    PASS    CRITICAL deals 1, customers 1, INR 455,722.40; WATCH deals 1, customers 1, INR 499,000.00; NONE deals 28, customers 21, INR 72,487,854.70; the other 3 buckets are empty; coincidence CUST-007, CUST-036
+verify-vs02: V2.10 determinism           PASS    2 requests, one view_hash and one body; since before the first view request the row counts of 17 tables changed only by the assessment run's document_customer_links 11, risk_assessments 50, risk_briefs 3, risk_positions 15
+verify-vs02: V2.11 served_hash           PASS    sha256 of the served view's canonical JSON is its view_hash, 614e0ff8
+verify-vs02: V2.12 citations             PASS    298 citations over 44 deals resolve to the served records; every stated deal value is cited
+verify-vs02: V2.13 named_tests           PASS    131 passed: A25 named tests 1-22 and 24-27
+verify-vs02: V2.14 vs01_unharmed         SKIPPED not run; pass --with-tests
+verify-vs02: V2.15 regression            SKIPPED not run; pass --with-tests
+verify-vs02: 15 passed, 0 failed, 2 skipped
+```
+
+With `--with-tests`, V2.14 reports the summary line of VS-01's command. V2.15 reports the passed
+count, `app/` coverage, the ruff and mypy finding counts with their versions (69 and 9: baseline
+counts measured with the pinned tools, a no-regression gate rather than a claim that those findings
+are acceptable), the secret scan's 0 findings and the head `070e4968a497`.
+
+### The VS-02 checks
+
+The checks run in this order. V2.1 to V2.2 run before any risk assessment exists; the assessment
+run follows V2.2, and every later check reads the view with its risk bands in place. Each check
+requests the view for itself, so one failure hides no other. The amounts each check expects are the
+ones its line prints above, and the full tables are the plan's Appendix 1 (in each deal's own
+currency) and Appendix 2 (in INR).
+
+| Check | Name | Passes when |
+|---|---|---|
+| V2.1 | `clean_dataset` | The empty acceptance database is at the one head; ingesting `data/demo` with no entity filter finishes `SUCCESS` with 233 fetched and 0 rejected, then `NOOP`; the seven canonical counts are 1, 24, 50, 44, 22, 80 and 12 |
+| V2.1b | `pinned_fingerprint` | The view says it describes exactly the data snapshot VS-01 is pinned to, by the fingerprint in `config/intelligence/risk_rules.yaml`, at the acceptance date 2026-09-18, and names the expected versions of the view, of its method and of the VS-01 rules whose assessments it joins |
+| V2.1c | `rate_set` | `config/intelligence/fx_rates.yaml` loads as rate set 1 and its digest is the pinned one, so no rate has been edited without giving the set a new version |
+| V2.2 | `unassessed_view` | Before any assessment, all 30 open deals sit under `UNASSESSED`, no customer carries a band, the view notes `NO_ASSESSMENT_FOR_SCOPE`, and the totals are already the final ones: risk bands never change an amount |
+| V2.3 | `native_totals` | 30 of the 44 deals are open and all 30 can be valued; their unweighted and weighted totals in EUR, INR and USD equal the plan's |
+| V2.4 | `partitions` | The breakdowns by currency, stage, owner, expected close month and customer, and the concentration figures, equal the plan's; in all six breakdowns, the risk bands' included, every open deal is in exactly one group, the one its own fields name, and the groups add up exactly to the total; every concentration figure the plan does not state is worked out again from the deals |
+| V2.5 | `doc004_reproduction` | DOC-004, the sales pipeline report among the demo documents, states an open INR pipeline of INR 47,342,500.00; adding up the open INR deals gives the same figure |
+| V2.6 | `base_labelling` | Every base-currency total names INR, and the view names the rate set's version, digest, date and source note and calls its rates a `STATED_ASSUMPTION` |
+| V2.7 | `reconciliation` | Every total is exactly the sum of the deals it lists, the base total is exactly the sum of the three currencies' base figures, the hand check below holds for each currency within its bound, and each deal's weighted and INR values are the ones its amount, probability and rate give |
+| V2.8 | `lost_stage_limitation` | The view states, in the plan's exact words, that no stage records a lost deal and that no win rate or stage-conversion figure can therefore be given; its other eight limitations are in the plan's exact words too |
+| V2.9 | `risk_band_crosstab` | After the assessment, the open deals fall into VS-01's risk bands as the plan states: one under `CRITICAL` (CUST-007), one under `WATCH` (CUST-036), 28 under `NONE`; those two customers are the ones the view names as both at risk and holding open deals |
+| V2.10 | `determinism` | Two requests return the same `view_hash` and the same body, and no view request of the whole run, from the first on, changes the row count of any table; only the assessment run adds rows |
+| V2.11 | `served_hash` | Hashing the view that was served, as canonical JSON with SHA-256, gives the `view_hash` served beside it |
+| V2.12 | `citations` | Every citation leads to a record the API serves whose value is the one the view states, and every recorded value stated for a deal is cited |
+| V2.13 | `named_tests` | The plan's §A25 named tests, 1–22 and 24–27 (23 was withdrawn), pass with nothing failed or skipped. They prove what the command cannot show without changing its data, such as the `409 FX_RATE_MISSING` answer for a currency with no rate |
+| V2.14 | `vs01_unharmed` | Only with `--with-tests`: `scripts/vs01_acceptance.py` exits 0, and VS-01's golden brief and the payload hashes of its three briefs are unchanged |
+| V2.15 | `regression` | Only with `--with-tests`: the full suite passes with nothing skipped, `app/` coverage is 100%, ruff and mypy report their baseline counts, the secret scan reports 0 and there is one head |
+
+### The reconciliation hand check
+
+You can check the conversion yourself. Take a currency's total, unweighted or weighted, from the
+view's `by_currency`, multiply it by the `rate_to_base` stated beside it, and compare the result
+with the `base` figure of the same entry. The two may differ slightly, because the view converts
+each deal and rounds it to two decimal places before adding, while you convert the total once. The
+difference is never more than 0.005 INR for each deal in that currency: 0.005 for the one EUR deal,
+0.04 for the eight USD deals and 0.105 for the 21 INR deals. On the demo dataset it is 0.00 for all
+three, which V2.7 reports.
+
+**Shares are different: rounded shares need not sum to 1.** Each concentration share is rounded to
+four decimal places on its own. So even where the view lists every holder, as it does for the four
+owners, the shares can add up to slightly more or less than 1. That is rounding, not a missing deal.
+Among customers the view lists only the five largest. The cumulative shares are computed from the
+amounts and not from the rounded shares.
+
+### VS-02 limitations
+
+- **No lost deals are recorded.** The stages are negotiation, qualification and won, so no win rate
+  and no conversion figure can be stated, and none is.
+- There is no actual close date: a closed deal carries only the date it was expected to close.
+- There is no deal history. The view describes the deals as they are stored now, and an earlier
+  `as_of` does not rewind the pipeline to that date.
+- The rates are an assumption, not market rates, and they are not matched to `as_of`: the same rates
+  apply whatever date is asked for.
+- Concentration shares move with the rate set. Counting INR deals alone, CUST-015 holds the largest
+  open amount; once dollars and euros are converted at the authored rates, CUST-042 does.
+- The probabilities are the source system's stated values. VS-02 does not test or adjust them, and
+  a weighted total is not a forecast.
+- One view covers a single source system. Nothing is added up across source systems.
+- Expected-close periods are calendar months over a twelve-month horizon that starts with the month
+  of `as_of`. There is no fiscal calendar.
+- The snapshot fingerprint covers all seven entity types, so any change to the Layer 1 data, even to
+  a support ticket, gives the view a new scope and a new `view_hash` although no figure moves.
+- The risk-band breakdown shows `UNASSESSED` until VS-01's assessment has been run for the same date
+  and the same data snapshot.
+- A risk band is taken as VS-01 stored it, for the current version of VS-01's rules. VS-02 does not
+  recompute it or check it again.
+- A deal with a negative amount is described by VS-01 but not valued by VS-02, which lists and notes
+  it and leaves it out of every total. The two slices can therefore differ for that customer. The
+  demo dataset has no such deal.
+- The view is not stored, so there is no history of past views.
+- The log event that records a view is not transactional: it is written once the view is built, and
+  a later failure of the same request does not withdraw it.
+- The mutation audit does not cover the service function that assembles the view or the HTTP route.
+  Those rely on their own tests.
+- `ALL` is a real ISO 4217 currency code (the Albanian lek), and the view also uses `ALL` as the key
+  of the total. A deal in that currency is valid Layer 1 data, but while an open deal that can be
+  valued is in it, the view for that source system answers `500` rather than show an ambiguous
+  figure.
+- The dataset is synthetic: 233 rows, sized to be readable.
+- The route is unauthenticated, like the rest of the API. This is a prototype, not a production
+  system.
 
 ---
 
