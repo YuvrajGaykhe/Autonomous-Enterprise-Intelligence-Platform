@@ -10,7 +10,8 @@
  *      │             │              │              │                   │
  *  z 8 ├ Analyst ────┼ Debate Table ┼ Brief Studio ┼ Break Area ───────┤
  *      │ Bullpen     │              │              │                   │
- * z 15 ├ Pipeline ───┼ Account 360 ─┼ War Room ────┼ Copilot Desk ─────┤  (locked)
+ * z 15 ├ Pipeline ───┼ Account 360 ─┼ War Room ────┼ Copilot Desk ─────┤
+ *      │ Room        │ (locked)     │ (locked)     │ (locked)          │
  * z 20 └─────────────┴──────────────┴──────────────┴───────────────────┘
  *      x 0                                                            x 32
  * ```
@@ -57,7 +58,7 @@ export const ROOM_LABEL_POINTS: Readonly<Record<RoomId, readonly [number, number
   'debate-table': [11.5, 8.7],
   'brief-studio': [18.5, 8.7],
   'break-area': [27.6, 8.7],
-  'pipeline-room': [4, 16.4],
+  'pipeline-room': [4, 15.7],
   'account-360': [12, 16.2],
   'war-room': [20, 16.4],
   'copilot-desk': [28, 16.2],
@@ -108,8 +109,9 @@ export const WALL_LINES: readonly WallLine[] = [
   { axis: 'z', at: 32, from: 0, to: 20, doors: [], kind: 'outer', side: 'east' },
   // The north row to the middle row: one door per pair of rooms that meet.
   { axis: 'x', at: 8, from: 0, to: 32, doors: [4, 12.5, 19.5, 28], kind: 'inner' },
-  // The middle row to the locked row: closed doors only.
-  { axis: 'x', at: 15, from: 0, to: 32, doors: [4, 12, 20, 28], kind: 'locked' },
+  // The middle row to the south row: an open door to the Pipeline Room, closed ones to the rest.
+  { axis: 'x', at: 15, from: 0, to: 8, doors: [4], kind: 'inner' },
+  { axis: 'x', at: 15, from: 8, to: 32, doors: [12, 20, 28], kind: 'locked' },
   { axis: 'z', at: 10, from: 0, to: 8, doors: [5], kind: 'inner' },
   { axis: 'z', at: 17, from: 0, to: 8, doors: [5], kind: 'inner' },
   { axis: 'z', at: 24, from: 0, to: 8, doors: [5], kind: 'inner' },
@@ -181,6 +183,7 @@ const FIXED_SEATS: Readonly<Record<Exclude<Agent['kind'], 'connector'>, Seat>> =
   support: { x: 5.6, z: 10.6, facing: 0, pose: 'sit' },
   reconciler: { x: 11.5, z: 10.5, facing: 0, pose: 'sit' },
   briefWriter: { x: 18.5, z: 10.6, facing: 0, pose: 'sit' },
+  pipeline: { x: 2.8, z: 17.4, facing: 0, pose: 'sit' },
   ceo: { x: 28, z: 3.3, facing: 0, pose: 'sit' },
 };
 
@@ -341,9 +344,9 @@ export const FURNITURE: readonly FurnitureItem[] = [
   { kind: 'cafeChair', x: 29.55, z: 13.7, rotation: QUARTER, room: 'break-area' },
   { kind: 'cafeChair', x: 31.05, z: 13.7, rotation: -QUARTER, room: 'break-area' },
   { kind: 'plant', x: 31.45, z: 14.5, rotation: 0, room: 'break-area' },
+  // Pipeline Room.
+  ...deskFor('pipeline-room', FIXED_SEATS.pipeline),
   // Locked rooms: covered crates, waiting for their slice (D-F-4).
-  { kind: 'coveredCrate', x: 3, z: 17.5, rotation: 0, room: 'pipeline-room' },
-  { kind: 'coveredCrate', x: 5.4, z: 18, rotation: 0.4, room: 'pipeline-room' },
   { kind: 'coveredCrate', x: 11, z: 17.8, rotation: 0, room: 'account-360' },
   { kind: 'coveredCrate', x: 13.3, z: 17.2, rotation: -0.3, room: 'account-360' },
   { kind: 'coveredCrate', x: 19.2, z: 17.6, rotation: 0.2, room: 'war-room' },

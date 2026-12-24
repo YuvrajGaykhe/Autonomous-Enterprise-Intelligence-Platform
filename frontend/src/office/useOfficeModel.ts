@@ -17,9 +17,10 @@ import {
   briefQuery,
   decisionsQuery,
   healthQuery,
+  pipelineQuery,
   sourceHealthQuery,
 } from '@/api/queries';
-import { useInbox, useSnapshotParam } from '@/data/useInbox';
+import { shownDate, useInbox, useSnapshotParam } from '@/data/useInbox';
 import { useRoster } from '@/data/useRoster';
 import { useSelectedRow, type SelectedRowState } from '@/data/useSelectedRow';
 import { combine, officeStatus, type Readiness } from '@/domain/agentLook';
@@ -30,6 +31,7 @@ import type { Agent } from '@/domain/roster';
 import { useAsOf } from '@/hud/useAsOf';
 import type { Arrow, Directive } from '@/domain/director';
 import { useDirector } from '@/state/director';
+import { useSession } from '@/state/session';
 
 import type { AgentCue, BoardState, CorkNote, StampCue, WorldAgent } from './worldTypes';
 
@@ -105,6 +107,14 @@ export function useOfficeModel(): OfficeModel {
     enabled: row !== null,
   });
   const decisions = useQuery({ ...decisionsQuery(row?.briefId ?? ''), enabled: row !== null });
+  // The pipeline follows the shown date, not the selected brief. Auto has no date until a run
+  // resolves one; until then there is nothing to read, so its agent is idle.
+  const lastRun = useSession((state) => state.lastRun);
+  const pipelineDate = shownDate(asOf, lastRun);
+  const pipeline = useQuery({
+    ...pipelineQuery(pipelineDate ?? ''),
+    enabled: pipelineDate !== null,
+  });
 
   const connectorStates = new Map(
     sourceHealth.map((query, index) => [
@@ -136,6 +146,8 @@ export function useOfficeModel(): OfficeModel {
       case 'sales':
       case 'support':
         return onSelection(assessment);
+      case 'pipeline':
+        return pipelineDate === null ? { kind: 'ready' } : fromQuery(pipeline);
       case 'ceo':
         if (inbox.status === 'loading') return { kind: 'loading' };
         if (inbox.status === 'error') return { kind: 'failed', reason: failureLine(inbox.error) };

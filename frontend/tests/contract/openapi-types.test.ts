@@ -19,6 +19,7 @@ import type {
   sourceHealthResponse,
   sourceListResponse,
 } from '@/api/schemas/operations';
+import type { pipelineViewResponse } from '@/api/schemas/pipeline';
 import type {
   assessmentDetailResponse,
   assessmentListResponse,
@@ -104,11 +105,15 @@ const checks = {
     Out<typeof decisionHistoryResponse>,
     Schemas['DecisionHistoryResponse']
   >,
+  pipelineView: true satisfies Assignable<
+    Out<typeof pipelineViewResponse>,
+    Schemas['PipelineViewResponse']
+  >,
 };
 
 describe('the Zod schemas against the generated OpenAPI types', () => {
   it('type-check as assignable for every route the frontend calls', () => {
     expect(Object.values(checks).every(Boolean)).toBe(true);
-    expect(Object.keys(checks)).toHaveLength(23);
+    expect(Object.keys(checks)).toHaveLength(24);
   });
 });

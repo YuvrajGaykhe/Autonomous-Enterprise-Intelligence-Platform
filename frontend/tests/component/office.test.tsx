@@ -89,13 +89,13 @@ describe('the office at / (D-F-6, §9.2)', () => {
     expect(links[0]).toHaveAttribute('href', '/?as_of=2026-09-18&inbox=1');
     expect(within(directory()).getByText(COPY.aboutAgents)).toBeInTheDocument();
     await within(directory()).findByText('REST_MOCK_AGENT');
-    expect(within(directory()).getAllByRole('link')).toHaveLength(12);
+    expect(within(directory()).getAllByRole('link')).toHaveLength(13);
   });
 
   it("hands the world every agent's state, from the requests behind its panel", async () => {
     await openOffice();
 
-    await waitFor(() => expect(props().agents).toHaveLength(11));
+    await waitFor(() => expect(props().agents).toHaveLength(12));
     await waitFor(() =>
       expect(
         Object.fromEntries(props().agents.map((world) => [world.agent.id, world.detail])),
@@ -110,6 +110,7 @@ describe('the office at / (D-F-6, §9.2)', () => {
         support: 'Idle',
         reconciler: 'Idle',
         'brief-writer': 'Idle',
+        pipeline: 'Idle',
         ceo: '3 briefs await your decision',
       }),
     );
@@ -210,6 +211,93 @@ describe('the office at / (D-F-6, §9.2)', () => {
     await waitFor(() => expect(props().board).toEqual({ kind: 'empty' }));
     expect(props().trayCount).toBe(0);
     expect(props().agents.find((world) => world.agent.id === 'ceo')?.detail).toBe('Idle');
+  });
+});
+
+describe("PIPELINE_AGENT's state (§9.4)", () => {
+  const pipeline = () => props().agents.find((world) => world.agent.id === 'pipeline');
+
+  /** Count the pipeline requests by their date, answering as recorded. */
+  function watchPipeline() {
+    const dates: (string | null)[] = [];
+    server.use(
+      http.get('*/api/v1/pipeline/view', ({ request }) => {
+        dates.push(new URL(request.url).searchParams.get('as_of'));
+        return undefined;
+      }),
+    );
+    return dates;
+  }
+
+  it('loads, then is idle, and never works, while the view of the shown date is read', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((done) => {
+      release = done;
+    });
+    server.use(
+      http.get('*/api/v1/pipeline/view', async () => {
+        await gate;
+        return undefined;
+      }),
+    );
+    await openOffice('/?as_of=2026-09-19');
+
+    // Everything else has loaded; its own request is still in flight.
+    await waitFor(() =>
+      expect(props().agents.find((world) => world.agent.id === 'memory')?.bubble).toBeNull(),
+    );
+    expect(pipeline()).toMatchObject({
+      state: 'IDLE',
+      bubble: 'loading',
+      detail: 'Loading its data…',
+    });
+    release();
+    await waitFor(() =>
+      expect(pipeline()).toMatchObject({ state: 'IDLE', bubble: null, detail: 'Idle' }),
+    );
+  });
+
+  it('asks for the date in the top bar', async () => {
+    const dates = watchPipeline();
+    await openOffice('/?as_of=2026-09-19');
+
+    await waitFor(() => expect(dates).toEqual(['2026-09-19']));
+  });
+
+  it('is in ERROR with the reason when its request fails, and leaves the others alone', async () => {
+    server.use(http.get('*/api/v1/pipeline/view', () => refuse(409, 'FX_RATE_MISSING')));
+    await openOffice('/?as_of=2026-09-18');
+
+    await waitFor(() => expect(pipeline()).toMatchObject({ state: 'ERROR', bubble: null }));
+    expect(pipeline()?.detail).toContain('FX_RATE_MISSING');
+    const entry = within(directory()).getByRole('link', { name: /^PIPELINE_AGENT/ });
+    expect(entry.querySelector('[data-bulb="error"]')).toHaveTextContent('!');
+    await waitFor(() =>
+      expect(props().agents.find((world) => world.agent.id === 'linker')?.detail).toBe('Idle'),
+    );
+  });
+
+  it('is idle under Auto until a run resolves a date, and asks for nothing', async () => {
+    const dates = watchPipeline();
+    await openOffice('/?as_of=auto');
+
+    await waitFor(() =>
+      expect(props().agents.find((world) => world.agent.id === 'memory')?.bubble).toBeNull(),
+    );
+    expect(pipeline()).toMatchObject({ state: 'IDLE', bubble: null, detail: 'Idle' });
+    expect(dates).toEqual([]);
+
+    act(() =>
+      useSession.getState().setLastRun({
+        requested: { kind: 'auto' },
+        asOf: '2026-09-19',
+        status: 200,
+        assessmentIds: [],
+        briefCount: 0,
+        createdCount: 0,
+      }),
+    );
+    await waitFor(() => expect(dates).toEqual(['2026-09-19']));
   });
 });
 

@@ -12,6 +12,7 @@ import { fetchEntities, fetchEntityTotal } from './entities';
 import { fetchHealth } from './health';
 import { fetchRunErrors, fetchRuns } from './ingestion';
 import { fetchIngestionMetrics } from './metrics';
+import { fetchPipelineView } from './pipeline';
 import { fetchAssessment, fetchAssessments, fetchBrief, fetchDecisions } from './risk';
 import type { EntityType } from './schemas/entities';
 import { fetchSourceHealth, fetchSources } from './sources';
@@ -37,6 +38,9 @@ export const queryKeys = {
   assessment: (id: string) => ['assessment', id] as const,
   brief: (id: string) => ['brief', id] as const,
   decisions: (briefId: string) => ['decisions', briefId] as const,
+  /** The prefix of every pipeline view, at every `as_of`. */
+  pipelineViews: ['pipeline'] as const,
+  pipeline: (asOf: string) => ['pipeline', asOf] as const,
 };
 
 /** The HUD's health light refreshes every 30 s. */
@@ -160,6 +164,16 @@ export function decisionsQuery(briefId: string) {
   });
 }
 
+export function pipelineQuery(asOf: string) {
+  return queryOptions({
+    queryKey: queryKeys.pipeline(asOf),
+    queryFn: async ({ signal }) => {
+      const result = await fetchPipelineView(asOf, { signal });
+      return { data: result.data, calls: [result.call] };
+    },
+  });
+}
+
 /** After a decision succeeds or conflicts: that brief, its decisions and the inbox (§6.7). */
 export async function invalidateAfterDecision(client: QueryClient, briefId: string): Promise<void> {
   await Promise.all([
@@ -169,16 +183,30 @@ export async function invalidateAfterDecision(client: QueryClient, briefId: stri
   ]);
 }
 
-/** After an ingestion run: the runs, the metrics, the record counts and the records (§6.7). */
+/**
+ * After an ingestion run: the runs, the metrics, the record counts, the records (§6.7) and the
+ * pipeline views, which are computed from those records.
+ */
 export async function invalidateAfterIngestion(client: QueryClient): Promise<void> {
   await Promise.all(
-    [queryKeys.runs, queryKeys.metrics, ['entity-total'], ['entities']].map((queryKey) =>
-      client.invalidateQueries({ queryKey }),
-    ),
+    [
+      queryKeys.runs,
+      queryKeys.metrics,
+      ['entity-total'],
+      ['entities'],
+      queryKeys.pipelineViews,
+    ].map((queryKey) => client.invalidateQueries({ queryKey })),
   );
 }
 
-/** After an assessment run returns: every assessment list, which the inbox is built on (§6.7). */
+/**
+ * After an assessment run returns: every assessment list, which the inbox is built on (§6.7), and
+ * the pipeline views, whose risk bands are the stored assessments'.
+ */
 export async function invalidateAfterAssessment(client: QueryClient): Promise<void> {
-  await client.invalidateQueries({ queryKey: queryKeys.assessmentLists });
+  await Promise.all(
+    [queryKeys.assessmentLists, queryKeys.pipelineViews].map((queryKey) =>
+      client.invalidateQueries({ queryKey }),
+    ),
+  );
 }

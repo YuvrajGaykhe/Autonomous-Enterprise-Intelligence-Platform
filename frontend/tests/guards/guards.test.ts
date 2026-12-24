@@ -108,14 +108,39 @@ describe('no fake data (§12.4, AC-F-1)', () => {
   });
 });
 
+/**
+ * The one file that may write a percentage: a share of the pipeline and a deal's stated
+ * probability (pipeline screen plan §8, D2).
+ */
+const PERCENT_FILE = resolve(SRC, 'domain/share.ts');
+
+/** Every module a file imports, as written. */
+function importsOf(path: string): string[] {
+  return parse(path).statements.flatMap((statement) =>
+    ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)
+      ? [statement.moduleSpecifier.text]
+      : [],
+  );
+}
+
 describe('no score (§12.4, AC-F-3, D-F-2)', () => {
-  it('src/ renders no percentage and no out-of-100 figure', () => {
-    const found = handWrittenSrc.flatMap((path) =>
-      literalTexts(path)
-        .filter((text) => text.includes('%') || /\/\s*100\b/.test(text))
-        .map((text) => `${frontendPath(path)}: ${JSON.stringify(text)}`),
-    );
+  it('src/ renders no percentage and no out-of-100 figure, but for the pipeline shares', () => {
+    const found = handWrittenSrc
+      .filter((path) => path !== PERCENT_FILE)
+      .flatMap((path) =>
+        literalTexts(path)
+          .filter((text) => text.includes('%') || /\/\s*100\b/.test(text))
+          .map((text) => `${frontendPath(path)}: ${JSON.stringify(text)}`),
+      );
     expect(found).toEqual([]);
+  });
+
+  it('only a file that names no band may use the percentages', () => {
+    const users = handWrittenSrc.filter((path) =>
+      importsOf(path).some((module) => /(?:^|\/)share$/.test(module)),
+    );
+    expect(users.map(frontendPath)).toEqual(['src/panels/PipelineShares.tsx']);
+    expect(users.flatMap((path) => namesIn(path).filter((name) => /band/i.test(name)))).toEqual([]);
   });
 });
 
@@ -152,8 +177,8 @@ describe('honesty copy (§12.4, AC-F-15)', () => {
   const strings = appendixStrings();
   const texts = srcFiles.flatMap(literalTexts);
 
-  it('reads all fifteen fixed strings and nine role lines from Appendix A', () => {
-    expect(strings).toHaveLength(24);
+  it('reads all twenty fixed strings and ten role lines from Appendix A', () => {
+    expect(strings).toHaveLength(30);
   });
 
   it.each(strings)('%j exists exactly once in src/', (text) => {

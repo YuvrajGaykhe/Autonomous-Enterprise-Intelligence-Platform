@@ -1,7 +1,7 @@
 [
   {
     "method": "GET",
-    "path": "/api/v1/risk/briefs/2df93cf3-539f-4da5-b3a0-2413100b130e/decisions",
+    "path": "/api/v1/risk/briefs/18333b6a-cbea-4f00-860b-50ef4892764c/decisions",
     "status": 200,
     "body": {
       "items": []
@@ -9,7 +9,7 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/risk/briefs/20ee9e63-9449-421e-993d-d49d2051bcc9/decisions",
+    "path": "/api/v1/risk/briefs/f7db1ff6-9f56-459f-8116-35295e052dbe/decisions",
     "status": 200,
     "body": {
       "items": []
@@ -17,7 +17,7 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/risk/briefs/8160de0d-f288-4fc1-b0f5-7a2c3345dd76/decisions",
+    "path": "/api/v1/risk/briefs/30e972bf-dad1-4989-b2d4-4060ae35159f/decisions",
     "status": 200,
     "body": {
       "items": []

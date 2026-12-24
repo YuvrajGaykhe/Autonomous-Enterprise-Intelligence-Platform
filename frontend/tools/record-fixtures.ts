@@ -100,6 +100,8 @@ interface ListItem {
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 /** A well-formed payload hash that is no brief's. */
 const STALE_HASH = '0'.repeat(64);
+/** The day after the assessed one. No run here assesses it. */
+const UNASSESSED_AS_OF = '2026-09-19';
 const RECORDER_ACTOR = 'Fixture Recorder';
 
 /**
@@ -275,6 +277,26 @@ async function main(): Promise<number> {
       'decisions.json',
       chains.map((item) => expectStatus(item, 200)),
     );
+
+    // The pipeline view at the assessed date, then at a date nobody has assessed (every open deal
+    // UNASSESSED), then the refusal of a request that states no date.
+    files['pipeline.json'] = write('pipeline.json', [
+      expectStatus(
+        await get(
+          base,
+          `/api/v1/pipeline/view?as_of=${ACCEPTANCE_AS_OF}&source_system=${SOURCE_SYSTEM}`,
+        ),
+        200,
+      ),
+      expectStatus(
+        await get(
+          base,
+          `/api/v1/pipeline/view?as_of=${UNASSESSED_AS_OF}&source_system=${SOURCE_SYSTEM}`,
+        ),
+        200,
+      ),
+      expectStatus(await get(base, '/api/v1/pipeline/view'), 422),
+    ]);
 
     files['decision-flow.json'] = write(
       'decision-flow.json',

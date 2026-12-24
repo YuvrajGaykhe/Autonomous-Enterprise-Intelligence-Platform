@@ -4,7 +4,7 @@
  * They are plain DOM, so they are checked here; the e2e tests see them over the real world.
  */
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OrthographicCamera } from 'three';
 import { describe, expect, it, vi } from 'vitest';
@@ -50,7 +50,21 @@ describe('the labels (§9.3)', () => {
         expect(sign).toHaveTextContent(fill(COPY.lockedRoom, { n: room.opensWith }));
       }
     }
-    expect(screen.getByText('Opens with VS-02')).toBeInTheDocument();
+    expect(screen.getAllByText(/^Opens with/).map((line) => line.textContent)).toEqual([
+      'Opens with VS-03',
+      'Opens with VS-04',
+      'Opens with VS-05',
+    ]);
+  });
+
+  it('signs the Pipeline Room as an open room: its name only, and no lock', () => {
+    const { container } = renderLabels();
+
+    const sign = container.querySelector<HTMLElement>('[data-room="pipeline-room"]')!;
+    expect(sign).toHaveTextContent(/^Pipeline Room$/);
+    expect(within(sign).queryByText(/Opens with/)).toBeNull();
+    expect(sign.querySelector('svg')).toBeNull();
+    expect(container.querySelectorAll('[data-room] svg')).toHaveLength(3);
   });
 
   it('tags every agent with its bulb glyph, and opens its panel or the inbox on a click', async () => {

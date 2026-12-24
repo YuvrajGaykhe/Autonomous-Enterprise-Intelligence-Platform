@@ -131,7 +131,7 @@ test.describe('phones get Classic view (§14 F6)', () => {
       ...['csv_demo', 'odoo_mock', 'memory', 'linker', 'signals', 'sales', 'support'].map(
         (id) => `/classic/agents/${id}`,
       ),
-      ...['reconciler', 'brief-writer', 'ceo'].map((id) => `/classic/agents/${id}`),
+      ...['reconciler', 'brief-writer', 'pipeline', 'ceo'].map((id) => `/classic/agents/${id}`),
     ];
     for (const path of paths) {
       await page.goto(`${baseUrl()}${path}?as_of=2026-09-18`);

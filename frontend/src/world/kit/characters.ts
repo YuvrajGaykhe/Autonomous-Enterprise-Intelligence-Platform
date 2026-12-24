@@ -38,6 +38,7 @@ const OUTFIT: Readonly<
   support: { shirt: '#2f9e6e', legs: '#3b4252' },
   reconciler: { shirt: '#22222a', legs: '#22222a' },
   briefWriter: { shirt: '#8e3b46', legs: '#3b3f4f' },
+  pipeline: { shirt: '#4a90c4', legs: '#5b4a3a' },
 };
 
 interface Frame {
@@ -178,6 +179,16 @@ function role(kind: AgentKind, frame: Frame, skin: string): Part[] {
       ];
     case 'briefWriter':
       return [box('#f0e6c8', [0.04, 0.2, 0.04], [0.25, frame.head + 0.1, 0.05], [0.3, 0, 0.4])];
+    case 'pipeline':
+      // A bookkeeper's eyeshade, and a card with three rising bars.
+      return [
+        box('#3fae5a', [0.52, 0.05, 0.48], [0, top - 0.06, 0]),
+        box('#3fae5a', [0.46, 0.03, 0.18], [0, top - 0.07, HEAD.depth / 2 + 0.1], [0.25, 0, 0]),
+        box('#f5f5f0', [0.26, 0.24, 0.02], [0, chest + 0.02, 0.145]),
+        box('#4a90c4', [0.05, 0.07, 0.02], [-0.07, chest - 0.045, 0.155]),
+        box('#4a90c4', [0.05, 0.12, 0.02], [0, chest - 0.02, 0.155]),
+        box('#4a90c4', [0.05, 0.17, 0.02], [0.07, chest + 0.005, 0.155]),
+      ];
     case 'memory':
     case 'ceo':
       return [];

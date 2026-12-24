@@ -1,7 +1,8 @@
 # Pipeline screen — short plan
 
 **Version:** v1, 2026-12-24
-**Status:** PROPOSED. Waiting for the owner's approval. Nothing in it is built.
+**Status:** APPROVED by the owner on 2026-12-24, with D1–D3 as recommended. P1 is built;
+its record is in `FRONTEND_SPECIFICATION.md` §19. P2 needs the owner's go.
 **Baseline:** `main` at `19484c5` (VS-02 closed and merged)
 **Extends:** `FRONTEND_SPECIFICATION.md` (§9.1, §9.13, D-F-4) and settles U-5 of `VS02_IMPLEMENTATION_PLAN.md`
 

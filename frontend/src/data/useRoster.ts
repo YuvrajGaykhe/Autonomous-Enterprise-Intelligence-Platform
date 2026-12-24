@@ -1,5 +1,5 @@
 /**
- * The roster (spec §9.2): the fixed VS-01 agents at once, and one connector per configured source
+ * The roster (spec §9.2): the fixed agents at once, and one connector per configured source
  * once `GET /sources` answers.
  */
 

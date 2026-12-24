@@ -1,10 +1,10 @@
 [
   {
     "method": "GET",
-    "path": "/api/v1/risk/assessments/43e33df3-df3a-4b8c-99cb-5b601a69d9cd",
+    "path": "/api/v1/risk/assessments/650ffa56-8dba-49f0-8462-c556016e40af",
     "status": 200,
     "body": {
-      "id": "43e33df3-df3a-4b8c-99cb-5b601a69d9cd",
+      "id": "650ffa56-8dba-49f0-8462-c556016e40af",
       "customer_source_id": "CUST-007",
       "as_of": "2026-09-18",
       "source_system": "csv_demo",
@@ -433,7 +433,7 @@
       ],
       "briefs": [
         {
-          "id": "2df93cf3-539f-4da5-b3a0-2413100b130e",
+          "id": "18333b6a-cbea-4f00-860b-50ef4892764c",
           "policy_version": 1,
           "template_version": "1",
           "payload_hash": "e93c29cfb6094284d7ea6fe84bf966ad0b40995fccdc4e2a671b502a7f16c946"
@@ -443,10 +443,10 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/risk/assessments/dd87b581-32a4-490d-8a28-a3319f9d958e",
+    "path": "/api/v1/risk/assessments/acf59722-a9f5-4de8-8040-017b07443d0c",
     "status": 200,
     "body": {
-      "id": "dd87b581-32a4-490d-8a28-a3319f9d958e",
+      "id": "acf59722-a9f5-4de8-8040-017b07443d0c",
       "customer_source_id": "CUST-025",
       "as_of": "2026-09-18",
       "source_system": "csv_demo",
@@ -516,7 +516,7 @@
       ],
       "briefs": [
         {
-          "id": "20ee9e63-9449-421e-993d-d49d2051bcc9",
+          "id": "f7db1ff6-9f56-459f-8116-35295e052dbe",
           "policy_version": 1,
           "template_version": "1",
           "payload_hash": "08c99ced40996611c8f7bb4ea48e918fabe0e9cd68390122d0f86faa50738770"
@@ -526,10 +526,10 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/risk/assessments/e454c5e9-d6e6-45ad-938e-c13e026eff05",
+    "path": "/api/v1/risk/assessments/8d5f4af1-a3d2-4fbc-8210-be53a493aa60",
     "status": 200,
     "body": {
-      "id": "e454c5e9-d6e6-45ad-938e-c13e026eff05",
+      "id": "8d5f4af1-a3d2-4fbc-8210-be53a493aa60",
       "customer_source_id": "CUST-036",
       "as_of": "2026-09-18",
       "source_system": "csv_demo",
@@ -584,7 +584,7 @@
       "positions": [],
       "briefs": [
         {
-          "id": "8160de0d-f288-4fc1-b0f5-7a2c3345dd76",
+          "id": "30e972bf-dad1-4989-b2d4-4060ae35159f",
           "policy_version": 1,
           "template_version": "1",
           "payload_hash": "a6240ac1edd4890724568adc7a8bd8f99add305638b9dcb179429ae67d06b637"

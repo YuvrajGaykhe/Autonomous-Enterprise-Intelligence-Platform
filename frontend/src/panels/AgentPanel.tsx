@@ -8,6 +8,7 @@ import {
   Bot,
   BriefcaseBusiness,
   Calculator,
+  ChartNoAxesColumn,
   Crown,
   FileText,
   Gavel,
@@ -58,6 +59,7 @@ import {
 } from './BriefDetail';
 import { BandChip, DecisionStatusChip, ExecutiveBadge, NameTag } from './chips';
 import { DocumentSpanLink, EvidenceList, RecordLink, RecordLinks } from './evidence';
+import { PipelinePanel } from './PipelinePanel';
 import { RunIngestion } from './RunIngestion';
 
 const AVATARS: Record<AgentKind, LucideIcon> = {
@@ -69,6 +71,7 @@ const AVATARS: Record<AgentKind, LucideIcon> = {
   support: Headset,
   reconciler: Gavel,
   briefWriter: FileText,
+  pipeline: ChartNoAxesColumn,
   ceo: Crown,
 };
 
@@ -758,6 +761,8 @@ function Content({ agent }: { agent: Agent }) {
       return <ReconcilerBody />;
     case 'briefWriter':
       return <BriefWriterBody />;
+    case 'pipeline':
+      return <PipelinePanel />;
     case 'ceo':
       return <CeoBody />;
   }
