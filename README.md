@@ -921,6 +921,7 @@ served at `/docs` and the schema at `/openapi.json`. The examples assume the API
 | GET | `/api/v1/risk/briefs/{brief_id}` | One stored brief: its payload, narrative, citations and decision status | `200` |
 | POST | `/api/v1/risk/briefs/{brief_id}/decision` | Record an `APPROVED` or `REJECTED` decision on a brief | `201` |
 | GET | `/api/v1/risk/briefs/{brief_id}/decisions` | A brief's decision history, from its first decision to its head | `200` |
+| GET | `/api/v1/pipeline/view` | The open pipeline of one source system at one date (`as_of`, `source_system`) | `200` |
 
 `entity_type` is one of `organizations`, `employees`, `customers`, `deals`, `projects`,
 `support_tickets` or `documents`.
@@ -1101,6 +1102,44 @@ with `totals`. They reset when the process restarts, are not shared between API 
 not include runs of `make ingest-demo` or other processes; the database-derived metrics remain the
 durable record.
 
+### Pipeline view
+
+```bash
+curl 'http://localhost:8000/api/v1/pipeline/view?as_of=2026-09-18'
+# {"view_hash": "614e0ff8...",
+#  "view": {"view_version": 1,
+#           "scope": {"source_system": "csv_demo", "as_of": "2026-09-18", ...}, ...,
+#           "fx": {"base_currency": "INR", "rate_set_version": "1", ...,
+#                  "standing": "STATED_ASSUMPTION", ...},
+#           "deal_counts": {"total": 44, "open": 30, "open_valued": 30, "open_unvalued": 0,
+#                           "closed": 14, ...},
+#           "open_pipeline": {"key": "ALL", "deal_count": 30, "deal_ids": ["DEAL-001", ...],
+#             "native": [{"currency": "EUR", "unweighted": "96633.33", "weighted": "38653.33"},
+#                        {"currency": "INR", "unweighted": "47342500", "weighted": "20707975"},
+#                        {"currency": "USD", "unweighted": "193373.46", "weighted": "91796.37"}],
+#             "base": {"currency": "INR", "unweighted": "73442577.1", "weighted": "32375999.45"}},
+#           "by_currency": [...], "by_stage": [...], "by_owner": [...], ...},
+#  "limitation_texts": [...],
+#  "citations": [{"kind": "record", "entity": "deals", "id": "DEAL-001", "field": "amount"}, ...]}
+```
+
+- **Request**: `as_of` is required, because the view never reads a clock. `source_system` is
+  optional (default `csv_demo`), and one view covers one source system.
+- **What it states**: the open deals as stored now, in total and by currency, stage, owner, expected
+  close month, risk band and customer, with their concentration by customer and by owner.
+  `weighted` applies the probability the source states for each deal; it is not a prediction.
+- **Limitations**: `limitation_texts` words each code in `view.limitations`, such as
+  `NO_LOST_STAGE`: the stage vocabulary records no lost deal, so no conversion figure is stated.
+- **Rates**: the base figures use the authored rates in `config/intelligence/fx_rates.yaml`, which
+  are a stated assumption and not market quotations. `native` figures are kept per currency and are
+  never added together.
+- **Risk bands**: deals are grouped by the stored assessments of the same scope and date. Without
+  one, a customer's deals are under `UNASSESSED`; `POST /api/v1/risk/assessments` creates them.
+- **Computed per request**: nothing is stored. `view_hash` is the SHA-256 of the view's canonical
+  JSON, so the same records, assessments, rates and date give the same hash. The one above is of
+  the demo dataset once 2026-09-18 has been assessed.
+- **Decimals**: amounts, rates and shares are JSON strings, never floats.
+
 ### Error responses
 
 Every error has one shape, and the same `request_id` is sent in the `X-Request-ID` header (a
@@ -1129,6 +1168,7 @@ client-supplied `X-Request-ID` of 1–64 characters `[A-Za-z0-9._-]` is reused):
 | `SCOPE_UNRESOLVED` | 422 (`POST` body) | `as_of` is `null` and the scope has no support ticket to resolve it from |
 | `PAYLOAD_HASH_CONFLICT` | 409 | `payload_hash` does not match the brief's decision payload (`details.reason` says which check failed) |
 | `DECISION_CONFLICT` | 409 | The decision does not extend the brief's history: `supersedes_id` must name its current head (`details.reason`) |
+| `FX_RATE_MISSING` | 409 | The rate set holds no rate for a currency of an open deal (`details` lists every such currency and the `rate_set_version`) |
 | `INTERNAL_ERROR` | 500 | Unexpected failure; the message is generic and details are never exposed |
 
 Rejected requests (`422`, `SOURCE_MISCONFIGURED`) create no run. A system failure during a run
@@ -1175,14 +1215,14 @@ Run everything:
 make test
 ```
 
-`make test` runs `pytest` over `tests/`, which is 8704 tests in four layers
+`make test` runs `pytest` over `tests/`, which is 9308 tests in four layers
 (spec Section 15). The layers differ in what they need, so select them by path:
 
 | Layer | Command | Tests | Needs |
 |---|---|---|---|
-| Unit | `pytest tests/unit` | 6984 | nothing |
+| Unit | `pytest tests/unit` | 7544 | nothing |
 | Connector contract | `pytest tests/contract` | 185 | nothing |
-| Database integration | `pytest tests/integration` | 1450 | PostgreSQL |
+| Database integration | `pytest tests/integration` | 1494 | PostgreSQL |
 | End-to-end | `pytest tests/e2e` | 85 | PostgreSQL |
 
 The unit and contract layers run with no database at all: the contract suite
@@ -1291,7 +1331,7 @@ dataset, step A–C reports how many records it found and steps E–F report `NO
 | Validation | The bad fixture produces structured errors and quarantine | `validation`: `PARTIAL_SUCCESS`, structured errors readable at `GET /ingestion/runs/{id}/errors`, and every non-rejected fixture row still queryable |
 | API | Canonical records are queryable with pagination | `api_query`: `limit`/`offset` are echoed, `total` is stable across pages and pages do not overlap |
 | Safety | No source write operations are executed | `read_only`: all 14 committed source files are byte-identical (SHA-256) after the scenario. Structurally: no connector exposes a write method, no connector module names a mutating HTTP verb, and the live mock source records only `GET` (`tests/contract/`) |
-| Tests | All required automated tests pass | `make test` — 8704 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
+| Tests | All required automated tests pass | `make test` — 9308 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
 | Reproducibility | A clean rebuild reproduces the same demo behaviour | Step O: `make docker-down && make docker-build && make docker-up`, then run the command again. The dataset regenerates byte-identically, canonical ids are UUID5 of the source identity, and record hashes cover normalized business fields only |
 | Documentation | The README enables a new developer to run Layer 1 | [Prerequisites](#prerequisites) → [Environment Setup](#environment-setup) → [Running with Docker Compose](#running-with-docker-compose) or [Running Locally](#running-locally-without-docker) → [Ingestion Commands](#ingestion-commands) → [API Usage Examples](#api-usage-examples) → [Test Commands](#test-commands) |
 
