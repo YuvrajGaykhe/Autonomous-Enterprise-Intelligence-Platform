@@ -56,7 +56,7 @@ ISOLATED_ENTITIES = frozenset({DOCUMENTS})
 
 
 class EdgeType(StrEnum):
-    """The seven relationships M2 models. There is no eighth (plan A9)."""
+    """The seven relationships M2 models (plan A9), and the one VS-03 adds (VS-03 plan D3)."""
 
     CUSTOMER_HAS_TICKET = "customer_has_ticket"
     CUSTOMER_HAS_DEAL = "customer_has_deal"
@@ -65,6 +65,7 @@ class EdgeType(StrEnum):
     TICKET_ASSIGNED_TO = "ticket_assigned_to"
     EMPLOYEE_REPORTS_TO = "employee_reports_to"
     DEAL_OWNED_BY = "deal_owned_by"
+    PROJECT_OWNED_BY = "project_owned_by"
 
 
 @dataclass(frozen=True)
@@ -123,7 +124,8 @@ _SPECS: tuple[EdgeSpec, ...] = (
     EdgeSpec(EdgeType.CUSTOMER_HAS_PROJECT, CUSTOMERS, PROJECTS,
              EdgeBasis.CANONICAL_FK, "projects.customer_id", PROJECTS),
     # Source-key joins: unresolved *_source_id strings, joined under E1's own
-    # predicate at read time. Four of Layer 1's six (plan A9.1 row 6).
+    # predicate at read time. Four of Layer 1's six (plan A9.1 row 6), and
+    # from VS-03 a fifth.
     EdgeSpec(EdgeType.CUSTOMER_OWNED_BY, CUSTOMERS, EMPLOYEES,
              EdgeBasis.SOURCE_KEY_JOIN, "customers.owner_source_id", CUSTOMERS),
     EdgeSpec(EdgeType.TICKET_ASSIGNED_TO, SUPPORT_TICKETS, EMPLOYEES,
@@ -134,6 +136,10 @@ _SPECS: tuple[EdgeSpec, ...] = (
     # need it; no VS-01 query returns it, and none may be added to (plan A9.1).
     EdgeSpec(EdgeType.DEAL_OWNED_BY, DEALS, EMPLOYEES,
              EdgeBasis.SOURCE_KEY_JOIN, "deals.owner_source_id", DEALS),
+    # VS-03's people map names project leads (VS-03 plan D3, approved 2026-12-24).
+    # No VS-01 query returns it either.
+    EdgeSpec(EdgeType.PROJECT_OWNED_BY, PROJECTS, EMPLOYEES,
+             EdgeBasis.SOURCE_KEY_JOIN, "projects.owner_source_id", PROJECTS),
 )
 
 #: Every edge M2 models, by type. Nothing outside this mapping can be built.

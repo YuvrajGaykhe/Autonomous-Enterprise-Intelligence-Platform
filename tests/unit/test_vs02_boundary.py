@@ -193,7 +193,10 @@ CODE_DIRS = ("app", "scripts", "migrations", "docker")
 #: M5: the acceptance command, as one file, which loads the rate set to check its
 #: digest against the pin (plan A27, V2.1c).
 ACCEPTANCE = "scripts/vs02_acceptance.py"
-FX_IMPORTERS = ("app/fx/", "app/pipeline/", f"{ROUTE}:", f"{ACCEPTANCE}:")
+#: VS-03 M1: the account's view and service, each as one file (VS03_IMPLEMENTATION_PLAN.md §6).
+ACCOUNT_FX = ("app/accounts/service.py", "app/accounts/view.py")
+FX_IMPORTERS = ("app/fx/", "app/pipeline/", f"{ROUTE}:", f"{ACCEPTANCE}:",
+                *(f"{path}:" for path in ACCOUNT_FX))
 
 #: M1's clock and randomness rules (tests/unit/test_m1_boundary.py), verbatim.
 FORBIDDEN_CLOCKS = {"now", "today", "utcnow", "utcfromtimestamp", "fromtimestamp", "time",
@@ -1291,13 +1294,14 @@ def test_the_loader_reads_one_file_one_way():
 def test_only_the_fx_package_imports_app_fx():
     """From M2 the pipeline package is a consumer too (OD-5), and from M4 the route, which
     imports the missing-rate error to catch it (A22.4). From M5 the acceptance command loads
-    the rate set, to compare its digest with the pin (A27). There is no other."""
+    the rate set, to compare its digest with the pin (A27). VS-03 M1 adds the account's two
+    files (VS03 plan §6). There is no other."""
     importers = {entry.split(":")[0] for entry in _fx_importers(CODE_SOURCES)}
 
     assert importers, "the scan found no importer, so it would pass if app.fx were unused"
     assert _outside_importers(CODE_SOURCES) == []
     assert {path for path in importers if not path.startswith("app/fx/")} == {
-        P_AGGREGATION, P_CONFIG, P_MEASURES, P_SERVICE, P_VIEW, ROUTE, ACCEPTANCE}
+        P_AGGREGATION, P_CONFIG, P_MEASURES, P_SERVICE, P_VIEW, ROUTE, ACCEPTANCE, *ACCOUNT_FX}
     assert {"app/main.py", "app/intelligence/money.py", "scripts/vs01_acceptance.py",
             "migrations/env.py"} <= CODE_SOURCES.keys(), "the scan must read what it clears"
 
@@ -1362,7 +1366,9 @@ PIPELINE_ALLOWED_STDLIB = {"__future__", "collections", "dataclasses", "datetime
 SERVICE_ALLOWED_STDLIB = PIPELINE_ALLOWED_STDLIB | {"logging"}
 #: Who may import app.pipeline, and who may import its repository module. M4
 #: adds the route to the first, as one file (`path:line`, so the colon ends its name).
-PIPELINE_IMPORTERS = ("app/pipeline/", f"{ROUTE}:")
+#: VS-03 M1 adds the account's modules that import it, each as one file (VS03 plan §6).
+ACCOUNT_PIPELINE = ("app/accounts/facts.py", "app/accounts/service.py", "app/accounts/view.py")
+PIPELINE_IMPORTERS = ("app/pipeline/", f"{ROUTE}:", *(f"{path}:" for path in ACCOUNT_PIPELINE))
 QUERIES_IMPORTERS = (P_FACTS,)
 
 #: Plan A16.2: the models pipeline_queries.py names, and what it reads of each.
@@ -3176,11 +3182,12 @@ def test_the_arithmetic_rules_of_m2_stand_as_m2_wrote_them():
 
 
 def test_only_the_pipeline_package_and_the_route_import_app_pipeline():
-    """From M4 the route is the one importer from outside, and it takes the service alone."""
+    """From M4 the route is the one importer from outside, and it takes the service alone.
+    VS-03 M1 adds the account's modules, by file (VS03 plan §6)."""
     importers = {entry.split(":")[0] for entry in _importers_of(CODE_SOURCES, ("app.pipeline",))}
 
     assert importers, "the scan found no importer, so it would pass if the package were unused"
-    assert importers - set(PIPELINE_MODULES) == {ROUTE}
+    assert importers - set(PIPELINE_MODULES) == {ROUTE, *ACCOUNT_PIPELINE}
     assert _outside_pipeline_importers(CODE_SOURCES) == []
     assert {"app/main.py", "app/fx/convert.py", "app/api/v1/risk.py", QUERIES,
             "scripts/vs01_acceptance.py", "migrations/env.py"} <= CODE_SOURCES.keys(), (

@@ -1,7 +1,8 @@
 # VS-03 — Executive Account 360 — plan
 
 **Version:** v1, 2026-12-24
-**Status:** PROPOSED. Nothing is built. It waits for the owner's decisions in §10.
+**Status:** APPROVED by the owner on 2026-12-24, with D1 to D4 as recommended and §6's edits. M1 is
+built and waits for the owner's approval (§7.1). Appendix A holds the contract that it fixes.
 **Baseline:** `main` at `4dc5d72` (VS-02 closed, pipeline screen merged)
 **Brief:** `AI_CEO_POST_LAYER1_STRATEGY.md` §10.3. Where this plan goes further, §10 asks.
 
@@ -108,10 +109,12 @@ document is never touched. Approving this plan authorises exactly these edits to
 | `test_m1_boundary.py` | Allow `app/accounts/` and the acceptance script to use the shared foundation |
 | `test_vs02_boundary.py` | Allow `app/accounts/` to use the FX and pipeline packages |
 | `test_m8_boundary.py` | Allow `app/accounts/` to read a brief's decision status |
+| `test_m6_boundary.py` | The same read, which this test guards too. M1 found it missing here; the owner approved it on 2026-12-24 |
 | `test_m2_boundary.py` | Seven edges become eight — **only if D3 is yes** |
 | `test_f1_openapi.py`, `test_i2_readme.py`, `test_g2_security_boundary.py` | Add the route, the README section and the acceptance script |
 
-Each edit extends a list. None weakens a check. M1 starts with a scratch run that confirms this list. If
+Each edit extends a list. None weakens a check. The account's note for a missing rate is
+`DEAL_RATE_MISSING`, because VS-02 lets only its route state the API's `FX_RATE_MISSING`. M1 starts with a scratch run that confirms this list. If
 another frozen test fails, work stops and the owner decides.
 
 ## 7. Milestones
@@ -128,6 +131,23 @@ Each is one commit and needs the owner's go.
 **The gate for M1 to M3:** the whole backend suite with 0 failed and 0 skipped; `app/` coverage at 100%;
 ruff 69 and mypy 9, unchanged; the secret scan at 0; one migration head, `070e4968a497`;
 `make verify-vs01` and `make verify-vs02` pass, with VS-01's three payload hashes unchanged.
+
+### 7.1 M1 record (2026-12-24)
+
+- **Built:** `app/accounts/`, `app/persistence/repositories/account_queries.py`, and the edge
+  `project_owned_by`. There is no route yet.
+- **All 50 customers** match a second calculation, `tests/integration/vs03_oracle.py`, at seven dates. It
+  works from the CSV files and imports nothing from `app`. Every citation resolves, and a request writes
+  nothing.
+- **Gate:** 10371 tests (8489 unit, 185 contract, 1603 integration, 94 end-to-end), 0 failed, 0 skipped;
+  `app/` coverage 100% over 9049 statements; ruff 69, mypy 9; secret scan 0; head `070e4968a497`.
+  `make verify-vs01` and `make verify-vs02` pass, and VS-01's three payload hashes are unchanged.
+- **How it was measured:** in a Linux cloud container, with the suite split over four databases. Four lines
+  of two older connectors run only when a connection times out. The container's network refuses the
+  connection at once, so those tests were run once more against an address that does not answer, as in VS-02.
+- **A fault found and fixed:** VS-01's signals add amounts in the caller's decimal context, so a strict
+  caller made the page fail. The account service now gives them the project's own context.
+- **One frozen test beyond §6,** `test_m6_boundary.py`, was approved by the owner during M1.
 
 ## 8. The screen (M4)
 
@@ -179,3 +199,132 @@ pages, export or print, editing records, document search, generated text, login 
 This plan is the specification. It is short on purpose: VS-02's ran to 4,124 lines. The exact field names
 and limitation texts are fixed by M1's tests and reported at its gate. A question this plan does not
 answer is brought to the owner and is not settled in code.
+
+---
+
+# Appendix A — the account contract, fixed at M1
+
+`account_view(session, *, as_of, source_system, customer_id)` returns `AccountView(view, account_hash,
+references, limitation_texts, citations)`. `view` is plain JSON: every key below is always present, dates
+are ISO text, decimals are VS-01's `decimal_text`, and there is no float. `account_hash` is the SHA-256
+of its canonical JSON. An unknown customer raises VS-01's `UnknownCustomerError`.
+
+## A1. The view
+
+| Key | Value |
+|---|---|
+| `view_version` | `1` |
+| `scope` | `Scope.to_payload()` |
+| `versions` | `rules_version`, `linker_version`, `rate_set_version` |
+| `customer` | `id`, `name`, `segment`, `industry`, `status`, `since` |
+| `glance` | One `{section, state, count}` for each of the eight sections, in the order of A2 |
+| the eight sections | A2. Each has a `state` |
+| `data_quality` | `{code, entity, id, fields, key}`, ordered by code, id, then key |
+| `limitations` | The codes of A5, in that order |
+
+## A2. The sections
+
+`state` is `RECORDED` or `NONE_RECORDED`, except that `risk` is `ASSESSED` or `UNASSESSED`. `count` in
+`glance` is the number of rows named in the last column. For an unassessed customer it is null.
+
+| Section | Keys beside `state` | `count` |
+|---|---|---|
+| `risk` | `band` (`UNASSESSED` when there is none), `executive_worthy` (null then), `satisfied_rules`, `briefs`: `{payload_hash, policy_version, decision_status}` | satisfied rules |
+| `support` | `counts`: `total`, `open`, `open_high_priority`, `high_priority_total`, `sla_breaches`, `open_high_priority_sla_breaches`; `policy_escalation`; `busiest_window`: null or `{start, end, count, first_ticket, last_ticket, span_days}`; `tickets`: `{id, subject, priority, category, state, created, resolved, assignee}` | tickets |
+| `deals` | `open`: `{id, name, state, stage, amount, currency, probability, expected_close_date, owner, native_weighted, base_unweighted, base_weighted}`; `closed`: `{id, name, stage, amount, currency, expected_close_date, owner}`; `native_totals`: `{currency, unweighted, weighted}`; `base_total`: null or the same shape; `fx`: `{base_currency, rate_set_version, rate_as_of_date, standing, source_note, missing_currencies}` | open and closed deals |
+| `projects` | `projects`: `{id, name, status, is_active, start_date, end_date, end_date_passed, budget, budget_currency, lead}`; `budget_currency` is always null | projects |
+| `contract` | `contracts`: `{document_id, title, terms_state, effective_date, term_months, notice_days, first_renewal, next_renewal, notice_by, notice_state, quotes}`; `terms_state` is `READ` or `NOT_READ`; `notice_state` is `OPEN`, `PASSED` or null; `quotes`: `{text, start, end}` | contract documents |
+| `people` | `people`: `{id, name, title, department, status, roles}`; `roles`: `{role, of, basis, carrier_field}` | people |
+| `documents` | `documents`: `{id, title, type, created, updated, links}`; `links`: `{basis, matched_token, start, end}` | documents |
+| `timeline` | `past`, `ahead`: `{date, kind, entity, id, basis}`; `later_records` | past and ahead events |
+
+Rows are ordered by id in code-point order, except people and the timeline (A3, A4).
+
+- **Support.** A ticket is on the page when it has a creation date on or before `as_of`, which is VS-01's
+  rule. Its `state` is `OPEN` when it has no resolution date on or before `as_of`, otherwise `RESOLVED`.
+  `resolved` is null for an open ticket. `busiest_window` is VS-01's escalation window, and `span_days`
+  counts from its first ticket to its last. `first_ticket` and `last_ticket` are those two dates.
+- **Deals.** Open, valued and weighted are VS-02's definitions, through its functions. An open deal
+  without a stage, amount, currency or probability, or with a negative amount, is listed and is in no
+  total. `base_total` is null when no open deal is valued, or when any currency has no rate. A deal without
+  a rate has null base amounts too. `fx` is always stated. A closed deal is never totalled.
+- **`owner`, `assignee` and `lead`** are resolved employee ids. A key that names nobody is null, with a
+  note.
+- **Projects.** `end_date_passed` is true from the day after the end date, and null without one.
+- **Contract.** A document linked to the customer whose type is exactly `contract`.
+- **Links** are VS-01's `derive_links` for this scope. A document has at most one link for each basis,
+  `EXACT_NAME` before `ID_TOKEN`.
+
+## A3. People
+
+One row for each person. Roles, in this order: `ACCOUNT_OWNER`, `DEAL_OWNER`, `TICKET_ASSIGNEE`,
+`PROJECT_LEAD`, `MANAGER`. `of` holds the ids that the role is about, ascending: the customer, the deals,
+the tickets on the page, the projects, or the people managed. A manager is the direct manager of someone
+who holds one of the first four roles, one level up only. People are ordered by their first role, then by
+id.
+
+## A4. Timeline and contract dates
+
+| `kind`, in tie order | `basis` | Date |
+|---|---|---|
+| `CUSTOMER_SINCE` | `RECORDED` | the customer's creation date |
+| `CONTRACT_EFFECTIVE` | `RECORDED` | read from the contract's words |
+| `DOCUMENT_DATED` | `RECORDED` | a linked document's creation date |
+| `TICKET_RAISED`, `TICKET_RESOLVED` | `RECORDED` | the ticket's dates |
+| `PROJECT_START`, `PROJECT_END` | `PLANNED` | the project's dates |
+| `DEAL_EXPECTED_CLOSE` | `PLANNED` | an open deal's expected close, never a closed deal's |
+| `CONTRACT_NOTICE_BY`, `CONTRACT_RENEWAL` | `WORKED_OUT` | A4's rule |
+
+Events are ordered by date, then kind in the table's order, then id. A date on or before `as_of` is
+`past`; a later one is `ahead`. A `RECORDED` event after `as_of` is left out, and `later_records` counts
+them. A `CONTRACT_EFFECTIVE` date after `as_of` is the exception: it is `ahead`. A renewal on `as_of` itself
+is therefore in `past` while the contract still names it as next; the screen's wording must allow for that.
+
+**Reading the terms.** They are read only when the contract has exactly one line starting "Effective
+date:" and exactly one starting "Term:" (a label inside a line does not count), and each matches its pattern in full. A second line for either
+label may conflict with the first, and to pick one would be a guess, so `terms_state` is then `NOT_READ`.
+`quotes` holds every such line, read or not. A term over 1,200 months or a notice over 3,650 days is not read.
+
+**Contract dates.** The first renewal is the effective date plus the term in months; where that month has
+no such day, its last day. Later renewals are each twelve months after the first, counted from the
+effective date. `next_renewal` is the first on or after `as_of`. `notice_by` is `next_renewal` minus the
+notice days, and `notice_state` is `PASSED` once `as_of` is after it.
+
+## A5. Limitations
+
+| Code | Text |
+|---|---|
+| `RECORDS_AS_SNAPSHOT` | Records are those of the data snapshot. as_of decides which tickets and dated events are shown and whether a ticket was open; it does not rewind deals, projects, people or documents. |
+| `ABSENCE_OF_RECORD` | "None recorded" means that source system {source_system} holds no such record. It does not mean that none exists. |
+| `NO_ACTUAL_CLOSE_DATE` | A closed deal carries an expected close date only, so no closing is on the timeline. |
+| `FX_STATED_ASSUMPTION` | {base_currency} amounts use rate set {rate_set_version}, stated for {rate_as_of_date}. The rates are an assumption, not a market quotation, and are not matched to as_of. |
+| `SOURCE_STATED_PROBABILITY` | Weighted amounts multiply each amount by the probability the source system states. They are not a forecast. |
+| `BUDGET_WITHOUT_CURRENCY` | A project budget is recorded without a currency, so it is neither converted nor added. |
+| `CONTRACT_DATES_WORKED_OUT` | Renewal and notice dates are worked out from the contract's stated effective date, term and notice period. They are arithmetic, not legal advice, and take no account of a notice or amendment that is not on file. |
+| `DOCUMENTS_NAME_THE_CUSTOMER` | A document is listed only when its text holds the customer's id or full name. |
+| `DECISIONS_AS_RECORDED_NOW` | A brief's decision status is the one recorded now, not the one at as_of. |
+
+## A6. Data-quality notes
+
+VS-02's deal notes for this customer's deals, and:
+
+| Code | When | `key` |
+|---|---|---|
+| `PERSON_KEY_MISSING` | A customer, deal, ticket or project on the page names no person. `fields` holds the empty column | null |
+| `PERSON_KEY_UNRESOLVED` | It names a person that the source system does not hold | the key |
+| `TICKET_UNDATED` | A ticket has no creation date, so it is not on the page | null |
+| `PROJECT_DATE_MISSING` | A project has no start or no end date | null |
+| `CONTRACT_TERMS_NOT_READ` | A contract's terms were not read (A4) | null |
+| `DEAL_RATE_MISSING` | An open valued deal's currency has no rate | the currency |
+
+VS-02's `OWNER_KEY_MISSING` and `OWNER_KEY_UNRESOLVED` are not repeated, because the first two codes
+cover them. A manager key that names nobody is noted on the employee.
+
+## A7. Citations and references
+
+`citations` maps each section, and `customer`, to its citations in VS-01's two forms. A stored value that
+the view states and that is not null is cited as a record field. A document link, and a contract quote,
+is cited as its span. `timeline` repeats the citations behind its events. An empty section has an empty
+list. `risk` has none of either form: `references` names the stored assessment and briefs that hold its
+evidence, as `{assessment_id, briefs: [{id, payload_hash}]}`. These ids are outside the hash because they
+are generated.
