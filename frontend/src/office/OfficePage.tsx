@@ -40,6 +40,7 @@ import { EmptyState, LoadingArt, LoadingState } from '@/states/states';
 import { ROLE_LINES } from '@/copy';
 
 import { CameraControls, CONTROLS_HELP, useCameraKeys, useViewportPointer } from './CameraControls';
+import { NewHireBanner, useNewHire } from './NewHire';
 import { OfficeDialog } from './OfficeDialog';
 import { OfficeText } from './OfficeText';
 import { ReplayBanner } from './ReplayBanner';
@@ -85,13 +86,19 @@ function Office() {
   const target: Target = officeTarget(pathname, search) ?? { kind: 'home' };
   const params = new URLSearchParams(search);
 
-  const model = useOfficeModel();
   const { roster, sources } = useRoster();
   const storedPixel = usePreferences((state) => state.pixel);
   const pixel = pixelArt(params.get('pixel'), storedPixel ? '1' : '0');
   const still = flag(params.get('still'));
   const perf = flag(params.get('perf'));
   const reducedMotion = useReducedMotion();
+  const [ready, setReady] = useState(false);
+  const newHire = useNewHire({
+    ready,
+    panelOpen: target.kind !== 'home',
+    skip: still || reducedMotion,
+  });
+  const model = useOfficeModel(newHire);
   const quarterTurns = useCamera((state) => state.quarterTurns);
   const zoomIndex = useCamera((state) => state.zoomIndex);
   const sound = usePreferences((state) => state.sound);
@@ -112,7 +119,6 @@ function Office() {
   const highlight = useSession((state) => state.highlight);
   const failWebgl = useSession((state) => state.failWebgl);
   const loseContext = useSession((state) => state.loseContext);
-  const [ready, setReady] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const helpId = useId();
   const pointer = useViewportPointer();
@@ -178,6 +184,7 @@ function Office() {
               <World
                 agents={model.agents}
                 board={model.board}
+                pipelineScreen={model.pipelineScreen}
                 trayCount={model.trayCount}
                 arrows={model.arrows}
                 stamp={model.stamp}
@@ -197,12 +204,15 @@ function Office() {
           </WorldBoundary>
         </div>
         <ReplayBanner banner={model.banner} />
+        <NewHireBanner
+          agent={newHire?.welcomed === true ? agentById(roster, newHire.agentId) : null}
+        />
         <CameraControls />
       </div>
       <p id={helpId} className="sr-only">
         {CONTROLS_HELP}
       </p>
-      <OfficeText board={model.board} notes={model.notes} />
+      <OfficeText board={model.board} pipelineScreen={model.pipelineScreen} notes={model.notes} />
 
       <OfficeDialog
         open={agentId !== null}

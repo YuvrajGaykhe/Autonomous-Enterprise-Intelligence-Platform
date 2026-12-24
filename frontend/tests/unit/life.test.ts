@@ -30,17 +30,19 @@ import {
 } from '@/domain/episodes';
 import {
   DEBATE_SEATS,
+  DOOR_WIDTH,
   FURNITURE,
   ROOM_RECTS,
   debateSeat,
   inRect,
   officeFurniture,
+  rectCenter,
   roomAt,
   visitPoint,
 } from '@/domain/floorPlan';
 import { groupSnapshots, inboxRows, type Snapshot } from '@/domain/inbox';
 import { BREAK_MIDDLE, gatherSeconds, officeLayout } from '@/domain/layout';
-import { rosterFor } from '@/domain/roster';
+import { ROOMS, isLocked, rosterFor } from '@/domain/roster';
 import {
   CELL,
   FOOTPRINTS,
@@ -173,13 +175,46 @@ describe('the walk grid (§9.7)', () => {
     // A wall between the Data Dock and the Evidence Lab, and its door at z = 5.
     expect(isFree(grid, [10, 2])).toBe(false);
     expect(isFree(grid, [10, 5])).toBe(true);
-    // The locked row's closed door.
-    expect(isFree(grid, [4, 15])).toBe(false);
-    // Inside a locked room there is no open floor at all.
-    expect(isFree(grid, [4, 17.5])).toBe(false);
-    expect(nearestFreeCell(grid, [4, 17.5])).toBeNull();
-    expect(findPath(grid, BREAK_MIDDLE, [4, 17.5])).toBeNull();
-    expect(walkSeconds(grid, BREAK_MIDDLE, [4, 17.5])).toBe(0);
+    const locked = ROOMS.filter(isLocked);
+    expect(locked).toHaveLength(3);
+    for (const room of locked) {
+      const [x, z] = rectCenter(ROOM_RECTS[room.id]);
+      // Its closed door.
+      expect(isFree(grid, [x, 15]), room.id).toBe(false);
+      // Inside a locked room there is no open floor at all.
+      expect(isFree(grid, [x, z]), room.id).toBe(false);
+      expect(nearestFreeCell(grid, [x, z]), room.id).toBeNull();
+      expect(findPath(grid, BREAK_MIDDLE, [x, z]), room.id).toBeNull();
+      expect(walkSeconds(grid, BREAK_MIDDLE, [x, z]), room.id).toBe(0);
+    }
+  });
+
+  it('reaches the Pipeline Room from every other open room, through its one door', () => {
+    const desk = at(layout.seats.get('pipeline')!);
+    expect(isFree(grid, [4, 15])).toBe(true);
+    const others = ROOMS.filter((room) => !isLocked(room) && room.id !== 'pipeline-room');
+    expect(others).toHaveLength(8);
+    for (const room of others) {
+      const path = findPath(grid, rectCenter(ROOM_RECTS[room.id]), desk);
+      expect(path, room.id).not.toBeNull();
+      const crossings = (path ?? []).slice(1).flatMap((to, index) => {
+        const from = path?.[index] as Point;
+        if (from[1] < 15 === to[1] < 15) return [];
+        return [from[0] + ((15 - from[1]) / (to[1] - from[1])) * (to[0] - from[0])];
+      });
+      expect(crossings, room.id).toHaveLength(1);
+      expect(Math.abs((crossings[0] ?? 0) - 4), room.id).toBeLessThan(DOOR_WIDTH / 2);
+    }
+  });
+
+  it('seats PIPELINE_AGENT on its own chair, clear of every other piece of furniture', () => {
+    const [x, z] = at(layout.seats.get('pipeline')!);
+    expect(inRect(ROOM_RECTS['pipeline-room'], x, z, 0.5)).toBe(true);
+    const under = officeFurniture(roster).filter((item) => {
+      const [x0, z0, x1, z1] = footprintBox(item) ?? [0, 0, 0, 0];
+      return x > x0 && x < x1 && z > z0 && z < z1;
+    });
+    expect(under.map((item) => `${item.room} ${item.kind}`)).toEqual(['pipeline-room chair']);
   });
 
   it('blocks what furniture stands on, grown by an agent’s reach, and not a rug', () => {

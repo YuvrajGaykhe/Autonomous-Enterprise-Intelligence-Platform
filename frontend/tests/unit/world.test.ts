@@ -8,10 +8,17 @@ import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { LOOKS } from '@/domain/agentLook';
-import { FURNITURE, WALL_HEIGHT, seatsFor, type FurnitureKind } from '@/domain/floorPlan';
-import { rosterFor } from '@/domain/roster';
+import {
+  FURNITURE,
+  ROOM_RECTS,
+  WALL_HEIGHT,
+  inRect,
+  seatsFor,
+  type FurnitureKind,
+} from '@/domain/floorPlan';
+import { ROOMS, isLocked, rosterFor } from '@/domain/roster';
 import { arcPoint, arrowLabelAnchor, END_HEIGHT } from '@/world/kit/arrows';
-import { floorParts, groundParts, wallParts } from '@/world/kit/building';
+import { PALETTE, floorParts, groundParts, wallParts } from '@/world/kit/building';
 import { bodyFor, bulbHeight, rigFor } from '@/world/kit/characters';
 import {
   BULB_HEX,
@@ -53,6 +60,30 @@ describe('the building (§9.1, §9.8)', () => {
     expect(groundParts()).toHaveLength(1);
   });
 
+  it('lays grey tiles in the locked rooms only, and planks in every open one', () => {
+    const tiles = new Set<string>(PALETTE.lockedTile);
+    for (const room of ROOMS) {
+      const floor = floorParts().filter((item) => {
+        const { x, z } = centre(item);
+        return inRect(ROOM_RECTS[room.id], x, z);
+      });
+      expect(floor.length, room.id).toBeGreaterThan(0);
+      expect(
+        floor.every((item) => tiles.has(item.color) === isLocked(room)),
+        room.id,
+      ).toBe(true);
+    }
+  });
+
+  it('bars and padlocks the three locked doors, and not the Pipeline Room’s', () => {
+    const padlocks = wallParts(45).filter((item) => item.color === '#d9a520');
+    expect(padlocks.map((item) => [centre(item).x, centre(item).z])).toEqual([
+      [12, 15],
+      [20, 15],
+      [28, 15],
+    ]);
+  });
+
   it('stands the far walls tall, with windows, at the starting yaw', () => {
     const walls = wallParts(45);
     const heights = walls
@@ -73,10 +104,10 @@ describe('the building (§9.1, §9.8)', () => {
 });
 
 describe('the furniture (§9.8)', () => {
-  it('builds every kind the floor plan uses, the board apart', () => {
+  it('builds every kind the floor plan uses, the two data screens apart', () => {
     for (const item of FURNITURE) {
       const parts = furnitureParts(item);
-      if (item.kind === 'signalsBoard') expect(parts).toEqual([]);
+      if (item.kind === 'signalsBoard' || item.kind === 'pipelineScreen') expect(parts).toEqual([]);
       else expect(parts.length).toBeGreaterThan(0);
     }
     const kinds = new Set<FurnitureKind>(FURNITURE.map((item) => item.kind));
@@ -104,6 +135,19 @@ describe('the bodies (§9.9)', () => {
     if (seat === undefined) throw new Error('no seat for linker');
     const colours = (id: string) => bodyFor(id, 'linker', seat)?.parts.map((item) => item.color);
     expect(colours('linker')).toEqual(colours('linker'));
+  });
+
+  it('tells PIPELINE_AGENT apart from every other agent by its clothes and its prop', () => {
+    // The same id gives the same skin and hair, so only the role can differ.
+    const colours = (kind: (typeof roster)[number]['kind']) =>
+      new Set(rigFor('same', kind, 'stand')?.parts.map((item) => item.color));
+    const others = new Set(
+      roster
+        .filter((agent) => agent.kind !== 'pipeline')
+        .flatMap((agent) => [...colours(agent.kind)]),
+    );
+    // Its shirt, its legs and its eyeshade.
+    expect([...colours('pipeline')].filter((colour) => !others.has(colour))).toHaveLength(3);
   });
 
   it('puts the robot’s bulb higher than a person’s', () => {

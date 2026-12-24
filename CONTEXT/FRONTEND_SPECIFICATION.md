@@ -122,7 +122,8 @@ items O-1…O-7, each resolved as recommended.
   (F7).
 - A numeric score, per-action approval, language-model features, multiplayer, 2D sprite art or Next.js (plan §14).
 - Reading, writing, migrating or seeding the **development** database (R-F-1).
-- Any agent for VS-02 onward. Those appear only as locked rooms.
+- Any agent for VS-02 onward. Those appear only as locked rooms. *(Superseded for VS-02's PIPELINE_AGENT, see
+  §19 "Pipeline screen — P1".)*
 - Any push, deployment, account creation or external resource without the owner's explicit approval for that
   action.
 
@@ -278,7 +279,7 @@ The names are PROPOSED. The shape is DERIVED from `tests/unit/test_i1_verify_uni
 
 ### 6.3 Route catalogue (DERIVED from `app/api/v1/*.py`)
 
-The frontend calls these routes and no others.
+The frontend calls these routes and no others. *(One route is added, see §19 "Pipeline screen — P1".)*
 
 | Method and path | Used by | Parameters sent |
 |---|---|---|
@@ -540,7 +541,7 @@ The room set is DIRECTED; the grid and positions are PROPOSED (plan §4.1).
   - CEO Corner Office;
   - Break Area, which is the destination for ambient motion.
 - **Locked rooms (D-F-4):**
-  - Pipeline Room: "Opens with VS-02";
+  - Pipeline Room: "Opens with VS-02" *(superseded: it is open, see §19 "Pipeline screen — P1")*;
   - Account 360: "Opens with VS-03";
   - War Room: "Opens with VS-04";
   - Copilot Desk: "Opens with VS-05".
@@ -2039,6 +2040,108 @@ owner recorded while looking at the site. The owner then ran `make demo-reset`:
 
 **Next:** F7 (industry-readiness), which needs its own backend milestones approved and closed first.
 
+### Pipeline screen — P1: 2026-12-24
+
+**The authority.** On 2026-12-24 the owner approved `CONTEXT/PIPELINE_SCREEN_PLAN.md`, with its decisions as
+recommended, and started P1 only. P2 needs its own go. Where this record and an earlier section differ, this
+record governs. The earlier text stays as it was written.
+
+**Owner rulings, 2026-12-24 (DIRECTED).**
+1. **D1: the screen does not wait for F7.** It only reads, over the synthetic demo data.
+2. **D2: two percentages are allowed.** They are a share of pipeline and a deal's stated probability.
+3. **D3: the NEW HIRE ceremony is built in P2,** not in P1.
+
+**What P1 authorises.**
+- The Pipeline Room opens, with a new agent, `PIPELINE_AGENT` (id `pipeline`). Its component is `app/pipeline/*`
+  and `app/fx/*`.
+- Its panel opens from the office, the staff directory and the keyboard, at `/?agent=pipeline`, and in Classic
+  view at `/classic/agents/pipeline`. It shows the plan's §2, under the plan's §3 honesty rules.
+- Appendix A gains five fixed strings and one role line, so it holds thirty strings.
+- One more fixture file, `pipeline.json`: the view at 2026-09-18 (assessed), the view at 2026-09-19 (not
+  assessed), and the 422 for a request without a date.
+
+**What P1 supersedes.**
+
+| Where | It said | It now reads |
+|---|---|---|
+| D-F-2 (§1) | No percentage anywhere | A percentage appears only for a share of pipeline and a deal's stated probability. Both are formatted in `frontend/src/domain/share.ts` and nowhere else, and the §12.4 guard still bans `%` in every other file. Risk stays a word, and there is still no numeric score |
+| §2, out of scope | Any agent for VS-02 onward | `PIPELINE_AGENT` is in scope. VS-03 to VS-05 are still only locked rooms |
+| §6.3 | Fifteen routes and no others | One more: `GET /api/v1/pipeline/view`, used by the pipeline panel, with the parameters `as_of` and `source_system`. The writes are still exactly three |
+| §6.7 | What an assessment and an ingestion invalidate | Each also invalidates the pipeline views, at every `as_of`. The bands in a view are the stored assessments', and its amounts are the ingested deals' |
+| §9.1 | The Pipeline Room is locked | It is open. Account 360, the War Room and the Copilot Desk stay locked |
+
+**What stands.**
+- **§7.7.** The frontend still computes no cross-currency total. The panel shows the totals the API computed, with
+  the rate notice directly below the headline.
+- **D-F-11.** No backend file changes.
+- **§9.4.** `PIPELINE_AGENT` takes no part in an assessment's replay, because it has no part in that run. Its
+  working state, shown only while its own request is in flight, is P2's.
+
+**The gate, 2026-12-24.** Measured on Linux with Node 22, not on the reference machine with Node 24.
+
+| Check | Result |
+|---|---|
+| Baseline, `main` before P1 | 46 of 46 browser tests pass, with Linux reference screenshots made for the run |
+| Typecheck, ESLint, Prettier | 0 errors, 0 warnings |
+| Vitest | 681 passed, 0 failed, 0 skipped; `src/api/**` and `src/domain/**` at 100% |
+| Playwright | 56 passed, 0 failed, 0 skipped: the baseline's 46 and 10 for this screen |
+| Accessibility | 0 serious and 0 critical, on the panel in both views and on a phone |
+| Figures | The panel's totals, shares, bands and view hash equal the API's own answer in the browser tests |
+| Bundle | Initial JavaScript 206.6 KB of 250 KB gzip; world chunk 253.1 KB of 900 KB. No new library |
+| Backend | The diff from `19484c5` is empty; the four repository-scan test files pass (257 tests) |
+
+**Not measured, and open for the owner's Mac.**
+- **The ten macOS reference screenshots are out of date.** The new agent is in the office and in every Classic
+  page's agent list, so all ten change. Until they are recorded again, `npm run e2e` fails on that machine. The
+  Linux screenshots made for this gate are not committed.
+- **The office frame rate** (§9.10). The office draws 64 calls of its 150 with the room open.
+
+**Next:** P2, on the owner's go.
+
+### Pipeline screen — P2: 2026-12-24
+
+**The authority.** On 2026-12-24 the owner approved P1 and started P2 of `CONTEXT/PIPELINE_SCREEN_PLAN.md`.
+
+**What P2 built.**
+- **The room.** `PIPELINE_AGENT`'s desk gets an account book, and the room a wall screen, a bookshelf, two filing
+  cabinets, a plant and a lamp. The room's sign moved south, clear of the screen.
+- **The wall screen.** It shows the date, the API's own unweighted and weighted totals and the open-deal count, always
+  with the mark `ILLUSTRATIVE RATES`. Open deals without a value get their own row. It names no risk band. Its text
+  twin carries both notices whole. A click on it opens the panel.
+- **The working state (§9.4).** `PIPELINE_AGENT` is WORKING at its desk, captioned `READING PIPELINE…`, for exactly as
+  long as `GET /pipeline/view` is in flight, a reload included. A show's cue would come first, and it has none.
+- **"NEW HIRE!" (§9.13).** Once per browser, the new agent waits at its desk, then cheers there for 8 seconds under a
+  sign, with a banner that can be closed.
+- **The hiring checklist** for VS-03 onward, in `frontend/README.md`.
+- Appendix A gains one fixed string, `NEW HIRE!`, so it holds thirty-one.
+
+**Choices made in P2 (PROPOSED; each stands unless replaced).**
+- **The wall screen stands on legs and turns to face the camera,** as SIGNALS_AGENT's board does. One fixed to a wall
+  would show its back, or hang over a low wall, from some of the four sides.
+- **The ceremony has no confetti.** §9.4 keeps confetti for a decision. It changes no state, bulb or glow either.
+- **It gives way to everything.** It starts only when no panel, tour or show is open, and ends at once when one opens.
+  It counts as met from the moment it starts. With reduced motion or `still=1` it is skipped and stays unseen, so it
+  plays later if motion is allowed.
+
+**The gate, 2026-12-24.** Measured on Linux with Node 22, not on the reference machine with Node 24.
+
+| Check | Result |
+|---|---|
+| Typecheck, ESLint, Prettier | 0 errors, 0 warnings |
+| Vitest | 697 passed, 0 failed, 0 skipped; `src/api/**` and `src/domain/**` at 100% |
+| Playwright | 60 passed, 0 failed, 0 skipped: P1's 56 and 4 for the office, with Linux reference screenshots made for the run |
+| Accessibility | 0 serious and 0 critical, the office during the ceremony included |
+| Figures | The wall screen's totals and counts equal the API's own answer in the browser test |
+| Bundle | Initial JavaScript 208.1 KB of 250 KB gzip; world chunk 253.6 KB of 900 KB. No new library |
+| Draw calls | 72 of 150, with every agent walking |
+| Backend | The diff from `19484c5` is empty; the four repository-scan test files pass (257 tests) |
+
+**Not measured, and open for the owner's Mac.** The ten macOS reference screenshots are still out of date, and the
+three of the office have changed again. Recording them once now covers both phases. The office frame rate (§9.10) is
+also still open.
+
+**Next:** nothing in this plan. Merging, deployment and VS-03 each need the owner's go.
+
 ---
 
 ## Appendix A: fixed copy
@@ -2062,6 +2165,12 @@ These strings are DIRECTED (D-F-1, D-F-2, D-F-7, D-F-13). Each appears exactly o
 | WebGL fallback notice | `The 3D office could not start on this device, so you are in Classic view. Every panel works the same.` |
 | Mock source on hosted site | `This mock source runs in local mode only.` |
 | Locked room sign | `Opens with VS-0<n>` |
+| Pipeline panel, headline: exchange rates | `<currency> figures use illustrative exchange rates stated for <date>. They are not market rates.` |
+| Pipeline panel, headline: weighted amounts | `Weighted amounts multiply each deal by the probability its source states. They are not a forecast.` |
+| Pipeline panel, no assessment at this date | `Risk has not been assessed for this date, so no deal is in a risk band. Run an assessment from the top bar.` |
+| Pipeline panel, a currency without a rate | `No figure can be shown: rate set <version> holds no rate for <currencies>.` |
+| Pipeline panel, no open deal | `This snapshot holds no open deal.` |
+| New agent's sign and banner (§9.13) | `NEW HIRE!` |
 
 **Agent role lines** (panel headers):
 
@@ -2075,4 +2184,5 @@ These strings are DIRECTED (D-F-1, D-F-2, D-F-7, D-F-13). Each appears exactly o
 | SUPPORT_AGENT | `States the support position on each customer.` |
 | RECONCILER_AGENT | `Resolves conflicting positions by a named policy, and keeps the dissent.` |
 | BRIEF_WRITER | `Writes the cited brief the CEO decides on.` |
+| PIPELINE_AGENT | `Adds up the open pipeline, and shows which customers and owners it depends on.` |
 | CEO desk | `You decide. The system recommends; nothing is executed.` |

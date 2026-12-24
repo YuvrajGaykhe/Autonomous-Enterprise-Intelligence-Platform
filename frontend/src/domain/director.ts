@@ -162,6 +162,19 @@ const idleAtDesk: Directive = {
   arriveBy: null,
 };
 
+/**
+ * An agent whose own request is in flight, outside any show (§9.4): it works at its desk, for
+ * exactly as long as the request lasts.
+ */
+export function ownWork(caption: string): Directive {
+  return { ...idleAtDesk, state: 'WORKING', caption };
+}
+
+/** A new hire waits at its desk to be welcomed, and cheers while it is (§9.13). It stays idle. */
+export function newcomer(welcomed: boolean): Directive {
+  return { ...idleAtDesk, cheer: welcomed };
+}
+
 interface Track {
   cues: Cue[];
   /** What the agent does whenever it has nothing to play. */

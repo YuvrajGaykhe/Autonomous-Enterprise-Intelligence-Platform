@@ -26,6 +26,7 @@ import {
   sourceHealthResponse,
   sourceListResponse,
 } from '@/api/schemas/operations';
+import { pipelineViewResponse, type PipelineViewResponse } from '@/api/schemas/pipeline';
 import {
   assessmentDetailResponse,
   assessmentListResponse,
@@ -43,6 +44,7 @@ import {
   allRecordedBriefs,
   decisionFlow,
   loadJson,
+  recorded,
   recordedBriefs,
   type RecordedExchange,
 } from '../support/fixtures';
@@ -73,6 +75,7 @@ const ROUTES: readonly (readonly [RegExp, z.ZodType])[] = [
   [new RegExp(`^GET /api/v1/risk/briefs/${UUID}$`), briefResponse],
   [new RegExp(`^GET /api/v1/risk/briefs/${UUID}/decisions$`), decisionHistoryResponse],
   [new RegExp(`^POST /api/v1/risk/briefs/${UUID}/decision$`), decisionResponse],
+  [/^GET \/api\/v1\/pipeline\/view\?/, pipelineViewResponse],
   ...ENTITY_TYPES.map(
     (type) => [new RegExp(`^GET /api/v1/entities/${type}\\?`), entityPages[type]] as const,
   ),
@@ -209,6 +212,61 @@ describe('the recorded decision flow (§7.5, §7.6)', () => {
     expect(approval).toMatchObject({ decision: 'APPROVED', supersedes_id: null });
     expect(rejection).toMatchObject({ decision: 'REJECTED', supersedes_id: approval?.id });
     expect(created[0]?.path).toContain((recordedBriefs()[0]?.body as { id: string }).id);
+  });
+});
+
+describe('the recorded pipeline views', () => {
+  const viewAt = (asOf: string) =>
+    recorded('pipeline.json', 'GET', `/api/v1/pipeline/view?as_of=${asOf}&source_system=csv_demo`)
+      .body as PipelineViewResponse;
+  const assessed = viewAt('2026-09-18');
+  const unassessed = viewAt('2026-09-19');
+
+  it("carry the acceptance view's hash at 2026-09-18", () => {
+    expect(assessed.view_hash).toMatch(/^614e0ff8add0/);
+  });
+
+  it.each([
+    ['2026-09-18', assessed],
+    ['2026-09-19', unassessed],
+  ] as const)(
+    '%s hashes to its view_hash under canonical_json and carries the pinned fingerprint',
+    (asOf, response) => {
+      const digest = createHash('sha256')
+        .update(canonicalJson(response.view), 'utf8')
+        .digest('hex');
+      expect(digest).toBe(response.view_hash);
+      expect(response.view.scope.as_of).toBe(asOf);
+      expect(response.view.scope.layer1_fingerprint).toBe(PINNED_FINGERPRINT);
+    },
+  );
+
+  it('hold every open deal in a band at 2026-09-18, and none at 2026-09-19', () => {
+    const counts = ({ view }: PipelineViewResponse) =>
+      Object.fromEntries(view.by_risk_band.map((bucket) => [bucket.key, bucket.deal_count]));
+    expect(assessed.view.deal_counts.open).toBe(30);
+    expect(counts(assessed)).toMatchObject({ CRITICAL: 1, WATCH: 1, NONE: 28, UNASSESSED: 0 });
+    expect(unassessed.view.deal_counts.open).toBe(30);
+    expect(counts(unassessed)).toEqual({
+      CRITICAL: 0,
+      ELEVATED: 0,
+      WATCH: 0,
+      NONE: 0,
+      UNASSESSED: 30,
+      UNLINKED: 0,
+    });
+    expect(unassessed.view.risk_coincidence).toEqual([]);
+    expect(unassessed.view.data_quality.map((note) => note.code)).toEqual([
+      'NO_ASSESSMENT_FOR_SCOPE',
+    ]);
+  });
+
+  it('refuse a request that states no date, with the field it lacks', () => {
+    const refusal = recorded('pipeline.json', 'GET', '/api/v1/pipeline/view');
+    expect(refusal.status).toBe(422);
+    expect(refusal.body).toMatchObject({
+      error: { code: 'INVALID_REQUEST', details: [{ loc: ['query', 'as_of'], type: 'missing' }] },
+    });
   });
 });
 

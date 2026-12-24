@@ -1,7 +1,7 @@
 /**
  * Click targets (spec §9, §8.1): an invisible box around each agent, which follows the agent as it
- * walks, and fixed ones on the CEO's desk and SIGNALS_AGENT's board. A click opens the agent's
- * panel, or the CEO inbox; a drag is not a click.
+ * walks, and fixed ones on the CEO's desk, SIGNALS_AGENT's board and PIPELINE_AGENT's wall screen.
+ * A click opens the agent's panel, or the CEO inbox; a drag is not a click.
  */
 
 import type { ThreeEvent } from '@react-three/fiber';
@@ -12,6 +12,7 @@ import type { Mesh } from 'three';
 import type { WorldAgent } from '@/office/worldTypes';
 
 import type { BodyPosition } from './Crowd';
+import { PIPELINE_SCREEN_ITEM } from './PipelineScreen';
 import { BOARD_ITEM } from './SignalsBoard';
 
 /** How far, in pixels, the pointer may move between press and release for a click. */
@@ -97,6 +98,16 @@ export function Hitboxes({
           box={{ at: [BOARD_ITEM.x, 1.3, BOARD_ITEM.z], size: [2.6, 2.6, 0.6] }}
           label="hitbox:signals-board"
           onOpen={() => onOpenAgent('signals')}
+        />
+      )}
+      {PIPELINE_SCREEN_ITEM !== undefined && (
+        <Target
+          box={{
+            at: [PIPELINE_SCREEN_ITEM.x, 1.3, PIPELINE_SCREEN_ITEM.z],
+            size: [2.6, 2.6, 0.6],
+          }}
+          label="hitbox:pipeline-screen"
+          onOpen={() => onOpenAgent('pipeline')}
         />
       )}
     </>

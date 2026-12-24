@@ -34,6 +34,7 @@ const AGENT_IDS = [
   'support',
   'reconciler',
   'brief-writer',
+  'pipeline',
   'ceo',
 ];
 

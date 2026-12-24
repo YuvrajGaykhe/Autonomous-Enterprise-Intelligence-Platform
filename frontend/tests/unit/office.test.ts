@@ -46,6 +46,7 @@ import {
 import { PERF_BUDGET, percentile, recent, summarize, type FrameSample } from '@/domain/perf';
 import { FIXED_AGENTS, ROOMS, evidenceDesk, isLocked, rosterFor } from '@/domain/roster';
 import { hashString, pick, seededRandom } from '@/domain/seed';
+import { footprintBox } from '@/domain/walkGrid';
 import type { AssessmentDetail } from '@/api/schemas/risk';
 
 import { loadExchanges, recordedBody } from '../support/fixtures';
@@ -83,10 +84,24 @@ describe('the floor plan (§9.1)', () => {
       }
     }
     expect([...reached].sort()).toEqual([...open].sort());
+    // One closed door to each locked room, and to no other.
+    expect(doorLinks('locked').map(([, b]) => b)).toEqual(
+      ROOMS.filter(isLocked).map((room) => room.id),
+    );
     for (const [a, b] of doorLinks('locked')) {
       expect(ROOMS.find((room) => room.id === b)?.opensWith).not.toBeNull();
       expect(ROOMS.find((room) => room.id === a)?.opensWith).toBeNull();
     }
+  });
+
+  it('opens the Pipeline Room to the Analyst Bullpen only', () => {
+    const doors = doorLinks('inner').filter((link) => link.includes('pipeline-room'));
+    expect(doors).toEqual([['analyst-bullpen', 'pipeline-room']]);
+    const north = WALL_LINES.find((line) => line.axis === 'x' && line.at === 15 && line.from === 0);
+    expect(north && wallSegments(north)).toEqual([
+      [0, 4 - DOOR_WIDTH / 2],
+      [4 + DOOR_WIDTH / 2, 8],
+    ]);
   });
 
   it('cuts a door-wide gap for each open door and none for a closed one', () => {
@@ -99,7 +114,8 @@ describe('the floor plan (§9.1)', () => {
       [19.5 + DOOR_WIDTH / 2, 28 - DOOR_WIDTH / 2],
       [28 + DOOR_WIDTH / 2, 32],
     ]);
-    expect(locked && wallSegments(locked)).toEqual([[0, 32]]);
+    expect(locked?.doors).toEqual([12, 20, 28]);
+    expect(locked && wallSegments(locked)).toEqual([[8, 32]]);
   });
 
   it('stands the two outer walls behind the camera tall at each yaw', () => {
@@ -142,6 +158,40 @@ describe('the floor plan (§9.1)', () => {
     for (const room of ROOMS) {
       const [x, z] = ROOM_LABEL_POINTS[room.id];
       expect(roomAt(x, z)).toBe(room.id);
+    }
+  });
+
+  it('keeps the covered crates in the locked rooms, and furnishes the Pipeline Room around its wall screen', () => {
+    const crated = new Set(
+      FURNITURE.filter((item) => item.kind === 'coveredCrate').map((item) => item.room),
+    );
+    expect([...crated]).toEqual(ROOMS.filter(isLocked).map((room) => room.id));
+    expect(
+      FURNITURE.filter((item) => item.room === 'pipeline-room').map((item) => item.kind),
+    ).toEqual([
+      'chair',
+      'desk',
+      'monitor',
+      'ledger',
+      'pipelineScreen',
+      'bookshelf',
+      'filingCabinet',
+      'filingCabinet',
+      'plant',
+      'lamp',
+    ]);
+    expect(FURNITURE.filter((item) => item.kind === 'pipelineScreen')).toHaveLength(1);
+  });
+
+  it('stands every open room’s sign clear of the furniture', () => {
+    for (const room of ROOMS.filter((item) => !isLocked(item))) {
+      const [x, z] = ROOM_LABEL_POINTS[room.id];
+      for (const item of FURNITURE) {
+        const footprint = footprintBox(item);
+        if (footprint === null) continue;
+        const [x0, z0, x1, z1] = footprint;
+        expect(x > x0 && x < x1 && z > z0 && z < z1, `${room.id} on ${item.kind}`).toBe(false);
+      }
     }
   });
 });

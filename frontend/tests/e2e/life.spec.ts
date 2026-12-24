@@ -6,7 +6,7 @@
  * Agents not at work are in the Break Area. Run assessment works live, then replays the recorded
  * results under its banner: agents walk to their desks, hand their results to the next stage, meet
  * at the debate table, and BRIEF_WRITER fills the CEO's tray, three briefs at 2026-09-18. Then the
- * CEO approves from the office, and the stamp lands. This project runs last: it records a decision
+ * CEO approves from the office, and the stamp lands. It runs after Classic: it records a decision
  * and an ingestion run.
  */
 

@@ -24,6 +24,15 @@ export const COPY = {
     'The 3D office could not start on this device, so you are in Classic view. Every panel works the same.',
   mockSourceHostedOnly: 'This mock source runs in local mode only.',
   lockedRoom: 'Opens with VS-0{n}',
+  pipelineRates:
+    '{currency} figures use illustrative exchange rates stated for {date}. They are not market rates.',
+  pipelineWeighted:
+    'Weighted amounts multiply each deal by the probability its source states. They are not a forecast.',
+  pipelineUnassessed:
+    'Risk has not been assessed for this date, so no deal is in a risk band. Run an assessment from the top bar.',
+  pipelineRateMissing: 'No figure can be shown: rate set {version} holds no rate for {currencies}.',
+  pipelineNoOpenDeals: 'This snapshot holds no open deal.',
+  newHire: 'NEW HIRE!',
 } as const;
 
 /** Agent role lines for panel headers (Appendix A). */
@@ -36,6 +45,7 @@ export const ROLE_LINES = {
   support: 'States the support position on each customer.',
   reconciler: 'Resolves conflicting positions by a named policy, and keeps the dissent.',
   briefWriter: 'Writes the cited brief the CEO decides on.',
+  pipeline: 'Adds up the open pipeline, and shows which customers and owners it depends on.',
   ceo: 'You decide. The system recommends; nothing is executed.',
 } as const;
 

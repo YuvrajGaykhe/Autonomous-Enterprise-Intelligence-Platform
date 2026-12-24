@@ -2,8 +2,9 @@
  * The agent roster and the rooms (spec §9.1, §9.2, §9.13; the mapping is DIRECTED, the ids and
  * room names are PROPOSED, §8.1).
  *
- * The roster is the fixed VS-01 set plus one connector agent per entry of `GET /sources`, in API
- * order. Connectors are never hard-coded. Future slices appear only as locked rooms (D-F-4).
+ * The roster is the fixed VS-01 set and VS-02's PIPELINE_AGENT, plus one connector agent per entry
+ * of `GET /sources`, in API order. Connectors are never hard-coded. Slices that have not shipped
+ * appear only as locked rooms (D-F-4).
  */
 
 import { ROLE_LINES } from '@/copy';
@@ -17,6 +18,7 @@ export type AgentKind =
   | 'support'
   | 'reconciler'
   | 'briefWriter'
+  | 'pipeline'
   | 'ceo';
 
 export type RoomId =
@@ -50,7 +52,7 @@ export const ROOMS: readonly Room[] = [
   { id: 'brief-studio', name: 'Brief Studio', opensWith: null },
   { id: 'ceo-office', name: 'CEO Corner Office', opensWith: null },
   { id: 'break-area', name: 'Break Area', opensWith: null },
-  { id: 'pipeline-room', name: 'Pipeline Room', opensWith: 2 },
+  { id: 'pipeline-room', name: 'Pipeline Room', opensWith: null },
   { id: 'account-360', name: 'Account 360', opensWith: 3 },
   { id: 'war-room', name: 'War Room', opensWith: 4 },
   { id: 'copilot-desk', name: 'Copilot Desk', opensWith: 5 },
@@ -59,6 +61,12 @@ export const ROOMS: readonly Room[] = [
 export function isLocked(room: Room): boolean {
   return room.opensWith !== null;
 }
+
+/**
+ * The agents that joined after the office opened, by id, oldest first: each is welcomed once in
+ * every browser (§9.13). The README's hiring checklist says when to add one.
+ */
+export const NEW_HIRES: readonly string[] = ['pipeline'];
 
 export interface Agent {
   /** The URL id (§8.1): a connector's source name, or a fixed id. */
@@ -72,7 +80,10 @@ export interface Agent {
   room: RoomId;
 }
 
-/** The fixed VS-01 agents, in the pipeline's stage order (DERIVED, `app/decisions/assessment.py`). */
+/**
+ * The fixed agents: VS-01's in an assessment's stage order (DERIVED, `app/decisions/assessment.py`),
+ * then PIPELINE_AGENT, which has no part in an assessment, then the CEO.
+ */
 export const FIXED_AGENTS: readonly Agent[] = [
   {
     id: 'memory',
@@ -129,6 +140,14 @@ export const FIXED_AGENTS: readonly Agent[] = [
     module: 'app/decisions/brief.py, payload.py',
     role: ROLE_LINES.briefWriter,
     room: 'brief-studio',
+  },
+  {
+    id: 'pipeline',
+    kind: 'pipeline',
+    tag: 'PIPELINE_AGENT',
+    module: 'app/pipeline/*, app/fx/*',
+    role: ROLE_LINES.pipeline,
+    room: 'pipeline-room',
   },
   {
     id: 'ceo',

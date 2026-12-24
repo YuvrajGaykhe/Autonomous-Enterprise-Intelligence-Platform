@@ -175,9 +175,10 @@ test.describe('the office (§8, §9)', () => {
       'waiting',
     );
     await expect(page.locator('[data-bubble="waiting"]')).toHaveText('?');
-    for (const room of ['pipeline-room', 'account-360', 'war-room', 'copilot-desk']) {
-      await expect(page.locator(`[data-room="${room}"]`)).toContainText(/Opens with VS-0[2-5]/);
+    for (const room of ['account-360', 'war-room', 'copilot-desk']) {
+      await expect(page.locator(`[data-room="${room}"]`)).toContainText(/Opens with VS-0[3-5]/);
     }
+    await expect(page.locator('[data-room="pipeline-room"]')).toHaveText('Pipeline Room');
   });
 
   test("draws SIGNALS_AGENT's board from CUST-007's assessment", async ({ page, request }) => {

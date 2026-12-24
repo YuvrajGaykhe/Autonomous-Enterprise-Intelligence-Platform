@@ -22,6 +22,20 @@ export function formatMoney(money: { amount: string; currency: string }): string
   return `${money.currency} ${groupDigits(money.amount)}`;
 }
 
+/**
+ * `73442577.1 INR` → `INR 73,442,577.10`: at least two decimals, for the pipeline panel's columns.
+ * An amount with more than two keeps all of them.
+ */
+export function formatMoneyPadded(money: { amount: string; currency: string }): string {
+  return `${money.currency} ${groupPadded(money.amount)}`;
+}
+
+/** `73442577.1` → `73,442,577.10`. Zeros are appended; nothing is rounded or cut. */
+export function groupPadded(amount: string): string {
+  const point = amount.indexOf('.');
+  return groupDigits(point === -1 ? `${amount}.00` : amount.padEnd(point + 3, '0'));
+}
+
 /** Exposure per currency, sorted by currency code, each formatted on its own (no total). */
 export function exposureLines(
   exposure: Readonly<Record<string, { amount: string; currency: string }>>,

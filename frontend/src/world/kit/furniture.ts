@@ -283,6 +283,16 @@ function coveredCrate(): Part[] {
   ];
 }
 
+/** An open account book. Its pages are blank: the figures are on the screen beside it. */
+function ledger(): Part[] {
+  return [
+    box('#2f5d50', [0.46, 0.02, 0.32], [0, 0.77, 0]),
+    box('#fbfaf5', [0.21, 0.02, 0.29], [-0.108, 0.79, 0], [0, 0, 0.08]),
+    box('#fbfaf5', [0.21, 0.02, 0.29], [0.108, 0.79, 0], [0, 0, -0.08]),
+    box('#c0392b', [0.02, 0.01, 0.34], [0, 0.805, 0.02]),
+  ];
+}
+
 function lamp(): Part[] {
   return [
     part('cylinder', METAL.dark, [0.3, 0.04, 0.3], [0, 0.02, 0]),
@@ -293,7 +303,7 @@ function lamp(): Part[] {
 }
 
 // The Break Area (the owner's F4 ruling: more to do there). Screens here are blank: only
-// SIGNALS_AGENT's board and the CEO's tray and corkboard carry data.
+// SIGNALS_AGENT's board, PIPELINE_AGENT's screen and the CEO's tray and corkboard carry data.
 
 function fridge(): Part[] {
   return [
@@ -418,7 +428,9 @@ function chargingPad(): Part[] {
   ];
 }
 
-const KINDS: Readonly<Record<Exclude<FurnitureKind, 'signalsBoard'>, () => Part[]>> = {
+const KINDS: Readonly<
+  Record<Exclude<FurnitureKind, 'signalsBoard' | 'pipelineScreen'>, () => Part[]>
+> = {
   desk,
   chair,
   monitor,
@@ -440,6 +452,7 @@ const KINDS: Readonly<Record<Exclude<FurnitureKind, 'signalsBoard'>, () => Part[
   rug,
   typewriter,
   abacus,
+  ledger,
   magnifierStand,
   whiteboard,
   coveredCrate,
@@ -457,8 +470,8 @@ const KINDS: Readonly<Record<Exclude<FurnitureKind, 'signalsBoard'>, () => Part[
   chargingPad,
 };
 
-/** One item's parts, in place. SIGNALS_AGENT's board is drawn by its own component. */
+/** One item's parts, in place. The two data screens are drawn by their own components. */
 export function furnitureParts(item: FurnitureItem): Part[] {
-  if (item.kind === 'signalsBoard') return [];
+  if (item.kind === 'signalsBoard' || item.kind === 'pipelineScreen') return [];
   return placed(KINDS[item.kind](), item.x, 0, item.z, item.rotation);
 }

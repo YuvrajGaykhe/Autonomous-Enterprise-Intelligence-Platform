@@ -14,12 +14,14 @@ export default defineConfig({
   testDir: 'tests/e2e',
   // The office runs first: it writes nothing, and its screenshots need the database as the global
   // setup left it, before Classic's scenario records decisions (F3). F6's tour and phone tests run
-  // with it, for the same reason. Life runs last (F4): it records a decision from the office and an
-  // ingestion run, which Classic's screenshots must not see.
+  // with it, for the same reason. Life runs after Classic (F4): it records a decision from the
+  // office and an ingestion run, which Classic's screenshots must not see. Pipeline runs last: it
+  // assesses a date no other spec reads, and nothing the others write changes a pipeline view.
   projects: [
     { name: 'office', testMatch: ['office.spec.ts', 'polish.spec.ts'] },
     { name: 'classic', testMatch: ['classic.spec.ts', 'smoke.spec.ts'], dependencies: ['office'] },
     { name: 'life', testMatch: 'life.spec.ts', dependencies: ['classic'] },
+    { name: 'pipeline', testMatch: 'pipeline.spec.ts', dependencies: ['life'] },
   ],
   // Baselines are named by test file and platform only, as they were before there were projects.
   snapshotPathTemplate:

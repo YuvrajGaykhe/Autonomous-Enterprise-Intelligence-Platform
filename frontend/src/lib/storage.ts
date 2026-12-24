@@ -11,6 +11,11 @@ export const STORAGE_KEYS = {
   tour: 'aiceohq.tour',
 } as const;
 
+/** Whether this browser has met a new agent: one key per agent (§9.13). */
+export function hiredKey(agentId: string): string {
+  return `aiceohq.hired.${agentId}`;
+}
+
 export function readStored(key: string): string | null {
   try {
     return window.localStorage.getItem(key);

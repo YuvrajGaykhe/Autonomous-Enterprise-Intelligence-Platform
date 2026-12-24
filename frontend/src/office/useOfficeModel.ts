@@ -6,7 +6,10 @@
  * While a show plays (F4), its frame overrides the states of the agents it moves: WORKING, HANDOFF
  * or DONE, with the step's caption, where to be and when; the tray follows the deliveries; the
  * arrows are the show's. An agent the show leaves idle keeps its own state (WAITING, ERROR, the
- * loading bubble). Outside a show every agent is idle, in the Break Area.
+ * loading bubble).
+ *
+ * Outside a show every agent is idle, in the Break Area, with two exceptions. PIPELINE_AGENT works
+ * at its desk while its own request is in flight. A new hire waits at its desk to be welcomed.
  */
 
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -17,21 +20,40 @@ import {
   briefQuery,
   decisionsQuery,
   healthQuery,
+  pipelineQuery,
   sourceHealthQuery,
 } from '@/api/queries';
-import { useInbox, useSnapshotParam } from '@/data/useInbox';
+import { shownDate, useInbox, useSnapshotParam } from '@/data/useInbox';
 import { useRoster } from '@/data/useRoster';
 import { useSelectedRow, type SelectedRowState } from '@/data/useSelectedRow';
 import { combine, officeStatus, type Readiness } from '@/domain/agentLook';
 import { signalRows } from '@/domain/briefView';
 import { pendingCount } from '@/domain/inbox';
-import { signalsBoard } from '@/domain/monitor';
+import { pipelineScreen, signalsBoard } from '@/domain/monitor';
 import type { Agent } from '@/domain/roster';
 import { useAsOf } from '@/hud/useAsOf';
-import type { Arrow, Directive } from '@/domain/director';
+import { newcomer, ownWork, type Arrow, type Directive } from '@/domain/director';
 import { useDirector } from '@/state/director';
+import { useSession } from '@/state/session';
 
-import type { AgentCue, BoardState, CorkNote, StampCue, WorldAgent } from './worldTypes';
+import type {
+  AgentCue,
+  BoardState,
+  CorkNote,
+  PipelineScreenState,
+  StampCue,
+  WorldAgent,
+} from './worldTypes';
+
+/** PIPELINE_AGENT's caption while its request is in flight. It states no value: none exists yet. */
+export const PIPELINE_CAPTION = 'READING PIPELINE…';
+
+/** The new agent the office welcomes (§9.13); null when there is none, or it is skipped. */
+export interface Newcomer {
+  agentId: string;
+  /** Its ceremony is playing; until then it waits at its desk. */
+  welcomed: boolean;
+}
 
 interface QueryLike<T> {
   isPending: boolean;
@@ -62,6 +84,7 @@ function selectionReadiness(selected: SelectedRowState): Readiness {
 export interface OfficeModel {
   agents: WorldAgent[];
   board: BoardState;
+  pipelineScreen: PipelineScreenState;
   trayCount: number | null;
   notes: CorkNote[];
   arrows: readonly Arrow[];
@@ -86,7 +109,7 @@ export function cueDetail(directive: Directive, fallback: string): string {
   }
 }
 
-export function useOfficeModel(): OfficeModel {
+export function useOfficeModel(newHire: Newcomer | null = null): OfficeModel {
   const { roster } = useRoster();
   const [asOf] = useAsOf();
   const [snapshotParam] = useSnapshotParam();
@@ -105,6 +128,14 @@ export function useOfficeModel(): OfficeModel {
     enabled: row !== null,
   });
   const decisions = useQuery({ ...decisionsQuery(row?.briefId ?? ''), enabled: row !== null });
+  // The pipeline follows the shown date, not the selected brief. Auto has no date until a run
+  // resolves one; until then there is nothing to read, so its agent is idle.
+  const lastRun = useSession((state) => state.lastRun);
+  const pipelineDate = shownDate(asOf, lastRun);
+  const pipeline = useQuery({
+    ...pipelineQuery(pipelineDate ?? ''),
+    enabled: pipelineDate !== null,
+  });
 
   const connectorStates = new Map(
     sourceHealth.map((query, index) => [
@@ -136,6 +167,8 @@ export function useOfficeModel(): OfficeModel {
       case 'sales':
       case 'support':
         return onSelection(assessment);
+      case 'pipeline':
+        return pipelineDate === null ? { kind: 'ready' } : fromQuery(pipeline);
       case 'ceo':
         if (inbox.status === 'loading') return { kind: 'loading' };
         if (inbox.status === 'error') return { kind: 'failed', reason: failureLine(inbox.error) };
@@ -149,19 +182,31 @@ export function useOfficeModel(): OfficeModel {
   const show = useDirector((state) => state.show);
   const frame = useDirector((state) => state.frame);
   const stamp = useDirector((state) => state.stamp);
+  /** What asks for an agent: a show first, then its own request, then its welcome. */
+  const directiveFor = (agent: Agent): Directive | undefined => {
+    const shown = show === null ? undefined : frame?.directives.get(agent.id);
+    if (shown !== undefined) return shown;
+    if (agent.kind === 'pipeline' && pipeline.isFetching) return ownWork(PIPELINE_CAPTION);
+    return newHire?.agentId === agent.id ? newcomer(newHire.welcomed) : undefined;
+  };
   const agents = roster.map((agent): WorldAgent => {
     const status = officeStatus(readiness(agent));
-    const directive = frame?.directives.get(agent.id);
-    if (show === null || directive === undefined) return { agent, ...status };
+    const directive = directiveFor(agent);
+    if (directive === undefined) return { agent, ...status };
     const cue: AgentCue = {
       place: directive.place,
       caption: directive.caption,
       carrying: directive.carrying,
       cheer: directive.cheer,
-      arriveBy: directive.arriveBy === null ? null : show.startedAt + directive.arriveBy * 1000,
+      arriveBy:
+        show === null || directive.arriveBy === null
+          ? null
+          : show.startedAt + directive.arriveBy * 1000,
     };
+    const welcome =
+      newHire?.agentId === agent.id && newHire.welcomed ? { welcome: true as const } : {};
     return directive.state === 'IDLE'
-      ? { agent, ...status, detail: cueDetail(directive, status.detail), cue }
+      ? { agent, ...status, ...welcome, detail: cueDetail(directive, status.detail), cue }
       : {
           agent,
           state: directive.state,
@@ -191,9 +236,16 @@ export function useOfficeModel(): OfficeModel {
     };
   }
 
+  let screen: PipelineScreenState;
+  if (pipelineDate === null) screen = { kind: 'undated' };
+  else if (pipeline.isError) screen = { kind: 'error' };
+  else if (pipeline.data === undefined) screen = { kind: 'loading' };
+  else screen = { kind: 'ready', screen: pipelineScreen(pipeline.data.data.view) };
+
   return {
     agents,
     board,
+    pipelineScreen: screen,
     trayCount: frame?.trayCount ?? (inbox.status === 'ready' ? inbox.rows.length : null),
     notes: (decisions.data?.data ?? []).map((decision, index) => ({
       ordinal: index + 1,
