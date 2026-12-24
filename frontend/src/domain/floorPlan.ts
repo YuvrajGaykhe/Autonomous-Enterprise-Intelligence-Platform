@@ -58,7 +58,7 @@ export const ROOM_LABEL_POINTS: Readonly<Record<RoomId, readonly [number, number
   'debate-table': [11.5, 8.7],
   'brief-studio': [18.5, 8.7],
   'break-area': [27.6, 8.7],
-  'pipeline-room': [4, 15.7],
+  'pipeline-room': [3.4, 19.4],
   'account-360': [12, 16.2],
   'war-room': [20, 16.4],
   'copilot-desk': [28, 16.2],
@@ -235,8 +235,10 @@ export type FurnitureKind =
   | 'corkboard'
   | 'rug'
   | 'signalsBoard'
+  | 'pipelineScreen'
   | 'typewriter'
   | 'abacus'
+  | 'ledger'
   | 'magnifierStand'
   | 'whiteboard'
   | 'coveredCrate'
@@ -344,8 +346,14 @@ export const FURNITURE: readonly FurnitureItem[] = [
   { kind: 'cafeChair', x: 29.55, z: 13.7, rotation: QUARTER, room: 'break-area' },
   { kind: 'cafeChair', x: 31.05, z: 13.7, rotation: -QUARTER, room: 'break-area' },
   { kind: 'plant', x: 31.45, z: 14.5, rotation: 0, room: 'break-area' },
-  // Pipeline Room.
-  ...deskFor('pipeline-room', FIXED_SEATS.pipeline),
+  // Pipeline Room: the wall screen that shows the real totals, beside the desk.
+  ...deskFor('pipeline-room', FIXED_SEATS.pipeline, 'ledger'),
+  { kind: 'pipelineScreen', x: 6.3, z: 17.6, rotation: 0, room: 'pipeline-room' },
+  { kind: 'bookshelf', x: 1.4, z: 15.5, rotation: 0, room: 'pipeline-room' },
+  { kind: 'filingCabinet', x: 0.6, z: 16.9, rotation: QUARTER, room: 'pipeline-room' },
+  { kind: 'filingCabinet', x: 0.6, z: 17.8, rotation: QUARTER, room: 'pipeline-room' },
+  { kind: 'plant', x: 0.6, z: 19.4, rotation: 0, room: 'pipeline-room' },
+  { kind: 'lamp', x: 7.4, z: 19.4, rotation: 0, room: 'pipeline-room' },
   // Locked rooms: covered crates, waiting for their slice (D-F-4).
   { kind: 'coveredCrate', x: 11, z: 17.8, rotation: 0, room: 'account-360' },
   { kind: 'coveredCrate', x: 13.3, z: 17.2, rotation: -0.3, room: 'account-360' },

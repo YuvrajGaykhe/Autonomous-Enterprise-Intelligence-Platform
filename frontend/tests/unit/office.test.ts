@@ -161,14 +161,26 @@ describe('the floor plan (§9.1)', () => {
     }
   });
 
-  it('keeps the covered crates in the locked rooms, and gives PIPELINE_AGENT a plain desk', () => {
+  it('keeps the covered crates in the locked rooms, and furnishes the Pipeline Room around its wall screen', () => {
     const crated = new Set(
       FURNITURE.filter((item) => item.kind === 'coveredCrate').map((item) => item.room),
     );
     expect([...crated]).toEqual(ROOMS.filter(isLocked).map((room) => room.id));
     expect(
       FURNITURE.filter((item) => item.room === 'pipeline-room').map((item) => item.kind),
-    ).toEqual(['chair', 'desk', 'monitor']);
+    ).toEqual([
+      'chair',
+      'desk',
+      'monitor',
+      'ledger',
+      'pipelineScreen',
+      'bookshelf',
+      'filingCabinet',
+      'filingCabinet',
+      'plant',
+      'lamp',
+    ]);
+    expect(FURNITURE.filter((item) => item.kind === 'pipelineScreen')).toHaveLength(1);
   });
 
   it('stands every open room’s sign clear of the furniture', () => {

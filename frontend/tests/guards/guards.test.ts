@@ -177,8 +177,8 @@ describe('honesty copy (§12.4, AC-F-15)', () => {
   const strings = appendixStrings();
   const texts = srcFiles.flatMap(literalTexts);
 
-  it('reads all twenty fixed strings and ten role lines from Appendix A', () => {
-    expect(strings).toHaveLength(30);
+  it('reads all twenty-one fixed strings and ten role lines from Appendix A', () => {
+    expect(strings).toHaveLength(31);
   });
 
   it.each(strings)('%j exists exactly once in src/', (text) => {

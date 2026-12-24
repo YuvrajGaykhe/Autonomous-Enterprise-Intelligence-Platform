@@ -1,7 +1,7 @@
 /**
  * The in-world labels (spec §9.3): each agent's name tag with its bulb glyph, its bubble ("…"
  * while its data loads, "?" while it waits for the CEO, a step's caption while it works or hands
- * over, §9.5), each arrow's label, and the room signs, locked rooms saying which slice opens them
+ * over, §9.5), the sign over a new hire (§9.13), each arrow's label, and the room signs, locked rooms saying which slice opens them
  * (D-F-4). They are HTML over the canvas, so they are never pixelated. The staff directory is their
  * accessible twin, so they are hidden from assistive technology.
  *
@@ -53,10 +53,11 @@ export function labelAnchors(
   return anchors;
 }
 
-/** What an agent's bubble says: its step's caption, else "?" or "…", else nothing. */
+/** What an agent's bubble says: its step's caption, its welcome, else "?" or "…", else nothing. */
 export function bubbleText(world: WorldAgent): string | null {
   const caption = world.cue?.caption ?? null;
   if (caption !== null && (world.state === 'WORKING' || world.state === 'HANDOFF')) return caption;
+  if (world.welcome === true) return COPY.newHire;
   if (world.bubble === 'waiting') return '?';
   if (world.bubble === 'loading') return '…';
   return null;
@@ -128,16 +129,19 @@ export function WorldLabels({
       {agents.map((world) => {
         const text = bubbleText(world);
         const captioned = text !== null && text === (world.cue?.caption ?? null);
+        const welcomed = world.welcome === true && !captioned;
         return (
           <Label key={`bubble:${world.agent.id}`} layer={layer} id={`bubble:${world.agent.id}`}>
             <span
-              data-bubble={captioned ? 'caption' : (world.bubble ?? 'none')}
+              data-bubble={captioned ? 'caption' : welcomed ? 'welcome' : (world.bubble ?? 'none')}
               className={
                 text === null
                   ? 'hidden'
                   : captioned
                     ? 'block max-w-56 rounded-md border-2 border-[#22d3ee] bg-[#0b1d26]/90 px-1.5 font-pixel text-[0.625rem] leading-4 whitespace-nowrap text-[#bff6ff] shadow'
-                    : 'block rounded-md border-2 border-black bg-white px-1.5 font-pixel text-xs leading-5 text-black shadow'
+                    : welcomed
+                      ? 'block rounded-md border-2 border-black bg-[#f2c230] px-2 py-0.5 font-pixel text-base whitespace-nowrap text-black shadow-lg'
+                      : 'block rounded-md border-2 border-black bg-white px-1.5 font-pixel text-xs leading-5 text-black shadow'
               }
             >
               {text ?? '…'}

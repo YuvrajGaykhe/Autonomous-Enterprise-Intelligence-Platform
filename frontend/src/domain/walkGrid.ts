@@ -49,10 +49,12 @@ export const FOOTPRINTS: Readonly<Record<FurnitureKind, readonly [number, number
   executiveChair: [0.62, 0.58],
   corkboard: [1.5, 0.12],
   rug: null,
-  // The board turns to face the camera, so it blocks the circle its legs sweep.
+  // A data screen turns to face the camera, so it blocks the circle its legs sweep.
   signalsBoard: [2, 2],
+  pipelineScreen: [2, 2],
   typewriter: null,
   abacus: null,
+  ledger: null,
   magnifierStand: null,
   whiteboard: [1.7, 0.12],
   coveredCrate: [1.08, 0.88],

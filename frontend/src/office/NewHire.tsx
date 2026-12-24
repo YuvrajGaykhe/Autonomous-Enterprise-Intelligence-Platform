@@ -1,0 +1,84 @@
+/**
+ * The "NEW HIRE!" ceremony (spec §9.13, D-F-4), once per agent per browser. The new agent waits at
+ * its desk; when the office is clear it cheers there under a sign, and this banner names it and its
+ * room.
+ *
+ * It begins only when the world has drawn and nothing else asks for the reader: no open panel, no
+ * tour, no show. Any of them ends it at once, so it never covers a panel. Under reduced motion and
+ * `?still=1` it is skipped, and stays unseen. There is no confetti: that marks a decision (§9.4).
+ */
+
+import { PartyPopper, X } from 'lucide-react';
+import { useEffect } from 'react';
+
+import { COPY } from '@/copy';
+import { CEREMONY_MS } from '@/domain/hiring';
+import { ROOMS, type Agent } from '@/domain/roster';
+import { useDirector } from '@/state/director';
+import { useHiring } from '@/state/hiring';
+import { useTour } from '@/state/tour';
+import { Button } from '@/ui/button';
+
+import type { Newcomer } from './useOfficeModel';
+
+export function useNewHire({
+  ready,
+  panelOpen,
+  skip,
+}: {
+  /** The world has drawn its first frame. */
+  ready: boolean;
+  panelOpen: boolean;
+  /** Reduced motion or `still`. */
+  skip: boolean;
+}): Newcomer | null {
+  const { agentId, playing, arrive, play, end } = useHiring();
+  const touring = useTour((state) => state.open);
+  const showing = useDirector((state) => state.show !== null);
+  const clear = ready && !panelOpen && !touring && !showing && !skip;
+
+  useEffect(() => arrive(), [arrive]);
+  useEffect(() => {
+    if (agentId !== null && !playing && clear) play();
+  }, [agentId, playing, clear, play]);
+  useEffect(() => {
+    if (!playing) return undefined;
+    if (!clear) {
+      end();
+      return undefined;
+    }
+    const timer = window.setTimeout(end, CEREMONY_MS);
+    return () => window.clearTimeout(timer);
+  }, [playing, clear, end]);
+  // Leaving the office ends it too.
+  useEffect(() => end, [end]);
+
+  return agentId === null || skip ? null : { agentId, welcomed: playing && clear };
+}
+
+export function NewHireBanner({ agent }: { agent: Agent | null }) {
+  const end = useHiring((state) => state.end);
+  if (agent === null) return null;
+  const room = ROOMS.find(({ id }) => id === agent.room)?.name ?? agent.room;
+  return (
+    <div
+      role="status"
+      aria-label="New hire"
+      className="absolute top-3 left-1/2 z-30 flex max-w-xl -translate-x-1/2 items-center gap-2 rounded-full border-2 border-black bg-[#f2c230] py-1 pr-1 pl-3 text-black shadow-lg"
+    >
+      <PartyPopper aria-hidden="true" className="size-4 shrink-0" />
+      <span className="font-pixel text-xs">
+        {COPY.newHire} {agent.tag} joins the {room}
+      </span>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => end()}
+        aria-label="Close the welcome"
+        className="h-7 rounded-full px-2 text-black hover:bg-black/10"
+      >
+        <X aria-hidden="true" />
+      </Button>
+    </div>
+  );
+}

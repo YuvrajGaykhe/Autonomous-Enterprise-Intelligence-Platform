@@ -1,6 +1,7 @@
 /**
- * The pipeline screen's gate, phase P1 (CONTEXT/PIPELINE_SCREEN_PLAN.md §2, §3, §6):
- * PIPELINE_AGENT's panel in both views, against the real API over the isolated
+ * The pipeline screen's gate (CONTEXT/PIPELINE_SCREEN_PLAN.md §2, §3, §4, §6): PIPELINE_AGENT's
+ * panel in both views, and in the office its wall screen, its working state and its "NEW HIRE!"
+ * ceremony, against the real API over the isolated
  * `<database>_frontend_e2e`. Every expected figure is read from the API in the test and formatted
  * in the test, never by the frontend's own formatters.
  *
@@ -249,6 +250,95 @@ test.describe('risk is a word (§3, §9 item 5)', () => {
       expect(text).not.toBeNull();
       expect(text).not.toContain('%');
     }
+  });
+});
+
+test.describe('in the office (§4)', () => {
+  const entry = (page: Page) =>
+    page
+      .getByRole('navigation', { name: 'Staff directory' })
+      .getByRole('link', { name: /^PIPELINE_AGENT/ });
+
+  test("the wall screen states the API's own totals, with the rate notice", async ({
+    page,
+    request,
+  }) => {
+    const { view } = await viewAt(request, AS_OF);
+    await openOffice(page, `?as_of=${AS_OF}&still=1`);
+    const mirror = page.getByRole('region', { name: "PIPELINE_AGENT's wall screen" });
+    const { currency, unweighted, weighted } = view.open_pipeline.base;
+    await expect(mirror.getByRole('listitem')).toHaveText([
+      `UNWEIGHTED: ${money(unweighted, currency)}`,
+      `WEIGHTED: ${money(weighted, currency)}`,
+      `OPEN DEALS: ${view.deal_counts.open} of ${view.deal_counts.total}`,
+    ]);
+    await expect(mirror).toContainText(
+      fill(COPY.pipelineRates, { currency, date: view.fx.rate_as_of_date }),
+    );
+  });
+
+  test('works only while its request is in flight', async ({ page }) => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((done) => {
+      release = done;
+    });
+    await page.route('**/api/v1/pipeline/view*', async (route) => {
+      await gate;
+      await route.continue();
+    });
+    await openOffice(page, `?as_of=${AS_OF}`);
+    await expect(entry(page)).toContainText('Working: READING PIPELINE…');
+    await expect(page.locator('[data-label="bubble:pipeline"]')).toHaveText('READING PIPELINE…');
+    release();
+    await expect(entry(page)).toHaveText(/Idle$/);
+  });
+});
+
+test.describe('the "NEW HIRE!" ceremony (spec §9.13)', () => {
+  test.use({ tourSeen: false, staffMet: false });
+
+  const welcome = (page: Page) => page.getByRole('status', { name: 'New hire' });
+  const sign = (page: Page) => page.locator('[data-bubble="welcome"]');
+
+  async function arrive(page: Page) {
+    await page.goto(`${baseUrl()}/`);
+    await expect(page.getByTestId('office')).toHaveAttribute('data-world', 'ready', {
+      timeout: 15_000,
+    });
+  }
+
+  test('follows the tour, once per browser, and gives way to a panel', async ({ page }) => {
+    await arrive(page);
+    const tour = page.getByTestId('tour');
+    await expect(tour).toBeVisible();
+    await expect(welcome(page)).toHaveCount(0);
+
+    await tour.getByRole('button', { name: 'Close the tour' }).click();
+    await expect(welcome(page)).toContainText(`${COPY.newHire} PIPELINE_AGENT`);
+    await expect(sign(page)).toHaveText(COPY.newHire);
+    await expect(sign(page)).toBeVisible();
+    await expectAccessible(page);
+
+    await page
+      .getByRole('navigation', { name: 'Staff directory' })
+      .getByRole('link', { name: /^PIPELINE_AGENT/ })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'PIPELINE_AGENT' })).toBeVisible();
+    await expect(page.getByText(COPY.newHire)).toHaveCount(0);
+
+    await arrive(page);
+    await expect(page.getByTestId('office')).toHaveAttribute('data-world', 'ready');
+    await page.waitForLoadState('networkidle');
+    await expect(welcome(page)).toHaveCount(0);
+  });
+
+  test('is skipped under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await arrive(page);
+    await page.getByTestId('tour').getByRole('button', { name: 'Close the tour' }).click();
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByText(COPY.newHire)).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('aiceohq.hired.pipeline'))).toBeNull();
   });
 });
 

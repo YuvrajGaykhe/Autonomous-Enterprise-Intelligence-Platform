@@ -104,10 +104,10 @@ describe('the building (§9.1, §9.8)', () => {
 });
 
 describe('the furniture (§9.8)', () => {
-  it('builds every kind the floor plan uses, the board apart', () => {
+  it('builds every kind the floor plan uses, the two data screens apart', () => {
     for (const item of FURNITURE) {
       const parts = furnitureParts(item);
-      if (item.kind === 'signalsBoard') expect(parts).toEqual([]);
+      if (item.kind === 'signalsBoard' || item.kind === 'pipelineScreen') expect(parts).toEqual([]);
       else expect(parts.length).toBeGreaterThan(0);
     }
     const kinds = new Set<FurnitureKind>(FURNITURE.map((item) => item.kind));

@@ -32,6 +32,7 @@ export const COPY = {
     'Risk has not been assessed for this date, so no deal is in a risk band. Run an assessment from the top bar.',
   pipelineRateMissing: 'No figure can be shown: rate set {version} holds no rate for {currencies}.',
   pipelineNoOpenDeals: 'This snapshot holds no open deal.',
+  newHire: 'NEW HIRE!',
 } as const;
 
 /** Agent role lines for panel headers (Appendix A). */

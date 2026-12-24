@@ -32,6 +32,7 @@ import { Lighting } from './Lighting';
 import { LabelLayer, LabelProjector } from './LabelLayer';
 import { labelAnchors, WorldLabels } from './Overlays';
 import { PerfOverlay, PerfProbe } from './Perf';
+import { PipelineScreen } from './PipelineScreen';
 import { PixelRenderer } from './PixelRenderer';
 import { Rings } from './Rings';
 import { SignalsBoard } from './SignalsBoard';
@@ -97,6 +98,7 @@ function Scene(props: SceneProps) {
       <Arrows arrows={props.arrows} animate={props.animate} layer={props.layer} />
       <Stamp stamp={props.stamp} trayCount={props.trayCount} animate={props.animate} />
       <SignalsBoard board={props.board} yaw={yaw} pixel={pixel} />
+      <PipelineScreen state={props.pipelineScreen} yaw={yaw} pixel={pixel} />
       <Rings
         seats={layout.seats}
         positions={props.positions}
@@ -134,7 +136,7 @@ export default function Office(props: WorldProps) {
   const labelVersion = [
     ...props.agents.map(
       (world) =>
-        `${world.agent.id}:${world.state}:${world.bubble ?? ''}:${world.cue?.caption ?? ''}`,
+        `${world.agent.id}:${world.state}:${world.bubble ?? ''}:${world.cue?.caption ?? ''}:${world.welcome ?? ''}`,
     ),
     ...props.arrows.map((arrow) => arrow.id),
   ].join(' ');

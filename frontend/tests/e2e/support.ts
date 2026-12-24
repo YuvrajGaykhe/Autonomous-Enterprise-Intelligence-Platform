@@ -1,7 +1,8 @@
 /**
  * End-to-end helpers: the servers the global setup started, the API read directly (to learn ids
  * and to check what a page wrote), and axe. Every test imports `test` from here: its pages open
- * as a returning reader's, who has seen the tour (F6), unless the test sets `tourSeen: false`.
+ * as a returning reader's, who has seen the tour (F6) and met every agent (§9.13), unless the test
+ * sets `tourSeen: false` or `staffMet: false`.
  */
 
 import { readFileSync } from 'node:fs';
@@ -10,8 +11,10 @@ import { resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
 
+import { HIRED } from '../../src/domain/hiring';
+import { NEW_HIRES } from '../../src/domain/roster';
 import { TOUR_SEEN } from '../../src/domain/tour';
-import { STORAGE_KEYS } from '../../src/lib/storage';
+import { hiredKey, STORAGE_KEYS } from '../../src/lib/storage';
 
 function environment(name: string): string {
   const value = process.env[name];
@@ -19,25 +22,26 @@ function environment(name: string): string {
   return value;
 }
 
-/** Mark the tour seen in this page's storage before any script of the page runs. */
-export async function markTourSeen(page: Page): Promise<void> {
-  await page.addInitScript(
-    ([key, value]) => {
-      try {
-        window.localStorage.setItem(key, value);
-      } catch {
-        // Without storage the tour opens; a test that meets it closes it.
-      }
-    },
-    [STORAGE_KEYS.tour, TOUR_SEEN] as const,
-  );
+/** Keep these values in the page's storage before any script of the page runs. */
+async function remember(page: Page, entries: readonly (readonly [string, string])[]) {
+  await page.addInitScript((kept) => {
+    try {
+      for (const [key, value] of kept) window.localStorage.setItem(key, value);
+    } catch {
+      // Without storage the tour opens; a test that meets it closes it.
+    }
+  }, entries);
 }
 
-export const test = base.extend<{ tourSeen: boolean }>({
+export const test = base.extend<{ tourSeen: boolean; staffMet: boolean }>({
   tourSeen: [true, { option: true }],
+  staffMet: [true, { option: true }],
   // Playwright's fixture callback, named so that the React hooks rule does not take it for `use`.
-  page: async ({ page, tourSeen }, provide) => {
-    if (tourSeen) await markTourSeen(page);
+  page: async ({ page, tourSeen, staffMet }, provide) => {
+    await remember(page, [
+      ...(tourSeen ? [[STORAGE_KEYS.tour, TOUR_SEEN] as const] : []),
+      ...(staffMet ? NEW_HIRES.map((agentId) => [hiredKey(agentId), HIRED] as const) : []),
+    ]);
     await provide(page);
   },
 });

@@ -12,11 +12,19 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { COPY, ROLE_LINES } from '@/copy';
+import { queryKeys } from '@/api/queries';
+import type { PipelineViewResponse } from '@/api/schemas/pipeline';
+import { COPY, fill, ROLE_LINES } from '@/copy';
+import { startLive } from '@/data/shows';
+import { CEREMONY_MS } from '@/domain/hiring';
 import { HIGHLIGHT_MS } from '@/office/OfficePage';
+import { PIPELINE_CAPTION } from '@/office/useOfficeModel';
 import type { WorldProps } from '@/office/worldTypes';
 import { useCamera } from '@/state/camera';
+import { useDirector } from '@/state/director';
+import { useHiring } from '@/state/hiring';
 import { useSession } from '@/state/session';
+import { useTour } from '@/state/tour';
 
 import { briefBodies, briefId, flowExchange, hang, refuse } from '../support/api';
 import { recordedBody } from '../support/fixtures';
@@ -69,6 +77,10 @@ function directory() {
 
 function office() {
   return screen.getByTestId('office');
+}
+
+function wallScreen() {
+  return screen.getByRole('region', { name: "PIPELINE_AGENT's wall screen", hidden: true });
 }
 
 const detail = recordedBody<{ customer_source_id: string; signals: Record<string, unknown> }>(
@@ -229,7 +241,7 @@ describe("PIPELINE_AGENT's state (§9.4)", () => {
     return dates;
   }
 
-  it('loads, then is idle, and never works, while the view of the shown date is read', async () => {
+  it('works at its desk only while its own request is in flight, then is idle', async () => {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((done) => {
       release = done;
@@ -247,14 +259,28 @@ describe("PIPELINE_AGENT's state (§9.4)", () => {
       expect(props().agents.find((world) => world.agent.id === 'memory')?.bubble).toBeNull(),
     );
     expect(pipeline()).toMatchObject({
-      state: 'IDLE',
-      bubble: 'loading',
-      detail: 'Loading its data…',
+      state: 'WORKING',
+      detail: `Working: ${PIPELINE_CAPTION}`,
+      cue: { place: { kind: 'desk' }, caption: PIPELINE_CAPTION, arriveBy: null },
     });
+    expect(props().agents.filter((world) => world.state === 'WORKING')).toHaveLength(1);
+    expect(props().pipelineScreen).toEqual({ kind: 'loading' });
     release();
     await waitFor(() =>
       expect(pipeline()).toMatchObject({ state: 'IDLE', bubble: null, detail: 'Idle' }),
     );
+    expect(pipeline()?.cue).toBeUndefined();
+  });
+
+  it('works again while its view is read again, and its screen keeps the last figures', async () => {
+    const { client } = await openOffice('/?as_of=2026-09-18');
+    await waitFor(() => expect(pipeline()?.detail).toBe('Idle'));
+    server.use(http.get('*/api/v1/pipeline/view', hang));
+
+    act(() => void client.invalidateQueries({ queryKey: queryKeys.pipelineViews }));
+
+    await waitFor(() => expect(pipeline()?.state).toBe('WORKING'));
+    expect(props().pipelineScreen.kind).toBe('ready');
   });
 
   it('asks for the date in the top bar', async () => {
@@ -270,6 +296,8 @@ describe("PIPELINE_AGENT's state (§9.4)", () => {
 
     await waitFor(() => expect(pipeline()).toMatchObject({ state: 'ERROR', bubble: null }));
     expect(pipeline()?.detail).toContain('FX_RATE_MISSING');
+    expect(props().pipelineScreen).toEqual({ kind: 'error' });
+    expect(wallScreen()).toHaveTextContent('its pipeline could not be read');
     const entry = within(directory()).getByRole('link', { name: /^PIPELINE_AGENT/ });
     expect(entry.querySelector('[data-bulb="error"]')).toHaveTextContent('!');
     await waitFor(() =>
@@ -285,6 +313,8 @@ describe("PIPELINE_AGENT's state (§9.4)", () => {
       expect(props().agents.find((world) => world.agent.id === 'memory')?.bubble).toBeNull(),
     );
     expect(pipeline()).toMatchObject({ state: 'IDLE', bubble: null, detail: 'Idle' });
+    expect(props().pipelineScreen).toEqual({ kind: 'undated' });
+    expect(wallScreen()).toHaveTextContent('Auto has no date until an assessment runs.');
     expect(dates).toEqual([]);
 
     act(() =>
@@ -298,6 +328,165 @@ describe("PIPELINE_AGENT's state (§9.4)", () => {
       }),
     );
     await waitFor(() => expect(dates).toEqual(['2026-09-19']));
+  });
+});
+
+describe("PIPELINE_AGENT's wall screen (pipeline screen plan §4)", () => {
+  it("shows the view's own totals and counts, and mirrors them with both notices whole", async () => {
+    await openOffice('/?as_of=2026-09-18');
+
+    await waitFor(() => expect(props().pipelineScreen.kind).toBe('ready'));
+    const { pipelineScreen } = props();
+    if (pipelineScreen.kind !== 'ready') throw new Error('the screen is not ready');
+    const { view } = recordedBody<PipelineViewResponse>(
+      'pipeline.json',
+      'GET',
+      '/api/v1/pipeline/view?as_of=2026-09-18&source_system=csv_demo',
+    );
+    const { screen: shown } = pipelineScreen;
+    expect(shown.title).toBe('PIPELINE 2026-09-18');
+    expect(shown.footer).toBe('ILLUSTRATIVE RATES');
+    expect(shown.rows.map((row) => row.value.replace(/[A-Z ,]/g, ''))).toEqual([
+      expect.stringContaining(view.open_pipeline.base.unweighted),
+      expect.stringContaining(view.open_pipeline.base.weighted),
+      `${view.deal_counts.open}of${view.deal_counts.total}`,
+    ]);
+
+    for (const { label, value } of shown.rows)
+      expect(within(wallScreen()).getByText(`${label}: ${value}`)).toBeInTheDocument();
+    const { base_currency: currency, rate_as_of_date: date } = view.fx;
+    expect(wallScreen()).toHaveTextContent(fill(COPY.pipelineRates, { currency, date }));
+    expect(wallScreen()).toHaveTextContent(COPY.pipelineWeighted);
+  });
+});
+
+describe('the "NEW HIRE!" ceremony (§9.13, D-F-4)', () => {
+  const pipeline = () => props().agents.find((world) => world.agent.id === 'pipeline');
+  const welcome = () => screen.queryByRole('status', { name: 'New hire', hidden: true });
+  const met = () => window.localStorage.getItem('aiceohq.hired.pipeline');
+
+  beforeEach(() => window.localStorage.removeItem('aiceohq.hired.pipeline'));
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The office with its data loaded, before the world's first frame. */
+  async function arrive(path = '/?as_of=2026-09-18') {
+    const view = await openOffice(path);
+    await waitFor(() => expect(props().pipelineScreen.kind).toBe('ready'));
+    return view;
+  }
+
+  it('waits at its desk, is welcomed once the world has drawn, and goes on its break', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { unmount } = await arrive();
+    expect(pipeline()).toMatchObject({
+      state: 'IDLE',
+      detail: 'Idle, at the desk',
+      cue: { place: { kind: 'desk' }, cheer: false, caption: null },
+    });
+    expect(welcome()).toBeNull();
+    expect(met()).toBeNull();
+
+    act(() => props().onReady());
+    expect(welcome()).toHaveTextContent('NEW HIRE! PIPELINE_AGENT joins the Pipeline Room');
+    // It cheers under its sign, and is still idle: nothing glows without work (§9.4).
+    expect(pipeline()).toMatchObject({ state: 'IDLE', welcome: true, cue: { cheer: true } });
+    expect(met()).toBe('yes');
+
+    act(() => {
+      vi.advanceTimersByTime(CEREMONY_MS);
+    });
+    expect(welcome()).toBeNull();
+    expect(pipeline()?.cue).toBeUndefined();
+    expect(pipeline()?.welcome).toBeUndefined();
+
+    unmount();
+    await arrive();
+    act(() => props().onReady());
+    expect(welcome()).toBeNull();
+    expect(pipeline()?.cue).toBeUndefined();
+  });
+
+  it('ends when its banner is closed', async () => {
+    await arrive();
+    act(() => props().onReady());
+    await userEvent.click(screen.getByRole('button', { name: 'Close the welcome' }));
+    expect(welcome()).toBeNull();
+    expect(pipeline()?.cue).toBeUndefined();
+  });
+
+  it('waits behind an open panel, and ends at once when one opens', async () => {
+    await arrive('/?as_of=2026-09-18&agent=memory');
+    act(() => props().onReady());
+    expect(welcome()).toBeNull();
+    expect(met()).toBeNull();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(welcome()).not.toBeNull());
+
+    act(() => props().onOpenAgent('pipeline'));
+    expect(welcome()).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    expect(welcome()).toBeNull();
+  });
+
+  it('waits for the tour and for a show', async () => {
+    await arrive();
+    act(() => useTour.getState().start());
+    act(() => props().onReady());
+    expect(welcome()).toBeNull();
+    act(() => {
+      startLive('assessment', ['memory']);
+      useTour.getState().close();
+    });
+    expect(welcome()).toBeNull();
+    act(() => useDirector.getState().end());
+    expect(welcome()).not.toBeNull();
+  });
+
+  it('is skipped with still, and under reduced motion, and stays unseen', async () => {
+    const { unmount } = await arrive('/?as_of=2026-09-18&still=1');
+    act(() => props().onReady());
+    expect(welcome()).toBeNull();
+    expect(pipeline()?.cue).toBeUndefined();
+    unmount();
+
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      // A wide window whose reader asks for reduced motion.
+      matches: true,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    await arrive();
+    expect(props().reducedMotion).toBe(true);
+    act(() => props().onReady());
+    expect(welcome()).toBeNull();
+    expect(pipeline()?.cue).toBeUndefined();
+    expect(met()).toBeNull();
+  });
+
+  it('plays once per page load when storage is unavailable', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('storage is off');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('storage is off');
+    });
+    try {
+      const { unmount } = renderRoute('/?as_of=2026-09-18&inbox=1');
+      await screen.findByTestId('world');
+      act(() => props().onReady());
+      act(() => useTour.setState({ open: false }));
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(welcome()).not.toBeNull());
+      // Leaving the office ends it, and it does not start again on the way back.
+      unmount();
+      expect(useHiring.getState()).toMatchObject({ playing: false, agentId: null });
+      await openOffice('/?as_of=2026-09-18&inbox=1');
+      expect(useHiring.getState().agentId).toBeNull();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
 

@@ -24,14 +24,14 @@ const agents: WorldAgent[] = roster.map((agent) => ({
   detail: '',
 }));
 
-function renderLabels() {
+function renderLabels(shown: readonly WorldAgent[] = agents) {
   const layer = new LabelLayer();
   const onOpenAgent = vi.fn();
   const onOpenInbox = vi.fn();
   const view = render(
     <WorldLabels
       layer={layer}
-      agents={agents}
+      agents={shown}
       onOpenAgent={onOpenAgent}
       onOpenInbox={onOpenInbox}
     />,
@@ -85,6 +85,30 @@ describe('the labels (§9.3)', () => {
     expect(bubble('ceo')).toHaveTextContent('?');
     expect(bubble('linker')).toHaveTextContent('…');
     expect(bubble('memory')).toHaveClass('hidden');
+  });
+
+  it('puts the "NEW HIRE!" sign over a welcomed agent, below a caption and above "…"', () => {
+    const cue = {
+      place: { kind: 'desk' },
+      caption: null,
+      carrying: false,
+      cheer: true,
+      arriveBy: null,
+    } as const;
+    const welcomed = agents.map((world): WorldAgent =>
+      world.agent.id === 'pipeline'
+        ? { ...world, bubble: 'loading', welcome: true, cue }
+        : world.agent.id === 'memory'
+          ? { ...world, state: 'WORKING', welcome: true, cue: { ...cue, caption: 'BUSY' } }
+          : world,
+    );
+    const { container } = renderLabels(welcomed);
+
+    const sign = container.querySelector('[data-label="bubble:pipeline"] span');
+    expect(sign).toHaveTextContent(COPY.newHire);
+    expect(sign).toHaveAttribute('data-bubble', 'welcome');
+    expect(container.querySelector('[data-label="bubble:memory"] span')).toHaveTextContent('BUSY');
+    expect(screen.getAllByText(COPY.newHire)).toHaveLength(1);
   });
 
   it('hides the labels from assistive technology: the staff directory is their twin', () => {

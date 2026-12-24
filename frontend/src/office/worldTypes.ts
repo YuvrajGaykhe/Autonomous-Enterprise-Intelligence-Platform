@@ -6,7 +6,7 @@
 
 import type { AgentState, Bubble } from '@/domain/agentLook';
 import type { Arrow, Place } from '@/domain/director';
-import type { Board } from '@/domain/monitor';
+import type { Board, PipelineScreen } from '@/domain/monitor';
 import type { Agent } from '@/domain/roster';
 
 /** What a show asks of an agent (§9.4–§9.6): where to be, and what it holds and says. */
@@ -25,8 +25,13 @@ export interface WorldAgent {
   state: AgentState;
   bubble: Bubble;
   detail: string;
-  /** Absent outside a show: the agent is idle, in the Break Area (the owner's F4 ruling). */
+  /**
+   * Absent when nothing asks for the agent: it is idle, in the Break Area (the owner's F4 ruling).
+   * A show, the agent's own request in flight and its "NEW HIRE!" ceremony give it one.
+   */
   cue?: AgentCue;
+  /** The sign over it while its ceremony plays (§9.13). */
+  welcome?: true;
 }
 
 /** The decision stamp on the CEO's desk (§9.5, the decision episode). */
@@ -40,6 +45,14 @@ export interface StampCue {
 export type BoardState =
   { kind: 'loading' } | { kind: 'empty' } | { kind: 'error' } | { kind: 'ready'; board: Board };
 
+/** PIPELINE_AGENT's wall screen: the shown date's totals, or why there are none. */
+export type PipelineScreenState =
+  | { kind: 'loading' }
+  /** Auto has no date until a run resolves one. */
+  | { kind: 'undated' }
+  | { kind: 'error' }
+  | { kind: 'ready'; screen: PipelineScreen };
+
 /** One decision on the selected brief, as the CEO's corkboard pins it (§8.6). */
 export interface CorkNote {
   ordinal: number;
@@ -49,6 +62,7 @@ export interface CorkNote {
 export interface WorldProps {
   agents: readonly WorldAgent[];
   board: BoardState;
+  pipelineScreen: PipelineScreenState;
   /** The inbox's rows, for the paper in the CEO's tray; null until the inbox has loaded. */
   trayCount: number | null;
   /** The show's hand-off and conflict arrows (§9.3, §9.5). */

@@ -62,6 +62,12 @@ export function isLocked(room: Room): boolean {
   return room.opensWith !== null;
 }
 
+/**
+ * The agents that joined after the office opened, by id, oldest first: each is welcomed once in
+ * every browser (§9.13). The README's hiring checklist says when to add one.
+ */
+export const NEW_HIRES: readonly string[] = ['pipeline'];
+
 export interface Agent {
   /** The URL id (§8.1): a connector's source name, or a fixed id. */
   id: string;
