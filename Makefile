@@ -4,7 +4,7 @@
 # =============================================================================
 
 .PHONY: help install migrate migration-status seed ingest-demo test lint format \
-        secret-scan verify-layer1 verify-vs01 docker-up docker-down docker-build clean \
+        secret-scan verify-layer1 verify-vs01 verify-vs02 docker-up docker-down docker-build clean \
         frontend-install frontend-backend frontend-dev frontend-test frontend-build \
         frontend-e2e demo-reset
 
@@ -24,6 +24,7 @@ help:
 	@echo "  make secret-scan     Scan tracked files for committed secrets"
 	@echo "  make verify-layer1   Run the complete Layer 1 acceptance scenario"
 	@echo "  make verify-vs01     Run the VS-01 acceptance scenario on its own database"
+	@echo "  make verify-vs02     Run the VS-02 acceptance scenario on its own database"
 	@echo "  make frontend-install Install the frontend's locked dependencies (Node 24)"
 	@echo "  make frontend-backend Serve the working-tree API on 127.0.0.1:8010 over a fresh <db>_frontend"
 	@echo "  make frontend-dev    Run the frontend dev server, proxying /api to 127.0.0.1:8010"
@@ -108,6 +109,14 @@ verify-layer1:
 verify-vs01:
 	@echo "[verify-vs01] Running the VS-01 acceptance scenario..."
 	.venv/bin/python scripts/vs01_acceptance.py $(ARGS)
+
+# Run the VS-02 acceptance scenario (VS-02 plan section A27). It recreates its own
+# <database>_vs02 database and serves the application itself on a loopback
+# port; it never uses the development database or stack. Needs a reachable
+# PostgreSQL. Pass options through ARGS, e.g. make verify-vs02 ARGS="--with-tests".
+verify-vs02:
+	@echo "[verify-vs02] Running the VS-02 acceptance scenario..."
+	.venv/bin/python scripts/vs02_acceptance.py $(ARGS)
 
 # Install the frontend's dependencies exactly as locked (frontend/package-lock.json).
 frontend-install:

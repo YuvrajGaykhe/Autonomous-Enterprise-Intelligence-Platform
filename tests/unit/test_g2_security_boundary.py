@@ -27,12 +27,17 @@ LOGGING_MODULE = "app/core/logging.py"
 SCANNER_MODULE = "scripts/secret_scan.py"
 ACCEPTANCE_MODULE = "scripts/verify_layer1.py"
 VS01_ACCEPTANCE_MODULE = "scripts/vs01_acceptance.py"
+VS02_ACCEPTANCE_MODULE = "scripts/vs02_acceptance.py"
 #: Modules allowed to run a subprocess. Each builds a fixed argument list and
 #: never uses a shell: the scanner runs "git ls-files", the acceptance command
 #: runs the project's own pytest for spec Section 20 step N, and the VS-01
 #: acceptance command runs pytest over the §A25 proof corpus and, under
 #: --with-tests, the full suite, ruff, mypy and the secret scan (plan §0.8.4).
-SUBPROCESS_MODULES = frozenset({SCANNER_MODULE, ACCEPTANCE_MODULE, VS01_ACCEPTANCE_MODULE})
+#: The VS-02 acceptance command runs pytest over the named tests of its plan's
+#: §A25 and, under --with-tests, the VS-01 acceptance command, the full suite,
+#: ruff, mypy and the secret scan (VS-02 plan §A27).
+SUBPROCESS_MODULES = frozenset({SCANNER_MODULE, ACCEPTANCE_MODULE, VS01_ACCEPTANCE_MODULE,
+                                VS02_ACCEPTANCE_MODULE})
 #: Modules allowed to build an HTTP client. app/core/security.py builds the
 #: read-only, same-origin client every source connector must use. The
 #: acceptance command is not a source connector: it drives Layer 1's own API,
@@ -42,8 +47,12 @@ SUBPROCESS_MODULES = frozenset({SCANNER_MODULE, ACCEPTANCE_MODULE, VS01_ACCEPTAN
 #: is not a source connector either: it drives the VS-01 API it serves itself on
 #: a loopback socket, and that API's documented writes are POSTs, so the
 #: read-only client cannot serve it. tests/unit/test_vs01_acceptance.py pins its
-#: only non-GET requests.
-HTTP_CLIENT_MODULES = frozenset({SECURITY_MODULE, ACCEPTANCE_MODULE, VS01_ACCEPTANCE_MODULE})
+#: only non-GET requests. The VS-02 acceptance command is not a source connector
+#: for the same reason: it drives the API it serves itself on a loopback socket,
+#: and it starts VS-01's assessment run, a POST. Its only non-GET request is that
+#: one, and tests/unit/test_vs02_acceptance.py pins it.
+HTTP_CLIENT_MODULES = frozenset({SECURITY_MODULE, ACCEPTANCE_MODULE, VS01_ACCEPTANCE_MODULE,
+                                 VS02_ACCEPTANCE_MODULE})
 SENSITIVE_NAME = re.compile(
     r"(?i)(password|passwd|secret|token|api_?key|authorization|credential|cookie|base_url|"
     r"database_url|dsn|header|env_var)")

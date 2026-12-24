@@ -38,14 +38,18 @@ the customer it joins to the scope, so that two rows could come back under one c
 fixture, configuration, migration, frontend or README file. The implementation of the decision is
 the commit that follows it (§B7).**
 
+**VS-02 is COMPLETE and this plan is closed (2026-12-24, §0.19). The owner approved VS02-M4 and
+VS02-M5 on that date and directed the closure commit, `docs: close VS-02 implementation plan`. The
+paragraphs above are kept as written at their dates.**
+
 | Milestone | Status | Evidence |
 |---|---|---|
 | **VS02-M0** — pre-flight baseline | COMPLETE (2026-10-01) | §0.11; measured at `b0fcaa2`; recorded by the commit `VS-02: record the M0 baseline` |
 | **VS02-M1** — FX foundation | COMPLETE (2026-10-05) | §B6; T-VS02-1a and T-VS02-3a applied; gate of §B5 measured on 2026-10-05: 7311 tests, `app/` 100%; recorded by the commit `VS02-M1: add the FX foundation` |
 | **VS02-M2** — pipeline facts and aggregation | COMPLETE (2026-10-06) | §B6; T-VS02-1b and T-VS02-3a applied; every row of §A25.1 met; gate of §B5 measured on 2026-10-06: 8195 tests, `app/` 100%; recorded by the commit `VS02-M2: implement pipeline foundation` |
 | **VS02-M3** — concentration, risk-band cross-tabulation, the view | COMPLETE (2026-10-09) | §B6; T-VS02-3a applied; every row of §A25.2 met; OD-M3-7 implemented (§0.16); gate of §B5 measured on 2026-10-09: 8704 tests, `app/` 100%; recorded by the commits `VS02-M3: implement pipeline view and risk exposure` and `VS02-M3: confine band rows to the scope's customers` |
-| **VS02-M4** — API | NOT STARTED | — |
-| **VS02-M5** — acceptance, evaluation and hardening | NOT STARTED | — |
+| **VS02-M4** — API | COMPLETE (2026-12-24) | §B6; T-VS02-2, T-VS02-3a, T-VS02-3b and T-VS02-10 applied; named tests 24–26 pass; one M2-era assertion of `tests/unit/test_vs02_config.py`, that startup imports neither VS-02 package, superseded by the route (OD-5): startup still reads no VS-02 file; gate of §B5 measured on 2026-12-24: 9308 tests, `app/` 100%; recorded by the commit `VS02-M4: add the pipeline view API` |
+| **VS02-M5** — acceptance, evaluation and hardening | COMPLETE (2026-12-24) | §B6; T-VS02-1c, T-VS02-3a, T-VS02-3c, T-VS02-4 and T-VS02-5 applied; the sixteen criteria of §A26 met; the mutation audit of §A28 closed with no unexplained survivor (§0.18); gate of §B5 measured on 2026-12-24: 9804 tests, `app/` 100%; recorded by the commit `VS02-M5: add the acceptance command and close the mutation audit` |
 
 Part A is specification and is **not** a record of what is built. A milestone is complete only when
 this table says so and names a commit. No milestone begins until the previous one is complete and
@@ -1185,6 +1189,402 @@ warning alone.
 only change of its commit, `VS02: record the full-suite warning excursion`: this file only. §B5 is
 as it was, its allowance of 2 warnings, or 3, included. No code, test, fixture, configuration,
 migration, frontend or README file changed, and VS02-M4 has not started.
+
+---
+
+## 0.18 The VS02-M5 record: the acceptance command and the mutation audit (2026-12-24)
+
+**The command.** `scripts/vs02_acceptance.py` runs §A27's checks. Two readings of §A27 are recorded:
+
+- Item 2 says VS-01's command ingests in process. It ingests through `POST /api/v1/ingestion/runs`.
+  VS-02's command ingests in process with `run_ingestion`, as item 2 requires, which also keeps
+  item 4's single non-GET request.
+- `V2.14` asks for exit 0. Criterion 15 also requires the golden file's hash and the three payload
+  hashes, so `V2.14` checks those as well.
+
+It was reviewed by seeding 36 faults in a copy of the application. The review found two defects,
+both corrected before the commit: pooled connections made unrelated checks fail after a `500`, and
+the client honoured `HTTP_PROXY`. It also found faults no live check named; those checks were
+extended. One of the seeded faults is still named by no live check: rounding up in `convert()`
+alone, which changes no figure under the committed whole-number rates. The named tests of `V2.13`
+catch it.
+
+**The mutation audit (§A28).** 726 mutants, fixed on 2026-12-24 before the first run and not changed
+afterwards; the list's sha256 is
+`78d24c57cb8e7d325b3d44b1ca9da913337569dc4c091a5cb375133df8c1aa20`. Kill set: the target's unit
+files, then the dataset and service files, then every other `test_vs02_*.py` file.
+`test_vs02_boundary.py` and two source-structure tests of `test_vs02_config.py` were excluded, so no
+mutant is counted as killed by a rule over source text. The harness and the list are scratchpad
+tools and are not in the repository.
+
+| Target | Mutants | Killed by committed tests | Killed by a new test | Equivalent | Malformed and redone |
+|---|---|---|---|---|---|
+| FX | 152 | 146 | 2 | 4 | 0 |
+| Measures | 45 | 39 | 2 | 4 | 0 |
+| Aggregation | 200 | 193 | 2 | 5 | 0 |
+| Facts | 113 | 112 | 1 | 0 | 0 |
+| Reads | 40 | 40 | 0 | 0 | 0 |
+| View | 176 | 166 | 7 | 3 | 0 |
+| **All** | **726** | **696** | **14** | **16** | **0** |
+
+Unexplained survivors: 0. Production defects exposed: none.
+
+By category: condition 198, field 151, constant 91, order 80, emission 45, filter/join 32, rounding 23, config 21, context 19, direction 18, boundary 17, arithmetic 14, precision 9, sequence 5, caching 2, immutability 1.
+
+#### Killed by a new test
+
+File: `tests/unit/test_vs02_mutation_closure.py`, 16 tests (14 functions). It passes on the real source; on each mutant below, exactly the named test fails (`closure.py`, `closure_results.json`).
+
+| Mutant | Path | Anchor → replacement | Test |
+|---|---|---|---|
+| FR020 | `app/fx/rates.py` | `digits = max([1, *(` → `digits = max([0, *(` | `test_a_rate_set_with_no_rates_still_has_a_digest` |
+| FR025 | `app/fx/rates.py` | `Context(prec=digits, Emin=MIN_EMIN, Emax=MAX_EMAX)` → `Context(prec=digits, Emax=MAX_EMAX)` | `test_a_tiny_rate_keeps_its_digest_when_the_process_default_exponents_are_narrow` |
+| ME036 | `app/pipeline/measures.py` | `(summed / whole).quantize(SHARE_QUANTUM, rounding=ROUNDING_MODE)` → `(summed / whole).quantize(SHARE_QUANTUM, rounding=\"ROUND_HALF_UP\")` | `test_a_cumulative_share_at_a_tie_rounds_half_to_even` |
+| ME044 | `app/pipeline/measures.py` | `index.quantize(SHARE_QUANTUM, rounding=ROUNDING_MODE)` → `index.quantize(SHARE_QUANTUM, rounding=\"ROUND_HALF_UP\")` | `test_a_concentration_index_at_a_tie_rounds_half_to_even` |
+| FA082 | `app/pipeline/facts.py` | `if fact.customer is None and fact.customer_source_id is None:` → `if fact.customer_source_id is None:` | `test_a_deal_with_a_customer_and_no_customer_key_draws_no_customer_note` |
+| AG027 | `app/pipeline/aggregation.py` | `    valid = valid_deals(facts, stages)\n    # The stored bands, each held against the frozen vocabulary (plan A12.3 item 2).\n    assessed = customer_bands(bands)\n` → `    # The stored bands, each held against the frozen vocabulary (plan A12.3 item 2).\n    assessed = customer_bands(bands)\n    valid = valid_deals(facts, stages)\n` | `test_the_partitions_report_a_deals_stage_before_a_stored_band` |
+| AG156 | `app/pipeline/aggregation.py` | `    if whole.is_zero():` → `    if whole < 1:` | `test_an_open_pipeline_below_one_unit_of_the_base_currency_has_its_concentration` |
+| VW022 | `app/pipeline/view.py` | `    deals = tuple(facts)\n    valid_deals` → `    deals = facts\n    valid_deals` | `test_the_data_check_sees_every_deal_of_an_iterable_that_can_be_read_once` |
+| VW090 | `app/pipeline/view.py` | `for name in _CITED_WHEN_STATED if entry[name] is not None)` → `for name in _CITED_WHEN_STATED if entry[name])` | `test_a_stated_value_that_is_an_empty_string_is_cited` |
+| VW104 | `app/pipeline/view.py` | `for currency, rate in sorted(rate_set.rates.items())]` → `for currency, rate in rate_set.rates.items()]` | `test_the_view_states_the_rates_ascending_whatever_order_the_rate_set_holds` |
+| VW113 | `app/pipeline/view.py` | `\"rate_to_base\": _dec(bucket.rate_to_base)}` → `\"rate_to_base\": str(bucket.rate_to_base)}` | `test_a_currency_bucket_states_its_rate_in_canonical_text` |
+| VW160 | `app/pipeline/view.py` | `Context(prec=digits, Emin=MIN_EMIN, Emax=MAX_EMAX)` → `Context(prec=digits, Emax=MAX_EMAX)` | `test_a_tiny_figure_keeps_its_text_when_the_process_default_exponents_are_narrow` |
+| VW161 | `app/pipeline/view.py` | `Context(prec=digits, Emin=MIN_EMIN, Emax=MAX_EMAX)` → `Context(prec=digits, Emin=MIN_EMIN)` | `test_a_large_figure_keeps_its_text_when_the_process_default_exponents_are_narrow` |
+| VW162 | `app/pipeline/view.py` | `return None if value is None else _dec(value)` → `return None if not value else _dec(value)` | `test_a_stored_zero_is_stated_as_zero_and_never_as_null` |
+
+#### Equivalent mutants
+
+Each was run on the whole kill set and left it green. The command, in a copy carrying the one mutant:
+
+```
+PYTHONPATH=<copy> PYTHONDONTWRITEBYTECODE=1 DATABASE_URL=postgresql://ai_ceo:changeme@localhost:5432/<name> python -m pytest -x -q -p no:cacheprovider tests/unit/test_vs02_{fx,pipeline,view,config,api_schemas}.py tests/integration/test_vs02_{dataset,service,fixtures,api}.py --deselect <the two tests named above>
+```
+
+The runner split it into stages; each stage returned 0.
+
+##### FC027: `app/fx/convert.py`
+
+Anchor:
+```
+.quantize(BASE_QUANTUM, rounding=ROUNDING_MODE)
+```
+Replacement:
+```
+.quantize(BASE_QUANTUM)
+```
+Kill set: 4 stages, return codes [0, 0, 0, 0], all nine files green.
+
+`Decimal.quantize` without `rounding` takes the rounding mode of the context in force. The call is lexically inside `with localcontext(arithmetic_context())`, and `arithmetic_context()` states `rounding=ROUNDING_MODE`, the very value the dropped argument passed. Same operand, same quantum, same mode, same precision and traps: the result, and any signal, is identical for every input and every caller context. `equiv_check.py` confirms it on 20,000 seeded inputs in three ambient contexts.
+
+##### FR021: `app/fx/rates.py`
+
+Anchor:
+```
+digits = max([1, *(
+```
+Replacement:
+```
+digits = max([2, *(
+```
+Kill set: 4 stages, return codes [0, 0, 0, 0], all nine files green.
+
+`digits` only sets the precision `decimal_text`'s `normalize()` runs at. The original already gives as many digits as the longest value holds, so normalising is exact; a larger precision cannot change an exact result and `normalize()` never adds digits. Emin/Emax are the widest in both. The text is identical, and no larger precision can raise a signal. `equiv_check.py` confirms it on 20,000 seeded inputs.
+
+##### FR024: `app/fx/rates.py`
+
+Anchor:
+```
+Context(prec=digits, Emin=MIN_EMIN, Emax=MAX_EMAX)
+```
+Replacement:
+```
+Context(prec=digits + 1, Emin=MIN_EMIN, Emax=MAX_EMAX)
+```
+Kill set: 4 stages, return codes [0, 0, 0, 0], all nine files green.
+
+`digits` only sets the precision `decimal_text`'s `normalize()` runs at. The original already gives as many digits as the longest value holds, so normalising is exact; a larger precision cannot change an exact result and `normalize()` never adds digits. Emin/Emax are the widest in both. The text is identical, and no larger precision can raise a signal. `equiv_check.py` confirms it on 20,000 seeded inputs.
+
+##### FR095: `app/fx/rates.py`
+
+Anchor:
+```
+missing = sorted(_KEYS - set(map(str, data)))
+```
+Replacement:
+```
+missing = sorted(_KEYS - set(data))
+```
+Kill set: 4 stages, return codes [0, 0, 0, 0], all nine files green.
+
+The two differ only for a key that is not a str but whose `str()` is one of the six authored key names. `_exact_keys` has one caller, `load_rate_set`, whose mapping comes from `yaml.safe_load`. The hashable keys that builds are str, int, float, bool, None, date, datetime and bytes; the text of a non-str one is a number, `nan`/`inf`, `True`/`False`, `None`, an ISO date or `b'...'`, and none is a key name (`equiv_check.py`; a sequence or mapping key is unhashable and refused by YAML itself). The set difference, the message and the refusal are therefore the same for every file.
+
+##### ME015: `app/pipeline/measures.py`
+
+Anchor:
+```
+.quantize(
+            WEIGHT_QUANTUM, rounding=ROUNDING_MODE)
+```
+Replacement:
+```
+.quantize(
+            WEIGHT_QUANTUM)
+```
+Kill set: 4 stages, return codes [0, 0, 0, 0], all nine files green.
+
+`Decimal.quantize` without `rounding` takes the rounding mode of the context in force. The call is lexically inside `with localcontext(arithmetic_context())`, and `arithmetic_context()` states `rounding=ROUNDING_MODE`, the very value the dropped argument passed. Same operand, same quantum, same mode, same precision and traps: the result, and any signal, is identical for every input and every caller context. `equiv_check.py` confirms it on 20,000 seeded inputs in three ambient contexts.
+
+##### ME027: `app/pipeline/measures.py`
+
+Anchor:
+```
+(amount / whole).quantize(SHARE_QUANTUM, rounding=ROUNDING_MODE)
+```
+Replacement:
+```
+(amount / whole).quantize(SHARE_QUANTUM)
+```
+Kill set: 4 stages, return codes [0, 0, 0, 0], all nine files green.
+
+`Decimal.quantize` without `rounding` takes the rounding mode of the context in force. The call is lexically inside `with localcontext(arithmetic_context())`, and `arithmetic_context()` states `rounding=ROUNDING_MODE`, the very value the dropped argument passed. Same operand, same quantum, same mode, same precision and traps: the result, and any signal, is identical for every input and every caller context. `equiv_check.py` confirms it on 20,000 seeded inputs in three ambient contexts.
+
+##### ME035: `app/pipeline/measures.py`
+
+Anchor:
+```
+(summed / whole).quantize(SHARE_QUANTUM, rounding=ROUNDING_MODE)
+```
+Replacement:
+```
+(summed / whole).quantize(SHARE_QUANTUM)
+```
+Kill set: 4 stages, return codes [0, 0, 0, 0], all nine files green.
+
+`Decimal.quantize` without `rounding` takes the rounding mode of the context in force. The call is lexically inside `with localcontext(arithmetic_context())`, and `arithmetic_context()` states `rounding=ROUNDING_MODE`, the very value the dropped argument passed. Same operand, same quantum, same mode, same precision and traps: the result, and any signal, is identical for every input and every caller context. `equiv_check.py` confirms it on 20,000 seeded inputs in three ambient contexts.
+
+##### ME043: `app/pipeline/measures.py`
+
+Anchor:
+```
+index.quantize(SHARE_QUANTUM, rounding=ROUNDING_MODE)
+```
+Replacement:
+```
+index.quantize(SHARE_QUANTUM)
+```
+Kill set: 4 stages, return codes [0, 0, 0, 0], all nine files green.
+
+`Decimal.quantize` without `rounding` takes the rounding mode of the context in force. The call is lexically inside `with localcontext(arithmetic_context())`, and `arithmetic_context()` states `rounding=ROUNDING_MODE`, the very value the dropped argument passed. Same operand, same quantum, same mode, same precision and traps: the result, and any signal, is identical for every input and every caller context. `equiv_check.py` confirms it on 20,000 seeded inputs in three ambient contexts.
+
+##### AG037: `app/pipeline/aggregation.py`
+
+Anchor:
+```
+    stages = sorted(set(stage_vocabulary))
+    _check_reserved_keys
+```
+Replacement:
+```
+    stages = sorted(set(stage_vocabulary), reverse=True)
+    _check_reserved_keys
+```
+Kill set: 4 stages, return codes [0, 0, 0, 0], all nine files green.
+
+In `valid_deals`, `stages` is read twice: by the set comprehension of `_check_reserved_keys`, whose result is a set that `PipelineDataError` sorts, and by a `not in` test in `_check_stages`. Neither depends on order. `valid_deals` returns only deals and amounts, in the order of the deals. Nothing returned, raised or emitted differs.
+
+##### AG038: `app/pipeline/aggregation.py`
+
+Anchor:
+```
+    stages = sorted(set(stage_vocabulary))
+    _check_reserved_keys
+```
+Replacement:
+```
+    stages = sorted(stage_vocabulary)
+    _check_reserved_keys
+```
+Kill set: 4 stages, return codes [0, 0, 0, 0], all nine files green.
+
+Dropping `set()` leaves duplicates in `stages`. Its two readers are a set comprehension and a `not in` test (see AG037), and neither depends on multiplicity. Nothing returned, raised or emitted differs.
+
+##### AG039: `app/pipeline/aggregation.py`
+
+Anchor:
+```
+    stages = sorted(set(stage_vocabulary))
+    _check_reserved_keys
+```
+Replacement:
+```
+    stages = stage_vocabulary
+    _check_reserved_keys
+```
+Kill set: 4 stages, return codes [0, 0, 0, 0], all nine files green.
+
+The parameter is a `Collection[str]`: it can be iterated again and tested with `in`. The two readers (see AG037) depend only on membership, which sorting and de-duplicating do not change. The two callers (`build_partitions`, `check_data`) pass the vocabulary's own collection or a sorted list. Nothing returned, raised or emitted differs.
+
+##### AG053: `app/pipeline/aggregation.py`
+
+Anchor:
+```
+for key in (deal.fact.owner, deal.fact.customer) if key is not None
+```
+Replacement:
+```
+for key in (deal.fact.owner, deal.fact.customer)
+```
+Kill set: 4 stages, return codes [0, 0, 0, 0], all nine files green.
+
+The mutant's tuple can hold None where the deal has no owner or no customer. `_generated_keys` has one caller, the comprehension of `_check_reserved_keys`, which keeps a key only `if key in RESERVED_KEYS`. RESERVED_KEYS holds eight strings, so None is never kept. `collisions`, the keys and the ids are identical.
+
+##### AG075: `app/pipeline/aggregation.py`
+
+Anchor:
+```
+for key in [one.deal.fact.owner_source_id]
+                                              if key is not None}
+```
+Replacement:
+```
+for key in [one.deal.fact.owner_source_id]}
+```
+Kill set: 4 stages, return codes [0, 0, 0, 0], all nine files green.
+
+`unresolved` holds only deals whose `owner_kind` is UNRESOLVED, and `owner_kind` returns UNRESOLVED only when `fact.owner_source_id` is not None. The filter is always true here, so the set is identical.
+
+##### VW050: `app/pipeline/view.py`
+
+Anchor:
+```
+    stages = sorted(set(stage_vocabulary))
+    check_data
+```
+Replacement:
+```
+    stages = sorted(set(stage_vocabulary), reverse=True)
+    check_data
+```
+Kill set: 3 stages, return codes [0, 0, 0], all nine files green.
+
+In `build_view`, `stages` is passed to `check_data`, `deal_counts` and `build_partitions`, and tested with `LOST_STAGE not in stages`. `deal_counts` and `build_partitions` each apply `sorted(set(...))` to it, `check_data` passes it to `deal_counts` and to `valid_deals`, which does the same, and the last reader is a membership test. No order reaches the view.
+
+##### VW051: `app/pipeline/view.py`
+
+Anchor:
+```
+    stages = sorted(set(stage_vocabulary))
+    check_data
+```
+Replacement:
+```
+    stages = stage_vocabulary
+    check_data
+```
+Kill set: 3 stages, return codes [0, 0, 0], all nine files green.
+
+As VW050, with the caller's own `Collection[str]` handed on: each function re-sorts and de-duplicates it, and the membership test depends on neither. The parameter is a Collection, not an iterator, so it can be read more than once.
+
+##### VW155: `app/pipeline/view.py`
+
+Anchor:
+```
+digits = max(1, len(value.as_tuple().digits))
+```
+Replacement:
+```
+digits = max(2, len(value.as_tuple().digits))
+```
+Kill set: 3 stages, return codes [0, 0, 0], all nine files green.
+
+`digits` only sets the precision `decimal_text`'s `normalize()` runs at. The original already gives as many digits as the longest value holds, so normalising is exact; a larger precision cannot change an exact result and `normalize()` never adds digits. Emin/Emax are the widest in both. The text is identical, and no larger precision can raise a signal. `equiv_check.py` confirms it on 20,000 seeded inputs. A non-finite value has no digits, gets a precision of 2 instead of 1, and is refused by `decimal_text` before it normalises, with the same error.
+
+#### Reads killed only by the emitted statement
+
+19 read mutants were first killed by a test that captures the SQL the read emits, or by a module-namespace pin. These tests are committed and the shape is A16.2's contract, so the mutants count as killed. They were run again without those three tests, to show which also fail on returned rows:
+
+- also killed on returned rows or figures: RQ007, RQ002, RQ017, RQ019, RQ020, RQ021, RQ023, RQ025, RQ027, RQ029, RQ031, RQ033, RQ035
+- killed by the statement-shape tests alone: RQ011 (`.order_by(Deal.source_id.collate(\"C\"))` → ``), RQ013 (`.order_by(Deal.source_id.collate(\"C\"))` → `.order_by(Deal.source_id)`), RQ016 (`.join(Customer, Customer.id == RiskAssessment.customer_id)` → `.outerjoin(Customer, Customer.id == RiskAssessment.customer_id)`), RQ026 (`RiskAssessment.rules_version == rules_version,` → `RiskAssessment.rules_version <= rules_version,`), RQ030 (`RiskAssessment.linker_version == linker_version,` → `RiskAssessment.linker_version <= linker_version,`), RQ040 (`.order_by(Customer.source_id.collate(\"C\"))` → `.order_by(Customer.source_id)`)
+
+The order and collation ones cannot show on this server: every database here has collation C.UTF-8 and orders by code point already. The outer join returns the same rows, because the WHERE clause refuses a null customer. The `<=` ones would join an assessment of a lower version; no committed row-level test stores one.
+
+#### Restoration and environment
+
+| Target file | sha256 before | after |
+|---|---|---|
+| `app/fx/rates.py` | `4477ca9b3da14347ea936b8e1fb396c4b328a5a361c80bfe0da752e6185940a3` | same |
+| `app/fx/convert.py` | `0c223c4c317ef0e934525d5c7ad13f08dd62c9d0402ceb5d96782a4e0d2b6a23` | same |
+| `config/intelligence/fx_rates.yaml` | `95e714652714c8699826aca7e444e1c695fe6d3a627232f33a058f8f614bc09d` | same |
+| `app/pipeline/measures.py` | `76fcad9cb0daa909ce1125253445da91a57386bbb4f1b69931a83582c4d617dd` | same |
+| `app/pipeline/aggregation.py` | `321cfc8cd1dc23cca66af6794e32ab28ede181a9bb6735b39df4199e8095600c` | same |
+| `config/intelligence/pipeline_rules.yaml` | `8aa52e27cd5c33f815db8effe3af348c4c9505db182f62d7f2736b11f0d0983e` | same |
+| `app/pipeline/facts.py` | `e76dc61c5a1f8f74beb4ce08cc44b71aac7200b5bf2ba2a092f9350f9229a27f` | same |
+| `app/persistence/repositories/pipeline_queries.py` | `dbfc42bdfd47b0a9adffa57fa9c4320d3b0fa31d57f5acb22ebc0f1c094e8ac5` | same |
+| `app/pipeline/view.py` | `8b44824a5158981ba7b5dff07f2afc736a9ab0a3bcab74e1330df088f2a353b6` | same |
+
+The real repository was never mutated.
+
+Python 3.11.18; Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39; PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit; pytest 9.2.0, SQLAlchemy 2.0.59, psycopg2-binary 2.9.13, PyYAML 6.0.5, pydantic 2.14.4, fastapi 0.168.4, ruff 0.16.7.
+
+## 0.19 Closure (2026-12-24)
+
+**The owner's approval.** The owner approved VS02-M4 and then VS02-M5, both on 2026-12-24, and
+directed this closure. Its commit changes this file and appends §20 to
+`CONTEXT/AI_CEO_PROJECT_CONTEXT.md`, and nothing else.
+
+**The criteria of §A26.** All sixteen hold on the tree committed as `9c77551`, measured before that
+commit by one run of `make verify-vs02 ARGS="--with-tests"`: exit 0, 17 passed, 0 failed, 0 skipped.
+
+| Criterion | Proved by |
+|---|---|
+| 1 | `V2.1`, `V2.1b`, and the command's exit status |
+| 2 | `V2.3` |
+| 3 | `V2.4`, with `V2.9` for the risk bands |
+| 4 | `V2.5`; the leave-out by named test 3 in `V2.13` |
+| 5 | `V2.6` |
+| 6 | `V2.7` |
+| 7 | `V2.8` |
+| 8 | `V2.9`; named test 10 in `V2.13` |
+| 9 | `V2.2` |
+| 10 | named tests 9 and 24 in `V2.13` |
+| 11 | `V2.10` |
+| 12 | `V2.11` |
+| 13 | `V2.12` |
+| 14 | `V2.13` |
+| 15 | `V2.14` |
+| 16 | `V2.15` |
+
+**Deviations and limits of the evidence.**
+
+1. **The environment.** M4 and M5 were built and measured in a Linux cloud container on Python
+   3.11.18, not on the machine M0 to M3 were measured on. The packages came from `pyproject.toml`
+   and resolved SQLAlchemy 2.0.59, ruff 0.16.7 and mypy 2.3.1. The full command was completed once.
+   The Docker image was not rebuilt or run, and `make verify-layer1` was not run.
+2. **Coverage and the network.** Two frozen connector tests expect a connection to `192.0.2.1` to
+   time out. The container's network refuses it at once, which leaves four statements of
+   `app/connectors/odoo.py` and `app/connectors/rest.py` unexecuted. 100% was measured with a local
+   route that drops that traffic, so that the connection times out as the tests intend.
+3. **A gate run that was stopped.** The first final run used a stand-in that assigned `192.0.2.1` to
+   the machine. A parallel run of the suite then failed
+   `test_a_socket_that_cannot_be_bound_is_refused` in the VS-01 and the VS-02 acceptance tests,
+   which need that address to be unassigned. The run was stopped, the stand-in replaced, and the
+   command run again from the start. No code or test was changed for it.
+4. **The strategy document.** §B5 records the hash of the owner's uncommitted change to
+   `CONTEXT/AI_CEO_POST_LAYER1_STRATEGY.md`. That change is not in the container's clone, so the
+   hash was not measured at M4 or M5. Neither commit touches the file.
+5. **The seeded-fault review of the command** (§0.18) is a development check and not a criterion.
+
+**Open, and outside VS-02.**
+
+- `frontend/tests/contract/fixtures.test.ts` fails: 579 of the frontend's 580 unit and contract
+  tests pass. The test requires the backend to be the one its recorded fixtures were taken from
+  (`2b43522`), and VS-02 adds to `app/` and `config/`. It failed at `e30ddc1`, before M4. Recording
+  the fixtures again is a change under `frontend/**`, which SD-6 freezes, so it needs the owner's
+  approval.
+- The README's "What each layer covers" table and its "Related checks" section name
+  `make verify-vs01` and not `make verify-vs02`. §B3 allows no other README line to change.
+- As in VS-01, `as_of=0` is read as 1970-01-01, and a blank `source_system` answers `500`.
+- Nothing is deployed. The hosted site does not serve the pipeline route.
 
 ---
 

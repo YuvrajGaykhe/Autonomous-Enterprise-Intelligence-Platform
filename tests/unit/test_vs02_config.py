@@ -599,8 +599,8 @@ print("committed", first.pipeline_version, first.methodology_digest)
 def test_the_rules_file_is_read_on_first_use_and_never_at_import_or_startup(tmp_path, hash_seed):
     """
     In a fresh process, from another working directory, under two hash seeds:
-    starting the application imports neither VS-02 package and reads nothing;
-    importing the package reads nothing; a file loaded by path never touches
+    starting the application imports both VS-02 packages, through the route of
+    VS02-M4, and reads nothing; importing the package reads nothing; a file loaded by path never touches
     the committed one; the first use of the default reads it once, from the
     repository; later uses read nothing. The digest is the pinned one
     whatever the hash seed.
@@ -614,7 +614,7 @@ def test_the_rules_file_is_read_on_first_use_and_never_at_import_or_startup(tmp_
              "PYTHONHASHSEED": hash_seed})
 
     assert completed.stdout.splitlines() == [
-        "startup 0 False False",
+        "startup 0 True True",
         "import 0",
         "path 0 7 ['negotiation', 'won']",
         f"first use {[str(REPO / 'config' / 'intelligence' / 'pipeline_rules.yaml')]}",

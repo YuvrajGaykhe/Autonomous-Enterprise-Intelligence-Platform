@@ -62,10 +62,13 @@ LAYER_1_ERROR_CODES = ("INVALID_REQUEST", "NOT_FOUND", "METHOD_NOT_ALLOWED", "HT
                        "INTERNAL_ERROR", "SOURCE_NOT_FOUND", "SOURCE_MISCONFIGURED",
                        "RUN_NOT_FOUND", "UNSUPPORTED_OPTION", "INVALID_INGESTION_REQUEST",
                        "ENTITY_NOT_FOUND")
+#: T-VS02-10: VS02-M4 appends its one code after M8's (VS-02 plan A15).
+VS02_ERROR_CODES = ("FX_RATE_MISSING",)
 
 
 def test_m8_adds_exactly_six_error_codes_after_layer_1s():
-    assert [code.value for code in ErrorCode] == [*LAYER_1_ERROR_CODES, *M8_ERROR_CODES]
+    assert [code.value for code in ErrorCode] == [
+        *LAYER_1_ERROR_CODES, *M8_ERROR_CODES, *VS02_ERROR_CODES]
     assert all(ErrorCode[name].value == name for name in M8_ERROR_CODES)
 
 

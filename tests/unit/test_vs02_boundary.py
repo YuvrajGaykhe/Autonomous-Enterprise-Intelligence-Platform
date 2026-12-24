@@ -1,5 +1,5 @@
 """
-VS-02 static boundaries (plan A21, A22.4), as far as VS02-M3 has built.
+VS-02 static boundaries (plan A21, A22.4), as far as VS02-M4 has built.
 
 This file grows with each milestone, as its modules arrive. M1 added app/fx/
 and its rows. M2 adds app/pipeline/ and pipeline_queries.py, whose rows are
@@ -123,6 +123,24 @@ The rules M2 wrote over the arithmetic are as they were (OD-M3-6): no module
 but measures.py rounds to a quantum, converts or imports the arithmetic
 context, and measures.py receives no band. view.py answers to them as
 aggregation.py does.
+
+VS02-M4 adds the route, app/api/v1/pipeline.py, and its response models,
+app/api/v1/pipeline_schemas.py. Its rows are the last part of this file, and
+they complete it:
+
+    Imports            A22.4's two rows, exact: the five first-party modules
+                       the route may import and the names it takes from them,
+                       and nothing first-party in the response models.
+    What is read       through the frozen read_snapshot and the service, and
+                       in no other way (A19 items 5 and 6, A21.1).
+    Read-only          the route neither writes nor executes, keeps nothing
+                       between requests, and registers one GET. The API's
+                       write operations stay exactly three (A15 item 6).
+    Errors             the route catches a missing rate and nothing else, by
+                       the name app.fx.errors gives it (A7.5 item 4).
+    Isolation          the route is the one importer of app.pipeline, and of
+                       app.fx beside the pipeline, from outside. It is named
+                       as one file in the two importer lists, not as a prefix.
 """
 
 from __future__ import annotations
@@ -142,6 +160,10 @@ REPO = Path(__file__).resolve().parents[2]
 APP_DIR = REPO / "app"
 FX_DIR = APP_DIR / "fx"
 
+#: Plan B1: the two modules VS02-M4 adds under app/api/, and the router that
+#: registers the first.
+ROUTE, SCHEMAS, ROUTER = (
+    "app/api/v1/pipeline.py", "app/api/v1/pipeline_schemas.py", "app/api/v1/router.py")
 RATES, CONVERT, ERRORS, PACKAGE = (
     "app/fx/rates.py", "app/fx/convert.py", "app/fx/errors.py", "app/fx/__init__.py")
 #: Plan B1: the package's modules, A22.1's three and its __init__.
@@ -167,7 +189,11 @@ FX_ALLOWED_STDLIB = {"__future__", "collections", "dataclasses", "datetime", "de
 CODE_DIRS = ("app", "scripts", "migrations", "docker")
 #: Who may import app.fx. Extended when a milestone legitimately becomes a
 #: consumer, never relaxed to a substring. M2: app/pipeline/ (plan A22.4, OD-5).
-FX_IMPORTERS = ("app/fx/", "app/pipeline/")
+#: M4: the route, as one file. An entry is `path:line`, so the colon ends its name.
+#: M5: the acceptance command, as one file, which loads the rate set to check its
+#: digest against the pin (plan A27, V2.1c).
+ACCEPTANCE = "scripts/vs02_acceptance.py"
+FX_IMPORTERS = ("app/fx/", "app/pipeline/", f"{ROUTE}:", f"{ACCEPTANCE}:")
 
 #: M1's clock and randomness rules (tests/unit/test_m1_boundary.py), verbatim.
 FORBIDDEN_CLOCKS = {"now", "today", "utcnow", "utcfromtimestamp", "fromtimestamp", "time",
@@ -202,7 +228,9 @@ READS = {"open", "read_text", "read_bytes", "safe_load", "load_rate_set", "defau
          "load_pipeline_rules", "default_pipeline_rules", "read_deal_facts", "deal_rows",
          "edges_of_type",
          # M3: the band read, the scope and the service itself.
-         "read_band_facts", "band_rows", "resolve_scope", "default_risk_rules", "pipeline_view"}
+         "read_band_facts", "band_rows", "resolve_scope", "default_risk_rules", "pipeline_view",
+         # M4: the snapshot the route reads in.
+         "read_snapshot"}
 
 Rule = Callable[[ast.Module], list[str]]
 
@@ -1121,6 +1149,14 @@ FORBIDDEN_IMPORTERS = [
     ("app/intelligence/money.py", "from ..fx import convert\n"),
     ("app/intelligence/money.py", "from .. import fx\n"),
     ("app/main.py", "def later():\n    from .fx.convert import convert\n    return convert\n"),
+    # M4: the route is admitted as one file, and neither its models nor its neighbours are.
+    (SCHEMAS, "from app.fx.errors import FxRateMissingError\n"),
+    (ROUTER, "from app.fx.errors import FxRateMissingError\n"),
+    ("app/api/v1/risk.py", "from app.fx.errors import FxRateMissingError\n"),
+    ("app/api/errors.py", "from app.fx.errors import FxRateMissingError\n"),
+    # M5: the acceptance command is admitted as one file, and no other script is.
+    ("scripts/verify_layer1.py", "from app.fx import load_rate_set\n"),
+    ("scripts/ingest_demo.py", "from app.fx import load_rate_set\n"),
 ]
 
 
@@ -1253,13 +1289,15 @@ def test_the_loader_reads_one_file_one_way():
 
 
 def test_only_the_fx_package_imports_app_fx():
-    """From M2 the pipeline package is a consumer too, and is the only other one (OD-5)."""
+    """From M2 the pipeline package is a consumer too (OD-5), and from M4 the route, which
+    imports the missing-rate error to catch it (A22.4). From M5 the acceptance command loads
+    the rate set, to compare its digest with the pin (A27). There is no other."""
     importers = {entry.split(":")[0] for entry in _fx_importers(CODE_SOURCES)}
 
     assert importers, "the scan found no importer, so it would pass if app.fx were unused"
     assert _outside_importers(CODE_SOURCES) == []
     assert {path for path in importers if not path.startswith("app/fx/")} == {
-        P_AGGREGATION, P_CONFIG, P_MEASURES, P_SERVICE, P_VIEW}
+        P_AGGREGATION, P_CONFIG, P_MEASURES, P_SERVICE, P_VIEW, ROUTE, ACCEPTANCE}
     assert {"app/main.py", "app/intelligence/money.py", "scripts/vs01_acceptance.py",
             "migrations/env.py"} <= CODE_SOURCES.keys(), "the scan must read what it clears"
 
@@ -1322,8 +1360,9 @@ PIPELINE_ALLOWED_STDLIB = {"__future__", "collections", "dataclasses", "datetime
                            "enum", "functools", "hashlib", "pathlib", "typing"}
 #: service.py alone also imports the logging module, to name a logger and a level (A20).
 SERVICE_ALLOWED_STDLIB = PIPELINE_ALLOWED_STDLIB | {"logging"}
-#: Who may import app.pipeline, and who may import its repository module.
-PIPELINE_IMPORTERS = ("app/pipeline/",)
+#: Who may import app.pipeline, and who may import its repository module. M4
+#: adds the route to the first, as one file (`path:line`, so the colon ends its name).
+PIPELINE_IMPORTERS = ("app/pipeline/", f"{ROUTE}:")
 QUERIES_IMPORTERS = (P_FACTS,)
 
 #: Plan A16.2: the models pipeline_queries.py names, and what it reads of each.
@@ -2682,12 +2721,17 @@ FORBIDDEN_PIPELINE_IMPORTERS = [
     ("app/main.py", "from app.pipeline import default_pipeline_rules\n"),
     ("app/api/v1/risk.py", "from app.pipeline.config import default_pipeline_rules\n"),
     ("scripts/vs01_acceptance.py", "from app.pipeline import read_deal_facts\n"),
+    # M5: the acceptance command may not take an expectation from the code under test.
+    ("scripts/vs02_acceptance.py", "from app.pipeline import read_deal_facts\n"),
     ("migrations/env.py", "import app.pipeline\n"),
-    # M3: the service is the package's too. Its one importer, the route, is VS02-M4's.
+    # M3: the service is the package's too. Its one importer, from M4, is the route.
     ("app/api/v1/risk.py", "from app.pipeline.service import pipeline_view\n"),
     ("app/decisions/assessment.py", "from app.pipeline.service import pipeline_view\n"),
     ("app/main.py", "from app.pipeline.view import build_view\n"),
     ("app/api/v1/router.py", "from app.pipeline import service\n"),
+    # M4: the route is admitted as one file, and its response models are not.
+    (SCHEMAS, "from app.pipeline.view import limitation_texts\n"),
+    ("app/api/dependencies.py", "from app.pipeline.service import pipeline_view\n"),
 ]
 #: A22.4: the repository module is facts.py's alone.
 FORBIDDEN_QUERY_IMPORTERS = [
@@ -2702,6 +2746,8 @@ FORBIDDEN_QUERY_IMPORTERS = [
     (P_SERVICE, f"from {QUERIES_MODULE} import band_rows\n"),
     (P_VIEW, f"from {QUERIES_MODULE} import band_rows\n"),
     ("app/decisions/assessment.py", f"from {QUERIES_MODULE} import band_rows\n"),
+    # M4: nor is either read the route's.
+    (ROUTE, f"from {QUERIES_MODULE} import deal_rows\n"),
 ]
 #: A19 item 5: a module of the package, other than facts.py and service.py, given a session.
 FORBIDDEN_SESSION_TAKERS = [
@@ -3129,22 +3175,12 @@ def test_the_arithmetic_rules_of_m2_stand_as_m2_wrote_them():
                 if argument.arg in {"customer", "holder", "key", "bucket", "kind"}]
 
 
-def test_vs02_m3_builds_no_route_no_response_model_and_no_error_code():
-    """Plan B6: the route, its response models, the ErrorCode member and the router
-    registration are VS02-M4's. M3 leaves every one of them as it was."""
-    api = APP_DIR / "api"
-
-    assert not [path.name for path in api.rglob("*.py") if "pipeline" in path.name]
-    assert "FX_RATE_MISSING" not in _source("app/api/errors.py")
-    assert "pipeline" not in _source("app/api/v1/router.py")
-    assert not (REPO / "scripts" / "vs02_acceptance.py").exists()
-
-
-def test_only_the_pipeline_package_imports_app_pipeline():
+def test_only_the_pipeline_package_and_the_route_import_app_pipeline():
+    """From M4 the route is the one importer from outside, and it takes the service alone."""
     importers = {entry.split(":")[0] for entry in _importers_of(CODE_SOURCES, ("app.pipeline",))}
 
     assert importers, "the scan found no importer, so it would pass if the package were unused"
-    assert importers <= set(PIPELINE_MODULES)
+    assert importers - set(PIPELINE_MODULES) == {ROUTE}
     assert _outside_pipeline_importers(CODE_SOURCES) == []
     assert {"app/main.py", "app/fx/convert.py", "app/api/v1/risk.py", QUERIES,
             "scripts/vs01_acceptance.py", "migrations/env.py"} <= CODE_SOURCES.keys(), (
@@ -3165,3 +3201,675 @@ def test_nothing_under_app_persistence_imports_either_package():
 
     assert importers == []
     assert [path for path in CODE_SOURCES if path.startswith("app/persistence/")]
+
+
+# ===========================================================================
+# VS02-M4: the route and its response models (plan A15, A21, A21.1, A21.2, A22.4)
+# ===========================================================================
+
+#: Plan A22.4's row for the route, exhaustive. Of app.fx it is the errors
+#: module alone, and app.pipeline is the whole package.
+ROUTE_ALLOWED_FIRST_PARTY = ("app.api.dependencies", "app.api.errors", "app.api.v1.pipeline_schemas",
+                             "app.pipeline", "app.fx.errors")
+#: A22.4's names, applied to the route: every first-party name it takes, each
+#: from the module that defines it.
+ROUTE_FIRST_PARTY_NAMES = {
+    ("app.api.dependencies", "get_sessions"), ("app.api.dependencies", "read_snapshot"),
+    ("app.api.errors", "ApiError"), ("app.api.errors", "ErrorCode"),
+    ("app.api.errors", "ErrorResponse"),
+    ("app.api.v1.pipeline_schemas", "PipelineViewResponse"),
+    ("app.fx.errors", "FxRateMissingError"),
+    ("app.pipeline.service", "pipeline_view"),
+}
+#: Third-party names. The two of SQLAlchemy annotate the injected session factory.
+ROUTE_THIRD_PARTY_NAMES = {
+    ("fastapi", "APIRouter"), ("fastapi", "Depends"), ("fastapi", "Query"),
+    ("sqlalchemy.orm", "Session"), ("sqlalchemy.orm", "sessionmaker"),
+}
+#: The standard library, closed by module and not by package: http is the
+#: status codes, and http.client would be an outbound client.
+ROUTE_ALLOWED_STDLIB = {"__future__", "datetime", "http"}
+SCHEMA_THIRD_PARTY_NAMES = {("pydantic", "BaseModel"), ("pydantic", "ConfigDict"),
+                            ("pydantic", "Field")}
+SCHEMA_ALLOWED_STDLIB = {"__future__", "typing"}
+#: Plan A15 item 5: the one error code the route states for itself.
+ROUTE_ERROR_CODE = "FX_RATE_MISSING"
+#: What registers an operation that is not a GET, on any router.
+WRITE_REGISTRATIONS = {"post", "put", "patch", "delete", "api_route", "add_api_route",
+                       "add_route", "route", "websocket", "add_api_websocket_route"}
+
+
+#: The API's writes, exactly three (A15 item 6).
+WRITE_OPERATIONS = ["app/api/v1/ingestion.py: post ''", "app/api/v1/risk.py: post '/assessments'",
+                    "app/api/v1/risk.py: post '/briefs/{brief_id}/decision'"]
+
+
+def _route_first_party_violations(tree: ast.Module) -> list[str]:
+    """A22.4: the route's row, exhaustive, and of each module only the names it needs."""
+    found = _first_party(tree, ROUTE_ALLOWED_FIRST_PARTY)
+    return found + [f"{line}: {module}.{name}" for module, name, line in _imports(tree)
+                    if _within(module, ("app",)) and (module, name) not in ROUTE_FIRST_PARTY_NAMES]
+
+
+def _schema_first_party_violations(tree: ast.Module) -> list[str]:
+    """A22.4 and A15 item 4: the response models import nothing first-party, in any form."""
+    return [f"{line}: {module}" for module, _, line in _imports(tree)
+            if module.startswith(".") or _within(module, ("app",))]
+
+
+def _library_violations(tree: ast.Module, third_party: set[tuple[str, str]],
+                        stdlib: set[str]) -> list[str]:
+    found = []
+    for module, name, line in _imports(tree):
+        if module.startswith(".") or module.split(".")[0] == "app":
+            continue  # the first-party rules answer for these
+        known = (module in stdlib and f"{module}.{name}" not in sys.stdlib_module_names
+                 and (module, name) not in {("http", "client"), ("http", "server")}
+                 if module.split(".")[0] in sys.stdlib_module_names
+                 else (module, name) in third_party)
+        if not known:
+            found.append(f"{line}: {module}" + (f".{name}" if name else ""))
+    return found
+
+
+def _route_library_violations(tree: ast.Module) -> list[str]:
+    """MD-21 and A21: three names of FastAPI, two of SQLAlchemy, and three standard modules."""
+    return _library_violations(tree, ROUTE_THIRD_PARTY_NAMES, ROUTE_ALLOWED_STDLIB)
+
+
+def _schema_library_violations(tree: ast.Module) -> list[str]:
+    """MD-21: three names of Pydantic and the typing module."""
+    return _library_violations(tree, SCHEMA_THIRD_PARTY_NAMES, SCHEMA_ALLOWED_STDLIB)
+
+
+def _route_snapshot_violations(tree: ast.Module) -> list[str]:
+    """
+    A19 items 5 and 6, A21.1 item 5: the database is reached one way. The
+    injected factory goes to the frozen read_snapshot and nowhere else, the
+    session read_snapshot yields goes to the service and nowhere else, and
+    the service is called inside that block.
+    """
+    snapshots = [node for node in ast.walk(tree) if isinstance(node, ast.With)
+                 and [ast.unparse(item) for item in node.items] == [
+                     "read_snapshot(sessions) as session"]]
+    granted = {id(node) for block in snapshots for node in ast.walk(block.items[0])}
+    for block in snapshots:
+        for call in (node for statement in block.body for node in ast.walk(statement)):
+            if (isinstance(call, ast.Call) and _dotted(call.func) == "pipeline_view"
+                    and call.args):
+                granted |= {id(call.func), id(call.args[0])}
+    granted |= {id(argument) for node in ast.walk(tree)
+                if isinstance(node, ast.Call) and _dotted(node.func) == "Depends"
+                for argument in node.args if _dotted(argument) == "get_sessions"}
+    watched = {"read_snapshot", "sessions", "session", "pipeline_view", "get_sessions"}
+    found = [f"{node.lineno}: {node.id} used outside the snapshot" for node in ast.walk(tree)
+             if isinstance(node, ast.Name) and node.id in watched and id(node) not in granted]
+    found += [f"{node.lineno}: accepts {node.arg}" for node in ast.walk(tree)
+              if isinstance(node, ast.arg) and node.arg in {"session", "engine", "connection"}]
+    return found
+
+
+def _route_write_violations(tree: ast.Module) -> list[str]:
+    """A21.2, in every form M2 wrote. The one name that rule refuses and the route needs,
+    sessionmaker, may annotate a parameter and may do nothing else."""
+    annotations = {id(node) for argument in ast.walk(tree)
+                   if isinstance(argument, ast.arg) and argument.annotation
+                   for node in ast.walk(argument.annotation)}
+    imported = {f"{line}: {module}.{name}" for module, name, line in _imports(tree)
+                if (module, name) == ("sqlalchemy.orm", "sessionmaker")}
+    named = {f"{node.lineno}: {node.id}" for node in ast.walk(tree)
+             if isinstance(node, ast.Name) and node.id == "sessionmaker"}
+    found = [entry for entry in _write_violations(tree) if entry not in imported | named]
+    return found + [f"{node.lineno}: {node.id} outside an annotation" for node in ast.walk(tree)
+                    if isinstance(node, ast.Name) and node.id in {"Session", "sessionmaker"}
+                    and id(node) not in annotations]
+
+
+def _route_handler_violations(tree: ast.Module) -> list[str]:
+    """
+    A7.5 item 4, A15 item 5: the route catches a missing rate by that one
+    name, taken from the module that defines it, and answers it with one
+    ApiError. It catches nothing else, raises nothing else, states no other
+    code and echoes no value of the request.
+    """
+    found = [f"{line}: {module}.{name}" for module, name, line in _imports(tree)
+             if (name in UNNAMED_ERRORS | PIPELINE_WIDE_HANDLERS | {"HTTPException"}
+                 and (module, name) != ("app.fx.errors", SERVICE_RAISES))]
+    caught = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ExceptHandler):
+            if not isinstance(node.type, ast.Name) or node.type.id != SERVICE_RAISES:
+                found.append(f"{node.lineno}: catches "
+                             f"{ast.unparse(node.type) if node.type else 'everything'}")
+            else:
+                caught.add(id(node.type))
+            if [type(statement) for statement in node.body] != [ast.Raise]:
+                found.append(f"{node.lineno}: a handler that does more than refuse")
+            found += [f"{one.lineno}: echoes {one.id}" for statement in node.body
+                      for one in ast.walk(statement)
+                      if isinstance(one, ast.Name) and one.id in {"as_of", "source_system"}]
+        if isinstance(node, ast.Try | ast.TryStar) and (node.finalbody or node.orelse):
+            found.append(f"{node.lineno}: a try with an else or a finally")
+        if isinstance(node, ast.Raise) and not (
+                isinstance(node.exc, ast.Call) and _dotted(node.exc.func) == "ApiError"):
+            found.append(f"{node.lineno}: raises something other than ApiError")
+        if isinstance(node, ast.Attribute) and _dotted(node.value) == "ErrorCode" and (
+                node.attr != ROUTE_ERROR_CODE):
+            found.append(f"{node.lineno}: ErrorCode.{node.attr}")
+    return found + [f"{node.lineno}: {node.id}" for node in ast.walk(tree)
+                    if isinstance(node, ast.Name)
+                    and node.id in UNNAMED_ERRORS | PIPELINE_WIDE_HANDLERS
+                    and id(node) not in caught]
+
+
+def _route_operation_violations(tree: ast.Module) -> list[str]:
+    """SD-5 and A15 item 2: one operation, GET /pipeline/view, and no way to register another."""
+    found = [f"{node.lineno}: router.{node.attr}" for node in ast.walk(tree)
+             if isinstance(node, ast.Attribute) and _dotted(node.value) == "router"
+             and node.attr != "get"]
+    registered = [node for node in ast.walk(tree)
+                  if isinstance(node, ast.Call) and _dotted(node.func) == "router.get"]
+    found += [f"{call.lineno}: registers {ast.unparse(call.args[0]) if call.args else 'no path'}"
+              for call in registered
+              if not (call.args and isinstance(call.args[0], ast.Constant)
+                      and call.args[0].value == "/view")]
+    found += [f"{call.lineno}: a second operation" for call in registered[1:]]
+    routers = [node for node in ast.walk(tree)
+               if isinstance(node, ast.Call) and _callee(node) == "APIRouter"]
+    found += [f"{call.lineno}: {ast.unparse(call)}" for call in routers
+              if ast.unparse(call) != "APIRouter(prefix='/pipeline', tags=['pipeline'])"]
+    found += [f"{call.lineno}: a second router" for call in routers[1:]]
+    return found
+
+
+def _route_cache_violations(tree: ast.Module) -> list[str]:
+    """A16.1: the view is recomputed per request. Nothing is kept between two of them."""
+    found = [f"{node.lineno}: {type(node).__name__.lower()} statement" for node in ast.walk(tree)
+             if isinstance(node, ast.Global | ast.Nonlocal)]
+    found += [f"{node.lineno}: assigns {ast.unparse(node)}" for node in ast.walk(tree)
+              if isinstance(node, ast.Subscript | ast.Attribute)
+              and isinstance(node.ctx, ast.Store | ast.Del)]
+    return found + [f"{node.lineno}: .{node.attr}" for node in ast.walk(tree)
+                    if isinstance(node, ast.Attribute)
+                    and node.attr in {"setdefault", "update", "append", "state", "app"}]
+
+
+def _schema_declaration_violations(tree: ast.Module) -> list[str]:
+    """
+    A14.10 item 4 and A21.2: the response models declare and do nothing. No
+    function, no attribute access and no call but Field and ConfigDict, so
+    nothing can compute, read, write, log or change a value that was hashed.
+    """
+    found = [f"{node.lineno}: {type(node).__name__}" for node in ast.walk(tree)
+             if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda
+                           | ast.Attribute | ast.Try | ast.With | ast.For | ast.While | ast.If)]
+    return found + [f"{node.lineno}: {ast.unparse(node.func)}()" for node in ast.walk(tree)
+                    if isinstance(node, ast.Call)
+                    and _dotted(node.func) not in {"Field", "ConfigDict"}]
+
+
+def _schema_float_violations(tree: ast.Module) -> list[str]:
+    """A9.1 item 1 and A14.1: a decimal is served as the string that was hashed. No field is
+    a float, a Decimal or untyped."""
+    return _float_violations(tree) + [
+        f"{node.lineno}: {node.id}" for node in ast.walk(tree)
+        if isinstance(node, ast.Name) and node.id in {"float", "Decimal", "Any", "object"}]
+
+
+#: The rules both modules answer to, as every production module of VS-02 does.
+_API_SHARED: tuple[Rule, ...] = (
+    _disguise_violations, _clock_violations, _randomness_violations, _environment_violations,
+    _output_violations, _currency_violations, _document_violations, _relationship_violations,
+    _model_name_violations, _execution_violations,
+)
+ROUTE_RULES: tuple[Rule, ...] = (
+    *_API_SHARED, _route_first_party_violations, _route_library_violations,
+    _route_snapshot_violations, _route_write_violations, _route_handler_violations,
+    _route_operation_violations, _route_cache_violations, _float_violations,
+    _filesystem_violations, _import_time_violations,
+)
+SCHEMA_RULES: tuple[Rule, ...] = (
+    *_API_SHARED, _schema_first_party_violations, _schema_library_violations,
+    _schema_declaration_violations, _schema_float_violations,
+)
+
+
+def _write_operations(sources: dict[str, str]) -> list[str]:
+    """Every registration under app/api/ that can write, as `path: method first-argument`. One
+    that writes out methods=["GET"], as entities.py does, cannot."""
+    return sorted(f"{path}: {node.func.attr} "
+                  f"{ast.unparse(node.args[0]) if node.args else ''}".rstrip()
+                  for path, source in sources.items() if path.startswith("app/api/")
+                  for node in ast.walk(ast.parse(source))
+                  if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                  and node.func.attr in WRITE_REGISTRATIONS
+                  and "router" in _dotted(node.func.value).lower()
+                  and "methods=['GET']" not in map(ast.unparse, node.keywords))
+
+
+def _code_users(sources: dict[str, str]) -> list[str]:
+    """Every module that states the missing-rate code, by member or by value."""
+    return sorted({path for path, source in sources.items()
+                   for tree in [ast.parse(source)] for node in ast.walk(tree)
+                   if (isinstance(node, ast.Attribute | ast.Name)
+                       and _dotted(node).rsplit(".", 1)[-1] == ROUTE_ERROR_CODE)
+                   or (isinstance(node, ast.Constant) and node.value == ROUTE_ERROR_CODE)})
+
+
+_SNAPSHOT = "        with read_snapshot(sessions) as session:\n"
+_SERVICE_CALL = "built = pipeline_view(session, as_of=as_of, source_system=source_system)"
+_HANDLER = "    except FxRateMissingError as missing:\n"
+_FX_IMPORT = "from app.fx.errors import FxRateMissingError"
+_RESPONSE = "    return PipelineViewResponse.model_validate({"
+
+ROUTE_FORBIDDEN_EDITS: list[tuple[str, Rule, str]] = [
+    # A22.4: the exhaustive row
+    ("the route reads the repository itself",
+     _route_first_party_violations,
+     _appended(ROUTE, f"from {QUERIES_MODULE} import deal_rows\n")),
+    ("the route converts an amount",
+     _route_first_party_violations, _appended(ROUTE, "from app.fx.convert import convert\n")),
+    ("the route takes the errors through the package",
+     _route_first_party_violations,
+     _replaced(ROUTE, _FX_IMPORT, "from app.fx import FxRateMissingError")),
+    ("the route takes the missing rate from the service, which only imports it",
+     _route_first_party_violations,
+     _replaced(ROUTE, _FX_IMPORT, "from app.pipeline.service import FxRateMissingError")),
+    ("the route borrows VS-01's schemas",
+     _route_first_party_violations,
+     _appended(ROUTE, "from app.api.v1.schemas import MoneyResponse\n")),
+    ("the route builds the view for itself",
+     _route_first_party_violations,
+     _appended(ROUTE, "from app.pipeline.view import build_view\n")),
+    ("the route reads VS-01's bands",
+     _route_first_party_violations,
+     _appended(ROUTE, "from app.intelligence.bands import RiskBand\n")),
+    ("the route runs an ingestion",
+     _route_first_party_violations,
+     _appended(ROUTE, "from app.ingestion.orchestrator import run_ingestion\n")),
+    ("the route imports its models relatively",
+     _route_first_party_violations,
+     _replaced(ROUTE, "from app.api.v1.pipeline_schemas import", "from .pipeline_schemas import")),
+    ("the route imports a module whole",
+     _route_first_party_violations, _appended(ROUTE, "import app.pipeline.service\n")),
+    ("the service is imported under another name",
+     _disguise_violations,
+     _replaced(ROUTE, "from app.pipeline.service import pipeline_view",
+               "from app.pipeline.service import pipeline_view as view")),
+    # MD-21, A21: libraries
+    ("the route fetches a rate over HTTP",
+     _route_library_violations, _appended(ROUTE, "import httpx\n")),
+    ("the route opens an HTTP connection of the standard library",
+     _route_library_violations, _appended(ROUTE, "from http import client\n")),
+    ("the route opens one by its full name",
+     _route_library_violations, _appended(ROUTE, "import http.client\n")),
+    ("the route builds a statement",
+     _route_library_violations, _appended(ROUTE, "from sqlalchemy import select\n")),
+    ("the route schedules work after the response",
+     _route_library_violations, _appended(ROUTE, "from fastapi import BackgroundTasks\n")),
+    ("the route caches in functools",
+     _route_library_violations, _appended(ROUTE, "from functools import lru_cache\n")),
+    # A19 items 5 and 6: one read-only snapshot
+    ("the route opens a session of its own, which may write",
+     _route_snapshot_violations,
+     _replaced(ROUTE, _SNAPSHOT, "        with sessions() as session:\n")),
+    ("the route begins a transaction",
+     _route_snapshot_violations,
+     _replaced(ROUTE, _SNAPSHOT, "        with sessions.begin() as session:\n")),
+    ("the session outlives the snapshot",
+     _route_snapshot_violations,
+     _replaced(ROUTE, f"            {_SERVICE_CALL}\n", f"            pass\n        {_SERVICE_CALL}\n")),
+    ("the route reads beside the service",
+     _route_snapshot_violations,
+     _replaced(ROUTE, _SERVICE_CALL, _SERVICE_CALL + "\n            session.get(None, 1)")),
+    ("a second snapshot is taken under another name",
+     _route_snapshot_violations,
+     _appended(ROUTE, "def second(sessions):\n    with read_snapshot(sessions) as other:\n"
+                      "        return other\n")),
+    ("the route is handed a session that is not a snapshot",
+     _route_snapshot_violations,
+     _replaced(ROUTE, "    sessions: sessionmaker[Session] = Depends(get_sessions),\n",
+               "    sessions: sessionmaker[Session] = Depends(get_sessions),\n"
+               "    session: Session = None,\n")),
+    # A21.2: no write, in any form
+    ("the route commits",
+     _route_write_violations,
+     _replaced(ROUTE, _SERVICE_CALL, _SERVICE_CALL + "\n            session.commit()")),
+    ("the route flushes and rolls back",
+     _route_write_violations,
+     _replaced(ROUTE, _SERVICE_CALL,
+               _SERVICE_CALL + "\n            session.flush()\n            session.rollback()")),
+    ("the route stores the view",
+     _route_write_violations,
+     _replaced(ROUTE, _SERVICE_CALL, _SERVICE_CALL + "\n            session.add(built)")),
+    ("the route lifts the read-only setting",
+     _route_write_violations,
+     _replaced(ROUTE, _SERVICE_CALL, "session.connection(execution_options={})\n            "
+               + _SERVICE_CALL)),
+    ("the route makes a session factory",
+     _route_write_violations, _appended(ROUTE, "own = sessionmaker()\n")),
+    ("the route makes a session",
+     _route_write_violations, _appended(ROUTE, "own = Session()\n")),
+    ("the route makes an engine",
+     _route_write_violations, _appended(ROUTE, "from sqlalchemy import create_engine\n")),
+    ("the route takes a dialect's insert",
+     _route_write_violations,
+     _appended(ROUTE, "from sqlalchemy.dialects.postgresql import insert\n")),
+    ("the route executes a statement",
+     _execution_violations,
+     _replaced(ROUTE, _SERVICE_CALL, _SERVICE_CALL + "\n            session.execute(None)")),
+    ("the route reads a scalar",
+     _execution_violations,
+     _replaced(ROUTE, _SERVICE_CALL, _SERVICE_CALL + "\n            session.scalar(None)")),
+    # A7.5 item 4, A15 item 5: one error, by name
+    ("the route catches everything",
+     _route_handler_violations,
+     _replaced(ROUTE, _HANDLER, "    except Exception as missing:\n")),
+    ("the route catches bare",
+     _route_handler_violations, _replaced(ROUTE, _HANDLER, "    except:\n")),
+    ("the route catches the base class of a missing rate",
+     _route_handler_violations,
+     _replaced(ROUTE, _HANDLER, "    except FxError as missing:\n")),
+    ("bad data is answered as a missing rate",
+     _route_handler_violations,
+     _replaced(ROUTE, _HANDLER, "    except (FxRateMissingError, PipelineDataError) as missing:\n")),
+    ("a second handler hides a data error",
+     _route_handler_violations,
+     _replaced(ROUTE, _RESPONSE,
+               "    except PipelineDataError:\n        built = None\n" + _RESPONSE)),
+    ("a missing rate is answered with a partial view",
+     _route_handler_violations,
+     _replaced(ROUTE, _HANDLER, _HANDLER + "        built = missing\n")),
+    ("a missing rate is suppressed",
+     _route_handler_violations, _appended(ROUTE, "from contextlib import suppress\n")),
+    ("the error is taken from where it is not defined",
+     _route_handler_violations,
+     _replaced(ROUTE, _FX_IMPORT, "from app.pipeline.service import FxRateMissingError")),
+    ("the route raises the missing rate itself",
+     _route_handler_violations,
+     _appended(ROUTE, "def refuse():\n    raise FxRateMissingError({'XXX'}, '1')\n")),
+    ("the route answers outside the frozen envelope",
+     _route_handler_violations,
+     _appended(ROUTE, "from fastapi import HTTPException\n")),
+    ("the route states another code",
+     _route_handler_violations,
+     _replaced(ROUTE, "ErrorCode.FX_RATE_MISSING", "ErrorCode.INVALID_REQUEST")),
+    ("the error echoes the request",
+     _route_handler_violations,
+     _replaced(ROUTE, '"rate_set_version": missing.rate_set_version}',
+               '"rate_set_version": missing.rate_set_version,\n'
+               '                        "source_system": source_system}')),
+    # SD-5: one GET and no write route
+    ("the view gains a write",
+     _route_operation_violations,
+     _appended(ROUTE, '@router.post("/refresh")\ndef refresh():\n    return None\n')),
+    ("the view's own path accepts a POST",
+     _route_operation_violations,
+     _replaced(ROUTE, '@router.get(\n    "/view",', '@router.api_route(\n    "/view",')),
+    ("a second read is published",
+     _route_operation_violations,
+     _appended(ROUTE, '@router.get("/history")\ndef history():\n    return None\n')),
+    ("the view is published twice",
+     _route_operation_violations,
+     _appended(ROUTE, '@router.get("/view")\ndef again():\n    return None\n')),
+    ("the view moves to another path",
+     _route_operation_violations, _replaced(ROUTE, 'prefix="/pipeline"', 'prefix="/revenue"')),
+    ("a second router carries a write",
+     _route_operation_violations,
+     _appended(ROUTE, 'other = APIRouter(prefix="/pipeline", tags=["pipeline"])\n')),
+    # A16.1: nothing is kept
+    ("the view is kept for the next request",
+     _route_cache_violations,
+     _replaced(ROUTE, _RESPONSE, "    KEPT[as_of] = built\n" + _RESPONSE)),
+    ("the last view is a global",
+     _route_cache_violations,
+     _appended(ROUTE, "def keep(built):\n    global LAST\n    LAST = built\n")),
+    ("the last view is kept in a dictionary",
+     _route_cache_violations,
+     _appended(ROUTE, "def keep(built):\n    KEPT.setdefault('last', built)\n")),
+    # A19, A20 and the shared rows
+    ("the date defaults to today",
+     _clock_violations,
+     _replaced(ROUTE, 'as_of: date = Query(description', 'as_of: date = Query(date.today(), '
+                                                         'description')),
+    ("the response is timed", _clock_violations, _appended(ROUTE, "from time import monotonic\n")),
+    ("the view is given an id", _randomness_violations, _appended(ROUTE, "import uuid\n")),
+    ("the source system comes from the environment",
+     _environment_violations,
+     _appended(ROUTE, "import os\nSOURCE = os.environ['SOURCE_SYSTEM']\n")),
+    ("the route rounds through a float",
+     _float_violations, _appended(ROUTE, "def shown(amount):\n    return float(amount)\n")),
+    ("the route logs an amount",
+     _output_violations, _appended(ROUTE, "import logging\n")),
+    ("the route logs an event of its own",
+     _output_violations,
+     _replaced(ROUTE, _RESPONSE, "    log_event(built.view)\n" + _RESPONSE)),
+    ("the route names the base currency",
+     _currency_violations, _appended(ROUTE, 'BASE = "INR"\n')),
+    ("the route reads documents",
+     _document_violations, _appended(ROUTE, "from app.evidence import retrieval\n")),
+    ("the route follows a customer's neighbourhood",
+     _relationship_violations, _appended(ROUTE, "from app.relationships import neighbourhood\n")),
+    ("the route names the Deal model",
+     _model_name_violations, _appended(ROUTE, "from app.persistence.models import Deal\n")),
+    ("the route writes the view to a file",
+     _filesystem_violations,
+     _appended(ROUTE, "def keep(path, text):\n    path.write_text(text)\n")),
+    ("the view is built while the module is imported",
+     _import_time_violations, _appended(ROUTE, "BUILT = pipeline_view(None)\n")),
+]
+
+_SCHEMA_HASH = "    view_hash: Sha256\n"
+
+SCHEMA_FORBIDDEN_EDITS: list[tuple[str, Rule, str]] = [
+    ("the models import the band vocabulary",
+     _schema_first_party_violations,
+     _appended(SCHEMAS, "from app.intelligence.bands import RiskBand\n")),
+    ("the models import the view's own codes",
+     _schema_first_party_violations, _appended(SCHEMAS, "import app.pipeline.view\n")),
+    ("the models borrow VS-01's",
+     _schema_first_party_violations,
+     _appended(SCHEMAS, "from app.api.v1.schemas import MoneyResponse\n")),
+    ("the models import a neighbour relatively",
+     _schema_first_party_violations, _appended(SCHEMAS, "from . import schemas\n")),
+    ("the models import the package by its top name",
+     _schema_first_party_violations, _appended(SCHEMAS, "from app import fx\n")),
+    ("a model base is imported under another name",
+     _disguise_violations, _appended(SCHEMAS, "from pydantic import BaseModel as Base\n")),
+    ("the models validate with a function",
+     _schema_library_violations, _appended(SCHEMAS, "from pydantic import field_validator\n")),
+    ("the models are SQLAlchemy's",
+     _schema_library_violations, _appended(SCHEMAS, "from sqlalchemy.orm import Session\n")),
+    ("the models reach for the operating system",
+     _schema_library_violations, _appended(SCHEMAS, "import os\n")),
+    ("a model computes a field",
+     _schema_declaration_violations,
+     _replaced(SCHEMAS, "class PipelineViewResponse(PipelineModel):\n",
+               "class PipelineViewResponse(PipelineModel):\n"
+               "    def win_rate(self):\n        return None\n\n")),
+    ("a model converts on the way out",
+     _schema_declaration_violations,
+     _appended(SCHEMAS, "Shown = Annotated[str, PlainSerializer(str)]\n")),
+    ("a model commits",
+     _schema_declaration_violations, _appended(SCHEMAS, "session.commit()\n")),
+    ("an amount is served as a float",
+     _schema_float_violations,
+     _replaced(SCHEMAS, 'Dec = Annotated[str, Field(', 'Dec = Annotated[float, Field(')),
+    ("a field is untyped",
+     _schema_float_violations,
+     _replaced(SCHEMAS, "    view: PipelineViewBody\n", "    view: Any\n")),
+    ("a field has a float for a default",
+     _schema_float_violations,
+     _replaced(SCHEMAS, _SCHEMA_HASH, _SCHEMA_HASH + "    share: Dec = 0.5\n")),
+    ("the response is stamped with the time",
+     _clock_violations,
+     _replaced(SCHEMAS, _SCHEMA_HASH, _SCHEMA_HASH + "    at: str = datetime.now()\n")),
+    ("the response is given an id",
+     _randomness_violations, _appended(SCHEMAS, "from uuid import uuid4\n")),
+    ("the models read the environment",
+     _environment_violations, _appended(SCHEMAS, "MODE = environ['MODE']\n")),
+    ("the models print", _output_violations, _appended(SCHEMAS, "print('loaded')\n")),
+    ("the base currency is written into a model",
+     _currency_violations,
+     _replaced(SCHEMAS, "    base_currency: str\n", '    base_currency: Literal["INR"]\n')),
+    ("the models name a ticket",
+     _document_violations, _appended(SCHEMAS, "tickets: list[SupportTicket]\n")),
+    ("the models name an edge type",
+     _relationship_violations, _appended(SCHEMAS, "from app.relationships import EdgeSpec\n")),
+    ("the models name the Deal model",
+     _model_name_violations, _appended(SCHEMAS, "deal: Deal\n")),
+    ("the models run a query",
+     _execution_violations, _appended(SCHEMAS, "ROWS = session.execute(None)\n")),
+]
+
+#: SD-5: a VS-02 write, or a fourth write of any kind, in an edited copy of a real file.
+FORBIDDEN_WRITE_ROUTES = [
+    (ROUTE, '@router.post("/view")\ndef build():\n    return None\n'),
+    ("app/api/v1/risk.py", '@router.post("/pipeline")\ndef build():\n    return None\n'),
+    ("app/api/v1/router.py", '@api_router.put("/pipeline/view")\ndef build():\n    return None\n'),
+    ("app/api/v1/metrics.py", '@router.delete("/pipeline")\ndef drop():\n    return None\n'),
+    ("app/api/v1/router.py", 'api_router.add_api_route("/pipeline/run", None, methods=["POST"])\n'),
+]
+#: The missing-rate code stated anywhere but in the enum and the route.
+FORBIDDEN_CODE_USERS = [
+    (P_SERVICE, 'CODE = "FX_RATE_MISSING"\n'),
+    ("app/api/v1/risk.py", "CODE = ErrorCode.FX_RATE_MISSING\n"),
+    (SCHEMAS, 'CODE = "FX_RATE_MISSING"\n'),
+]
+#: Plan A22.4: who may import the two modules, and an edit that adds another.
+API_IMPORTERS = {"app.api.v1.pipeline": [ROUTER], "app.api.v1.pipeline_schemas": [ROUTE]}
+FORBIDDEN_API_IMPORTERS = [
+    ("app.api.v1.pipeline", "app/main.py", "from app.api.v1.pipeline import router\n"),
+    ("app.api.v1.pipeline", "app/api/v1/risk.py", "from app.api.v1 import pipeline\n"),
+    ("app.api.v1.pipeline", "scripts/vs01_acceptance.py", "import app.api.v1.pipeline\n"),
+    ("app.api.v1.pipeline_schemas", "app/api/v1/risk.py",
+     "from .pipeline_schemas import PipelineViewResponse\n"),
+    ("app.api.v1.pipeline_schemas", P_VIEW,
+     "from app.api.v1.pipeline_schemas import PipelineViewBody\n"),
+]
+
+
+@pytest.mark.parametrize(("label", "rule", "source"),
+                         [*ROUTE_FORBIDDEN_EDITS, *SCHEMA_FORBIDDEN_EDITS],
+                         ids=[label for label, _, _ in (*ROUTE_FORBIDDEN_EDITS,
+                                                        *SCHEMA_FORBIDDEN_EDITS)])
+def test_every_api_rule_catches_a_forbidden_edit_to_a_copy_of_the_real_source(label, rule, source):
+    assert rule(ast.parse(source)), label
+
+
+@pytest.mark.parametrize(("path", "addition"), FORBIDDEN_WRITE_ROUTES,
+                         ids=[f"{path}: {addition.splitlines()[0]}"
+                              for path, addition in FORBIDDEN_WRITE_ROUTES])
+def test_the_write_scan_catches_a_fourth_write_operation(path, addition):
+    edited = {**CODE_SOURCES, path: CODE_SOURCES[path] + "\n" + addition}
+    [added] = set(_write_operations(edited)) - set(_write_operations(CODE_SOURCES))
+
+    assert added.split(":")[0] == path
+
+
+@pytest.mark.parametrize(("path", "addition"), FORBIDDEN_CODE_USERS,
+                         ids=[path for path, _ in FORBIDDEN_CODE_USERS])
+def test_the_code_scan_catches_a_second_module_that_states_the_missing_rate_code(path, addition):
+    edited = {**CODE_SOURCES, path: CODE_SOURCES[path] + "\n" + addition}
+
+    assert _code_users(edited) == sorted(["app/api/errors.py", ROUTE, path])
+
+
+@pytest.mark.parametrize(("module", "path", "addition"), FORBIDDEN_API_IMPORTERS,
+                         ids=[f"{path}: {addition.strip()}"
+                              for _, path, addition in FORBIDDEN_API_IMPORTERS])
+def test_the_importer_scan_catches_a_second_importer_of_the_route_or_its_models(
+        module, path, addition):
+    edited = {**CODE_SOURCES, path: CODE_SOURCES[path] + "\n" + addition}
+
+    assert [entry.split(":")[0] for entry in _importers_of(edited, (module,))] == sorted(
+        [*API_IMPORTERS[module], path])
+
+
+def test_every_api_rule_has_a_forbidden_edit_it_is_proved_against():
+    """Each module's rules against its own source: a shared rule needs a control in both."""
+    assert {rule for _, rule, _ in ROUTE_FORBIDDEN_EDITS} == set(ROUTE_RULES)
+    assert {rule for _, rule, _ in SCHEMA_FORBIDDEN_EDITS} == set(SCHEMA_RULES)
+
+
+def test_the_api_scans_read_code_and_not_the_docstrings_explaining_it():
+    prose = ast.parse('"""Never session.commit(), INR, float(x), print() or Deal; no post, no '
+                      'today() and no except Exception."""\nx = 1\n')
+
+    assert [rule.__name__ for rule in (*ROUTE_RULES, *SCHEMA_RULES) if rule(prose)] == []
+
+
+@pytest.mark.parametrize(("relative", "rule"),
+                         [*((ROUTE, rule) for rule in ROUTE_RULES),
+                          *((SCHEMAS, rule) for rule in SCHEMA_RULES)],
+                         ids=[*(f"route-{rule.__name__.strip('_')}" for rule in ROUTE_RULES),
+                              *(f"schemas-{rule.__name__.strip('_')}" for rule in SCHEMA_RULES)])
+def test_neither_api_module_breaks_a_rule(relative, rule):
+    assert rule(ast.parse(_source(relative))) == []
+
+
+def test_the_api_modules_import_exactly_what_their_rows_grant():
+    """The allow-lists are exact, not ceilings: every name in them is imported, and no other."""
+    route = {(module, name) for module, name, _ in _imports(ast.parse(_source(ROUTE)))}
+    models = {(module, name) for module, name, _ in _imports(ast.parse(_source(SCHEMAS)))}
+
+    assert {pair for pair in route if pair[0].split(".")[0] not in sys.stdlib_module_names} == (
+        ROUTE_FIRST_PARTY_NAMES | ROUTE_THIRD_PARTY_NAMES)
+    assert {module for module, _ in route} & set(sys.stdlib_module_names) == ROUTE_ALLOWED_STDLIB
+    assert {pair for pair in models
+            if pair[0].split(".")[0] not in sys.stdlib_module_names} == SCHEMA_THIRD_PARTY_NAMES
+    assert {module for module, _ in models} & set(sys.stdlib_module_names) == SCHEMA_ALLOWED_STDLIB
+    for module, _ in ROUTE_FIRST_PARTY_NAMES:
+        assert _within(module, ROUTE_ALLOWED_FIRST_PARTY), module
+    assert all(any(_within(module, (granted,)) for module, _ in ROUTE_FIRST_PARTY_NAMES)
+               for granted in ROUTE_ALLOWED_FIRST_PARTY)
+
+
+def test_the_route_does_read_one_snapshot_call_the_service_once_and_catch_one_error():
+    """The route's rules say what may not be there; this says that what must be there is."""
+    tree = ast.parse(_source(ROUTE))
+    calls = [_dotted(node.func) for node in ast.walk(tree) if isinstance(node, ast.Call)]
+
+    for once in ("read_snapshot", "pipeline_view", "router.get", "APIRouter", "ApiError"):
+        assert calls.count(once) == 1, once
+    assert [node.type.id for node in ast.walk(tree) if isinstance(node, ast.ExceptHandler)] == [
+        "FxRateMissingError"]
+    assert [node.name for node in tree.body if isinstance(node, ast.FunctionDef)] == [
+        "get_pipeline_view"]
+    assert not [node for node in ast.walk(tree)
+                if isinstance(node, ast.AsyncFunctionDef | ast.ClassDef)]
+
+
+def test_vs02_m4_builds_one_route_one_module_of_models_and_one_error_code():
+    """Plan A15, B6. M3's assertion that none of them existed yet, now that all of them do:
+    exactly these files, one registration, one code after the others, and still no fourth
+    write. The acceptance command is VS02-M5's, and from M5 it exists."""
+    from app.api.errors import ErrorCode
+
+    api = APP_DIR / "api"
+    router = _source(ROUTER)
+
+    assert sorted(path.relative_to(REPO).as_posix() for path in api.rglob("*.py")
+                  if any(word in path.name for word in ("pipeline", "fx", "rate"))) == [
+        ROUTE, SCHEMAS]
+    assert router.count("from app.api.v1.pipeline import router as pipeline_router\n") == 1
+    assert router.count("api_router.include_router(pipeline_router)\n") == 1
+    assert router.count("pipeline") == 3, "one import and one registration, and nothing else"
+    assert [code.value for code in ErrorCode][-1] == ROUTE_ERROR_CODE
+    assert _code_users(CODE_SOURCES) == ["app/api/errors.py", ROUTE]
+    assert _write_operations(CODE_SOURCES) == WRITE_OPERATIONS
+    assert (REPO / "scripts" / "vs02_acceptance.py").is_file()
+
+
+def test_only_the_router_imports_the_route_and_only_the_route_its_models():
+    for module, importers in API_IMPORTERS.items():
+        assert [entry.split(":")[0] for entry in _importers_of(CODE_SOURCES, (module,))] == (
+            importers), module
+
+
+def test_the_no_executor_closure_does_not_reach_the_route():
+    """A21: the API depends on the pipeline, and the pipeline never on the API."""
+    closure = _fx_closure(APP_SOURCES)
+
+    assert {"app.api.v1.pipeline", "app.api.v1.pipeline_schemas"} <= APP_SOURCES.keys()
+    assert not [name for name in closure if _within(name, ("app.api",))]

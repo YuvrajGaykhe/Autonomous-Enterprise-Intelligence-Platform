@@ -929,3 +929,86 @@ verify-vs01: 11 passed, 0 failed, 0 skipped, 1 operator
 - **Limitations.** The plan's §A29 carries M9's six (§0.8.16), and the README's VS-01 section
   summarises them.
 - **Next.** VS-02 has not started.
+
+---
+
+## 20. Phase Record — VS-02 (Revenue and Pipeline Intelligence)
+
+**Scope.** VS-02 is the second Layer 2 vertical slice. It answers what the open pipeline is worth,
+how it is distributed and how concentrated it is, for one source system at one date:
+
+- each deal's value in its own currency, and in INR at an authored, versioned rate set;
+- six breakdowns that each sum exactly to the total: currency, stage, owner, expected close month,
+  VS-01 risk band and customer;
+- the concentration of the total by customer and by owner;
+- a citation for every recorded value it states for a deal, and nine stated limitations.
+
+It ends at one read-only route, `GET /api/v1/pipeline/view`. It stores nothing, adds no table and no
+migration, and uses no model or prompt. The rates (USD 85, EUR 100) are the owner's illustrative
+assumption and come from no market source.
+
+`CONTEXT/VS02_IMPLEMENTATION_PLAN.md` is the authoritative specification and record.
+
+### 20.1 Milestones
+
+| Milestone | Commit | What it adds | Tests at its gate (unit / contract / integration / e2e) |
+|---|---|---|---|
+| M0 | `6520624` | The measured baseline and the census of frozen tests; no code | 6771 (5287 / 185 / 1214 / 85) |
+| M1 | `5d07e24` | `app/fx/` and `config/intelligence/fx_rates.yaml` | 7311 |
+| M2 | `b44394f` | `app/pipeline/`: facts, per-deal measures, four breakdowns; `config/intelligence/pipeline_rules.yaml` | 8195 |
+| M3 | `25837c3`, `106b510` | Customer and risk-band breakdowns, concentration, the view and its hash | 8704 (6984 / 185 / 1450 / 85) |
+| M4 | `593831f` | The route, its response models and `409 FX_RATE_MISSING` | 9308 (7544 / 185 / 1494 / 85) |
+| M5 | `9c77551` | `make verify-vs02`, the end-to-end scenario, the mutation audit and the tests it found missing, the README section | 9804 (8031 / 185 / 1494 / 94) |
+
+The specification is `b0fcaa2`. Its later revisions are `a9e92eb`, `99ab280`, `fa8294a`, `8c5f0af`,
+`a47ed1f` and `e30ddc1`.
+
+### 20.2 Acceptance result — the run of record
+
+One run of `make verify-vs02 ARGS="--with-tests"` on 2026-12-24, on the tree committed as `9c77551`.
+It exited 0:
+
+```
+verify-vs02: V2.1  clean_dataset         PASS    sqlalchemy 2.0.59; head 070e4968a497; organizations 1, employees 24, customers 50, deals 44, projects 22, support_tickets 80, documents 12; 233 fetched, 0 rejected: SUCCESS then NOOP
+verify-vs02: V2.1b pinned_fingerprint    PASS    pinned 1d891b0b matched; scope csv_demo at 2026-09-18, EXPLICIT, 233 records; pipeline, rules and linker versions 1, 1, 1
+verify-vs02: V2.1c rate_set              PASS    rate set 1, digest 61313648 matched; base INR; EUR 100, INR 1, USD 85
+verify-vs02: V2.2  unassessed_view       PASS    0 assessments stored; 30 deals of 23 customers UNASSESSED; NO_ASSESSMENT_FOR_SCOPE noted; totals as pinned, INR 73,442,577.10 unweighted
+verify-vs02: V2.3  native_totals         PASS    30 open deals, all valued, of 44; EUR 96,633.33 weighted 38,653.33; INR 47,342,500.00 weighted 20,707,975.00; USD 193,373.46 weighted 91,796.37
+verify-vs02: V2.4  partitions            PASS    all 6 partitions sum exactly to 30 deals: 3 currencies, 3 stages, 6 owners, 15 periods, 6 bands, 23 customers and UNLINKED, each deal under its own key; 4 concentration blocks as the deals give, CUST-042 leads at 0.2556
+verify-vs02: V2.5  doc004_reproduction   PASS    DOC-004 [170, 187) reads INR 47,342,500.00; the open INR deals sum to INR 47,342,500.00
+verify-vs02: V2.6  base_labelling        PASS    58 base amounts and 4 concentration blocks name INR; rate set 1, digest 61313648, stated for 2026-10-01, STATED_ASSUMPTION
+verify-vs02: V2.7  reconciliation        PASS    INR 73,442,577.10 and 32,375,999.45 weighted are exactly the sums of 3 currencies and of 30 deals worked again; hand check differs by EUR 0.00 and 0.00 (bound 0.005), INR 0.00 and 0.00 (bound 0.105), USD 0.00 and 0.00 (bound 0.04)
+verify-vs02: V2.8  lost_stage_limitation PASS    NO_LOST_STAGE is the first of 9 limitations, each with its exact text; the stages are negotiation, qualification, won
+verify-vs02: V2.9  risk_band_crosstab    PASS    CRITICAL deals 1, customers 1, INR 455,722.40; WATCH deals 1, customers 1, INR 499,000.00; NONE deals 28, customers 21, INR 72,487,854.70; the other 3 buckets are empty; coincidence CUST-007, CUST-036
+verify-vs02: V2.10 determinism           PASS    2 requests, one view_hash and one body; since before the first view request the row counts of 17 tables changed only by the assessment run's document_customer_links 11, risk_assessments 50, risk_briefs 3, risk_positions 15
+verify-vs02: V2.11 served_hash           PASS    sha256 of the served view's canonical JSON is its view_hash, 614e0ff8
+verify-vs02: V2.12 citations             PASS    298 citations over 44 deals resolve to the served records; every stated deal value is cited
+verify-vs02: V2.13 named_tests           PASS    131 passed: A25 named tests 1-22 and 24-27
+verify-vs02: V2.14 vs01_unharmed         PASS    scripts/vs01_acceptance.py exited 0: 10 passed, 0 failed, 1 skipped, 1 operator; golden brief 87d13986; payload hashes e93c29cf, 08c99ced, a6240ac1
+verify-vs02: V2.15 regression            PASS    9804 passed, 0 failed, 0 skipped; coverage 100% over 8422 statements, 0 missed; ruff 0.16.7: 69; mypy 2.3.1: 9; secret scan 0; head 070e4968a497
+verify-vs02: 17 passed, 0 failed, 0 skipped
+```
+
+### 20.3 Mutation result
+
+726 mutants over six targets, fixed before the first run (sha256 `78d24c57…1aa20`): 696 were killed
+by the committed tests, 14 by the new `tests/unit/test_vs02_mutation_closure.py`, and 16 are proved
+equivalent. There is no unexplained survivor, and none exposed a production defect. The service
+function and the route are not targets. The full record is the plan's §0.18.
+
+### 20.4 Closure state
+
+- **VS-02 is COMPLETE, and its plan is closed** by `docs: close VS-02 implementation plan`, which
+  changes only the plan and this section. All sixteen criteria of the plan's §A26 hold.
+- **VS-01 is unharmed.** `scripts/vs01_acceptance.py` exits 0, and its golden brief and three payload
+  hashes are unchanged. The one migration head is still `070e4968a497`.
+- **Where the evidence was measured.** M4 and M5 were measured in a Linux cloud container. 100%
+  coverage there needed a simulated network timeout. The Docker image was not rebuilt, and
+  `make verify-layer1` was not run. The plan's §0.19 states each point.
+- **Open.**
+  - One frontend contract test fails until the frontend's recorded API fixtures are taken again from
+    the present backend. `frontend/**` is frozen by VS-02, so this waits for the owner's approval.
+  - VS-02 has no screen: the frontend's VS-02 areas stay marked as not open.
+  - Nothing is deployed. The hosted site does not serve the pipeline route.
+- **Limitations.** The plan's §A29 and the README's VS-02 section list them.
+- **Next.** VS-03 has not started.
