@@ -922,6 +922,7 @@ served at `/docs` and the schema at `/openapi.json`. The examples assume the API
 | POST | `/api/v1/risk/briefs/{brief_id}/decision` | Record an `APPROVED` or `REJECTED` decision on a brief | `201` |
 | GET | `/api/v1/risk/briefs/{brief_id}/decisions` | A brief's decision history, from its first decision to its head | `200` |
 | GET | `/api/v1/pipeline/view` | The open pipeline of one source system at one date (`as_of`, `source_system`) | `200` |
+| GET | `/api/v1/accounts/{customer_id}` | One customer's account at one date, by its source id (`as_of`, `source_system`) | `200` |
 
 `entity_type` is one of `organizations`, `employees`, `customers`, `deals`, `projects`,
 `support_tickets` or `documents`.
@@ -1140,6 +1141,51 @@ curl 'http://localhost:8000/api/v1/pipeline/view?as_of=2026-09-18'
   the demo dataset once 2026-09-18 has been assessed.
 - **Decimals**: amounts, rates and shares are JSON strings, never floats.
 
+### Customer account
+
+```bash
+curl 'http://localhost:8000/api/v1/accounts/{customer_id}?as_of=2026-09-18'
+# With CUST-007 as the customer_id:
+# {"account_hash": "9b563cf1...",
+#  "view": {"view_version": 1,
+#           "scope": {"source_system": "csv_demo", "as_of": "2026-09-18", ...}, ...,
+#           "customer": {"id": "CUST-007", "name": "Meridian Textiles", "segment": "SMB", ...},
+#           "glance": [{"section": "risk", "state": "ASSESSED", "count": 6}, ...],
+#           "risk": {"state": "ASSESSED", "band": "CRITICAL", "executive_worthy": true, ...,
+#                    "briefs": [{..., "decision_status": "PENDING"}]},
+#           "support": {"state": "RECORDED", "counts": {"total": 5, "open": 4, ...}, ...},
+#           "deals": {"state": "RECORDED", ...,
+#             "native_totals": [{"currency": "USD", "unweighted": "5361.44", "weighted": "4825.3"}],
+#             "base_total": {"currency": "INR", "unweighted": "455722.4", "weighted": "410150.5"}, ...},
+#           "projects": {"state": "NONE_RECORDED", "projects": []},
+#           "contract": {"state": "RECORDED", "contracts": [{"document_id": "DOC-006", ...,
+#             "next_renewal": "2027-03-08", "notice_by": "2026-12-08", "notice_state": "OPEN", ...}]},
+#           "people": {...}, "documents": {...}, "timeline": {...}, ...},
+#  "references": {"assessment_id": "6040...", "briefs": [{"id": "c677...", ...}]},
+#  "limitation_texts": [...],
+#  "citations": {"customer": [...], "risk": [], "support": [...], ...}}
+```
+
+- **Request**: `customer_id` is the source system's own id, such as `CUST-007`. `as_of` is required
+  and not before 1900, and `source_system` is optional (default `csv_demo`). A customer that the source system does not
+  hold is `404 CUSTOMER_NOT_FOUND`.
+- **What it states**: the customer's risk, support tickets, deals, projects, contract, people,
+  documents and timeline. `as_of` decides which tickets and dated events are shown and whether a
+  ticket was open; other records are as stored now.
+- **Nothing recorded**: a section without records says `NONE_RECORDED`. Without a stored assessment
+  of the same scope and date, `risk` says `UNASSESSED`, which does not mean that there is no risk.
+- **Missing rate**: the request still succeeds. The deal keeps its own currency, its base amounts and
+  `base_total` are null, and a `DEAL_RATE_MISSING` note in `data_quality` names the currency.
+- **Contract dates**: `next_renewal` and `notice_by` are worked out from the effective date, term and
+  notice period that `quotes` holds in the contract's words. A contract whose terms cannot be read
+  says `NOT_READ` and has no dates.
+- **References and hash**: `account_hash` is the SHA-256 of the view's canonical JSON. The one above
+  is of the demo dataset once 2026-09-18 has been assessed and before its brief is decided; a decision
+  changes it. `references` holds the generated ids of the stored assessment and briefs, outside the
+  hash.
+- **Ids with a slash**: a customer id that contains `/` cannot be addressed, because the path ends
+  there. The answer is `404 NOT_FOUND`, also when the slash is sent as `%2F`.
+
 ### Error responses
 
 Every error has one shape, and the same `request_id` is sent in the `X-Request-ID` header (a
@@ -1164,7 +1210,7 @@ client-supplied `X-Request-ID` of 1–64 characters `[A-Za-z0-9._-]` is reused):
 | `ENTITY_NOT_FOUND` | 404 | No record of that entity type has the id (`details` names the `entity_type`) |
 | `ASSESSMENT_NOT_FOUND` | 404 | The risk assessment does not exist |
 | `BRIEF_NOT_FOUND` | 404 | The risk brief does not exist |
-| `CUSTOMER_NOT_FOUND` | 422 (`POST` body) | The customer `POST /risk/assessments` names is not in the assessment scope |
+| `CUSTOMER_NOT_FOUND` | 404 (path) · 422 (`POST` body) | The source system holds no customer with the id in the `/accounts` path, or the customer `POST /risk/assessments` names is not in the assessment scope |
 | `SCOPE_UNRESOLVED` | 422 (`POST` body) | `as_of` is `null` and the scope has no support ticket to resolve it from |
 | `PAYLOAD_HASH_CONFLICT` | 409 | `payload_hash` does not match the brief's decision payload (`details.reason` says which check failed) |
 | `DECISION_CONFLICT` | 409 | The decision does not extend the brief's history: `supersedes_id` must name its current head (`details.reason`) |
@@ -1215,14 +1261,14 @@ Run everything:
 make test
 ```
 
-`make test` runs `pytest` over `tests/`, which is 10371 tests in four layers
+`make test` runs `pytest` over `tests/`, which is 10993 tests in four layers
 (spec Section 15). The layers differ in what they need, so select them by path:
 
 | Layer | Command | Tests | Needs |
 |---|---|---|---|
-| Unit | `pytest tests/unit` | 8489 | nothing |
+| Unit | `pytest tests/unit` | 9058 | nothing |
 | Connector contract | `pytest tests/contract` | 185 | nothing |
-| Database integration | `pytest tests/integration` | 1603 | PostgreSQL |
+| Database integration | `pytest tests/integration` | 1656 | PostgreSQL |
 | End-to-end | `pytest tests/e2e` | 94 | PostgreSQL |
 
 The unit and contract layers run with no database at all: the contract suite
@@ -1331,7 +1377,7 @@ dataset, step A–C reports how many records it found and steps E–F report `NO
 | Validation | The bad fixture produces structured errors and quarantine | `validation`: `PARTIAL_SUCCESS`, structured errors readable at `GET /ingestion/runs/{id}/errors`, and every non-rejected fixture row still queryable |
 | API | Canonical records are queryable with pagination | `api_query`: `limit`/`offset` are echoed, `total` is stable across pages and pages do not overlap |
 | Safety | No source write operations are executed | `read_only`: all 14 committed source files are byte-identical (SHA-256) after the scenario. Structurally: no connector exposes a write method, no connector module names a mutating HTTP verb, and the live mock source records only `GET` (`tests/contract/`) |
-| Tests | All required automated tests pass | `make test` — 10371 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
+| Tests | All required automated tests pass | `make test` — 10993 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
 | Reproducibility | A clean rebuild reproduces the same demo behaviour | Step O: `make docker-down && make docker-build && make docker-up`, then run the command again. The dataset regenerates byte-identically, canonical ids are UUID5 of the source identity, and record hashes cover normalized business fields only |
 | Documentation | The README enables a new developer to run Layer 1 | [Prerequisites](#prerequisites) → [Environment Setup](#environment-setup) → [Running with Docker Compose](#running-with-docker-compose) or [Running Locally](#running-locally-without-docker) → [Ingestion Commands](#ingestion-commands) → [API Usage Examples](#api-usage-examples) → [Test Commands](#test-commands) |
 

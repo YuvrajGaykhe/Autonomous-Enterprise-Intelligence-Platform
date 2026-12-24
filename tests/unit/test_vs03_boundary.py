@@ -1,5 +1,5 @@
 """
-VS-03 static boundaries (CONTEXT/VS03_IMPLEMENTATION_PLAN.md §4 to §6), as far as M1 has built.
+VS-03 static boundaries (CONTEXT/VS03_IMPLEMENTATION_PLAN.md §4 to §6), as far as M2 has built.
 
     Where it exists    app/accounts/ holds its seven modules and no eighth.
     Imports            each module has its own first-party allow-list. No import is
@@ -16,11 +16,17 @@ VS-03 static boundaries (CONTEXT/VS03_IMPLEMENTATION_PLAN.md §4 to §6), as far
     Personal data      no email address is read, and no model is selected whole.
     Determinism        no clock, no randomness, no generated id and no float.
     Output             service.py logs through log_event, and nothing else logs.
-    Isolation          nothing outside the package imports it (M2 adds the route), and
-                       only the package imports account_queries.py.
+    Isolation          one file outside the package imports it, the route, and it takes
+                       service.py alone. Only the package imports account_queries.py.
     No executor        the static import closure of the package reaches no connector,
                        ingestion, security or API module, and no outbound client.
     Documents          the relationship model has eight edges, none to a document.
+    The route          accounts.py publishes one GET and imports a closed list of names. It
+                       reads in read_snapshot and in no session of its own, catches
+                       UnknownCustomerError alone, and neither logs nor reads a clock.
+    Response models    accounts_schemas.py imports Pydantic and typing alone, and every
+                       model is closed and strict.
+    Registration       router.py registers the route once.
 
 Each rule is a function returning its violations. The real files must return none,
 and each rule is also run over a copy of a real file with one forbidden addition, so
@@ -50,6 +56,10 @@ QUERIES_MODULE = "app.persistence.repositories.account_queries"
 RISK_QUERIES_MODULE = "app.persistence.repositories.risk_queries"
 #: Every file VS-03 M1 adds under app/.
 FILES = (*ACCOUNT_MODULES, QUERIES)
+#: The two files M2 adds, and the router that registers the route.
+ROUTE, SCHEMAS, ROUTER = (
+    f"app/api/v1/{name}.py" for name in ("accounts", "accounts_schemas", "router"))
+ROUTE_MODULE = "app.api.v1.accounts"
 
 #: The first-party modules each file may import, each with everything beneath it.
 FIRST_PARTY: dict[str, tuple[str, ...]] = {
@@ -74,6 +84,30 @@ STDLIB_EXTRA = {SERVICE: {"logging"}, QUERIES: {"uuid"}}
 SESSION_TYPE = ("sqlalchemy.orm", "Session")
 THIRD_PARTY = {FACTS: {SESSION_TYPE}, SERVICE: {SESSION_TYPE},
                QUERIES: {SESSION_TYPE, ("sqlalchemy", "select")}}
+
+#: Every name the route may import, each from the module that defines it.
+ROUTE_IMPORTS = {
+    ("__future__", "annotations"), ("datetime", "date"), ("http", "HTTPStatus"),
+    ("typing", "Annotated"), ("pydantic", "Field"),
+    ("fastapi", "APIRouter"), ("fastapi", "Depends"), ("fastapi", "Path"), ("fastapi", "Query"),
+    SESSION_TYPE, ("sqlalchemy.orm", "sessionmaker"),
+    ("app.accounts.service", "account_view"),
+    ("app.api.dependencies", "get_sessions"), ("app.api.dependencies", "read_snapshot"),
+    ("app.api.errors", "ApiError"), ("app.api.errors", "ErrorCode"),
+    ("app.api.errors", "ErrorResponse"),
+    ("app.api.v1.accounts_schemas", "AccountViewResponse"),
+    ("app.relationships", "UnknownCustomerError"),
+}
+#: Every name the response models may import: none is first-party.
+SCHEMA_IMPORTS = {
+    ("__future__", "annotations"), ("typing", "Annotated"), ("typing", "Literal"),
+    ("pydantic", "BaseModel"), ("pydantic", "ConfigDict"), ("pydantic", "Field"),
+}
+#: The base of every response model, and the one configuration it may have.
+MODEL_BASE, MODEL_CONFIG = "AccountModel", "model_config = ConfigDict(extra='forbid', strict=True)"
+#: What a Field may state. None of them gives a default or loosens a model.
+FIELD_KEYWORDS = {"description", "pattern", "discriminator"}
+REGISTRATION = "api_router.include_router(accounts_router)"
 
 #: What reaches a name by a string, so that no rule here would see it.
 DYNAMIC = {"getattr", "setattr", "vars", "globals", "eval", "exec", "__import__"}
@@ -296,6 +330,124 @@ FILE_RULES: tuple[Rule, ...] = (
 
 
 # ---------------------------------------------------------------------------
+# The rules over the route, its response models and the router (M2)
+# ---------------------------------------------------------------------------
+
+
+def _unlisted(tree: ast.Module, allowed: set[tuple[str, str]]) -> list[str]:
+    return [f"{line}: {module}" + (f".{name}" if name else "")
+            for module, name, line in _imports(tree) if (module, name) not in allowed]
+
+
+def _route_import_violations(path: str, tree: ast.Module) -> list[str]:
+    """The route's imports are a closed list of names."""
+    return _unlisted(tree, ROUTE_IMPORTS)
+
+
+def _route_operation_violations(path: str, tree: ast.Module) -> list[str]:
+    """One router, one operation, and it is GET /accounts/{customer_id}."""
+    routers = [ast.unparse(node) for node in ast.walk(tree) if isinstance(node, ast.Call)
+               and ast.unparse(node.func) == "APIRouter"]
+    operations = [f"{ast.unparse(node.func)} {ast.unparse(node.args[0]) if node.args else ''}"
+                  for node in ast.walk(tree) if isinstance(node, ast.Call)
+                  and node.func in _attributes_of(tree, "router")]
+    found = [] if routers == ["APIRouter(prefix='/accounts', tags=['accounts'])"] else [
+        f"routers: {routers}"]
+    if operations != ["router.get '/{customer_id}'"]:
+        found.append(f"operations: {operations}")
+    return found + [f"{node.lineno}: router.{node.attr}"
+                    for node in _attributes_of(tree, "router") if node.attr != "get"]
+
+
+def _route_snapshot_violations(path: str, tree: ast.Module) -> list[str]:
+    """The injected factory goes to one read_snapshot and nowhere else. The session it yields
+    goes to account_view, inside that block, and nowhere else."""
+    blocks = [node for node in ast.walk(tree) if isinstance(node, ast.With)
+              and [ast.unparse(item) for item in node.items] == [
+                  "read_snapshot(sessions) as session"]]
+    granted = {id(node) for block in blocks for node in ast.walk(block.items[0])}
+    for node in (one for block in blocks for step in block.body for one in ast.walk(step)):
+        if isinstance(node, ast.Call) and ast.unparse(node.func) == "account_view" and node.args:
+            granted |= {id(node.func), id(node.args[0])}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and ast.unparse(node) == "Depends(get_sessions)":
+            granted.add(id(node.args[0]))
+        elif isinstance(node, ast.arg) and node.annotation:
+            granted |= {id(one) for one in ast.walk(node.annotation)
+                        if isinstance(one, ast.Name) and one.id in {"Session", "sessionmaker"}}
+    watched = {"Session", "account_view", "get_sessions", "read_snapshot", "session", "sessionmaker",
+               "sessions"}
+    found = [] if len(blocks) == 1 else [f"{len(blocks)} snapshots"]
+    found += [f"{node.lineno}: {node.id} outside the snapshot" for node in ast.walk(tree)
+              if isinstance(node, ast.Name) and node.id in watched and id(node) not in granted]
+    return found + [f"{node.lineno}: accepts {node.arg}" for node in ast.walk(tree)
+                    if isinstance(node, ast.arg)
+                    and node.arg in {"session", "engine", "connection"}]
+
+
+def _route_error_violations(path: str, tree: ast.Module) -> list[str]:
+    """UnknownCustomerError is caught, by its name, and answered with one ApiError that states
+    CUSTOMER_NOT_FOUND. Nothing else is caught, raised or stated."""
+    handlers = [node for node in ast.walk(tree) if isinstance(node, ast.ExceptHandler)]
+    caught = [ast.unparse(node.type) if node.type else "everything" for node in handlers]
+    found = [] if caught == ["UnknownCustomerError"] else [f"catches {caught}"]
+    found += [f"{node.lineno}: a handler that does more than refuse" for node in handlers
+              if [type(step) for step in node.body] != [ast.Raise]]
+    found += [f"{node.lineno}: raises something other than ApiError" for node in ast.walk(tree)
+              if isinstance(node, ast.Raise) and not (
+                  isinstance(node.exc, ast.Call) and ast.unparse(node.exc.func) == "ApiError")]
+    return found + [f"{node.lineno}: ErrorCode.{node.attr}"
+                    for node in _attributes_of(tree, "ErrorCode")
+                    if node.attr != "CUSTOMER_NOT_FOUND"]
+
+
+def _schema_import_violations(path: str, tree: ast.Module) -> list[str]:
+    """The response models import Pydantic and typing, and nothing first-party."""
+    return _unlisted(tree, SCHEMA_IMPORTS)
+
+
+def _schema_model_violations(path: str, tree: ast.Module) -> list[str]:
+    """Every model is closed and strict through the one base. No field has a default, and no
+    Field or second configuration loosens what the base states."""
+    found = []
+    for model in (node for node in ast.walk(tree) if isinstance(node, ast.ClassDef)):
+        base = model.name == MODEL_BASE
+        bases = [ast.unparse(one) for one in (*model.bases, *model.keywords)]
+        if bases != ["BaseModel" if base else MODEL_BASE]:
+            found.append(f"{model.lineno}: {model.name} has the bases {bases}")
+        settings = [ast.unparse(step) for step in model.body if isinstance(step, ast.Assign)]
+        if settings != ([MODEL_CONFIG] if base else []):
+            found.append(f"{model.lineno}: {model.name} states {settings}")
+        found += [f"{step.lineno}: {ast.unparse(step)}" for step in model.body
+                  if isinstance(step, ast.AnnAssign) and step.value is not None]
+    return found + [f"{node.lineno}: {ast.unparse(node)}" for node in ast.walk(tree)
+                    if isinstance(node, ast.Call) and ast.unparse(node.func) == "Field"
+                    and (node.args or not {one.arg for one in node.keywords} <= FIELD_KEYWORDS)]
+
+
+def _registration_violations(path: str, tree: ast.Module) -> list[str]:
+    """router.py imports the route once and registers it once, under the API's own prefix."""
+    imported = [f"{module}.{name}" for module, name, _ in _imports(tree)
+                if any(_within(one, (ROUTE_MODULE,)) for one in _absolute(path, module, name))]
+    registered = [ast.unparse(node) for node in ast.walk(tree) if isinstance(node, ast.Call)
+                  and "accounts_router" in {name for name, _ in _names(node)}]
+    return ([] if imported == [f"{ROUTE_MODULE}.router"] else [f"imports {imported}"]) + (
+        [] if registered == [REGISTRATION] else [f"registers {registered}"])
+
+
+#: The rules of the package that hold for the route and its models as they are.
+SHARED_API_RULES: tuple[Rule, ...] = (
+    _disguise_violations, _write_violations, _statement_violations, _email_violations,
+    _determinism_violations, _float_violations, _output_violations)
+API_RULES: dict[str, tuple[Rule, ...]] = {
+    ROUTE: (*SHARED_API_RULES, _route_import_violations, _route_operation_violations,
+            _route_snapshot_violations, _route_error_violations),
+    SCHEMAS: (*SHARED_API_RULES, _schema_import_violations, _schema_model_violations),
+    ROUTER: (_registration_violations,),
+}
+
+
+# ---------------------------------------------------------------------------
 # The rules over the tree, each over a {path: source} mapping
 # ---------------------------------------------------------------------------
 
@@ -308,9 +460,15 @@ def _importers(sources: dict[str, str], module: str) -> set[str]:
 
 
 def _isolation_violations(sources: dict[str, str]) -> list[str]:
-    """Nothing outside the package imports it or its repository module. M2 adds the route."""
-    return sorted(path for module in ("app.accounts", QUERIES_MODULE)
-                  for path in _importers(sources, module) if not path.startswith("app/accounts/"))
+    """Nothing outside the package imports its repository module, and only the route imports
+    the package. Of the package, the route takes service.py alone."""
+    found = [path for module in ("app.accounts", QUERIES_MODULE)
+             for path in _importers(sources, module)
+             if not path.startswith("app/accounts/") and (path, module) != (ROUTE, "app.accounts")]
+    found += [f"{ROUTE}: {module}.{name}" for module, name, _ in _imports(_tree(sources[ROUTE]))
+              if any(_within(one, ("app.accounts",)) for one in _absolute(ROUTE, module, name))
+              and not _within(module, ("app.accounts.service",))]
+    return sorted(found)
 
 
 def _closure(sources: dict[str, str]) -> dict[str, str]:
@@ -388,10 +546,78 @@ PLANTED: list[tuple[Callable[..., list[str]], str, str]] = [
     (_isolation_violations, "app/api/v1/risk.py", "from app.accounts.service import account_view\n"),
     (_isolation_violations, "app/pipeline/facts.py", "from .. import accounts\n"),
     (_isolation_violations, "app/pipeline/facts.py", f"from {QUERIES_MODULE} import deal_names\n"),
+    (_isolation_violations, ROUTE, "from app.accounts.view import build_view\n"),
+    (_isolation_violations, ROUTE, "from app.accounts import facts\n"),
+    (_isolation_violations, ROUTE, f"from {QUERIES_MODULE} import deal_names\n"),
+    (_isolation_violations, SCHEMAS, "from app.accounts.service import account_view\n"),
     (_executor_violations, SERVICE, "from app.api.errors import ErrorCode\n"),
     (_executor_violations, "app/intelligence/money.py", "from app import ingestion\n"),
     (_outbound_violations, VIEW, "import httpx\n"),
     (_outbound_violations, "app/intelligence/money.py", "from urllib import request\n"),
+    # M2: the route
+    (_route_import_violations, ROUTE, "from app.intelligence import Scope\n"),
+    (_route_import_violations, ROUTE, "from app.relationships import neighbourhood\n"),
+    (_route_import_violations, ROUTE, "from .risk import router\n"),
+    (_route_import_violations, ROUTE, "from fastapi import BackgroundTasks\n"),
+    (_route_import_violations, ROUTE, "import httpx\n"),
+    (_disguise_violations, ROUTE, "from app.api.errors import ApiError as Refusal\n"),
+    (_route_operation_violations, ROUTE, "@router.get('/')\ndef every():\n    return None\n"),
+    (_route_operation_violations, ROUTE, "@router.post('/{customer_id}')\ndef keep():\n"
+                                         "    return None\n"),
+    (_route_operation_violations, ROUTE, "router.add_api_route('/all', get_account)\n"),
+    (_route_operation_violations, ROUTE, "other = APIRouter(prefix='/clients')\n"),
+    (_route_snapshot_violations, ROUTE, "def own(sessions):\n    with sessions() as unit:\n"
+                                        "        return unit\n"),
+    (_route_snapshot_violations, ROUTE, "def second(sessions):\n"
+                                        "    with read_snapshot(sessions) as session:\n"
+                                        "        return account_view(session)\n"),
+    (_route_snapshot_violations, ROUTE, "OWN = Session()\n"),
+    (_route_snapshot_violations, ROUTE, "def handed(session):\n    return None\n"),
+    (_write_violations, ROUTE, "def own(sessions):\n    return sessions.begin()\n"),
+    (_write_violations, ROUTE, "def end(unit):\n    unit.commit()\n"),
+    (_write_violations, ROUTE, "from app.decisions.approval import record_decision\n"),
+    (_statement_violations, ROUTE, "def read(unit, one):\n    return unit.execute(one)\n"),
+    (_route_error_violations, ROUTE, "def hide():\n    try:\n        return get_account()\n"
+                                     "    except ValueError:\n        return None\n"),
+    (_route_error_violations, ROUTE, "def refuse():\n    raise UnknownCustomerError('x')\n"),
+    (_route_error_violations, ROUTE, "CODE = ErrorCode.FX_RATE_MISSING\n"),
+    (_route_import_violations, ROUTE, "import logging\n"),
+    (_output_violations, ROUTE, "print('served')\n"),
+    (_output_violations, ROUTE, "def note(view):\n    log_event(view)\n"),
+    (_determinism_violations, ROUTE, "def today():\n    return date.today()\n"),
+    # M2: its response models and its registration
+    (_schema_import_violations, SCHEMAS, "from app.intelligence import RiskBand\n"),
+    (_schema_import_violations, SCHEMAS, "from . import schemas\n"),
+    (_schema_import_violations, SCHEMAS, "from pydantic import field_validator\n"),
+    (_schema_import_violations, SCHEMAS, "from decimal import Decimal\n"),
+    (_schema_model_violations, SCHEMAS, "class Loose(BaseModel):\n    id: str\n"),
+    (_schema_model_violations, SCHEMAS, "class Loose(AccountModel, extra='allow'):\n    id: str\n"),
+    (_schema_model_violations, SCHEMAS, "class Loose(AccountModel):\n"
+                                        "    model_config = ConfigDict(strict=False)\n"),
+    (_schema_model_violations, SCHEMAS, "class Loose(AccountModel):\n    id: str = ''\n"),
+    (_schema_model_violations, SCHEMAS, "Loose = Annotated[int, Field(strict=False)]\n"),
+    (_email_violations, SCHEMAS, "class Contact(AccountModel):\n    email: str\n"),
+    (_registration_violations, ROUTER, f"{REGISTRATION}\n"),
+    (_registration_violations, ROUTER, "api_router.include_router(accounts_router, prefix='/v2')\n"),
+    (_registration_violations, ROUTER, "from app.api.v1.accounts import router as again\n"),
+]
+#: (the rule that must object, the real file, a line of it, what a copy has in its place).
+#: These are what an addition cannot show: the real line itself changed or gone.
+EDITED: list[tuple[Rule, str, str, str]] = [
+    (_route_operation_violations, ROUTE, "@router.get(\n", "@router.post(\n"),
+    (_route_operation_violations, ROUTE, 'prefix="/accounts"', 'prefix="/customers"'),
+    (_route_snapshot_violations, ROUTE, "with read_snapshot(sessions) as session:",
+     "with sessions() as session:"),
+    (_route_snapshot_violations, ROUTE, "with read_snapshot(sessions) as session:",
+     "with sessions.begin() as session:"),
+    (_route_error_violations, ROUTE, "except UnknownCustomerError:", "except Exception:"),
+    (_route_error_violations, ROUTE, "except UnknownCustomerError:", "except:"),
+    (_route_error_violations, ROUTE, "except UnknownCustomerError:",
+     "except (UnknownCustomerError, ValueError):"),
+    (_schema_model_violations, SCHEMAS, 'extra="forbid", strict=True', 'extra="forbid"'),
+    (_schema_model_violations, SCHEMAS, 'extra="forbid", strict=True',
+     'extra="ignore", strict=True'),
+    (_registration_violations, ROUTER, f"{REGISTRATION}\n", ""),
 ]
 
 
@@ -408,8 +634,18 @@ def test_every_rule_catches_a_violation_planted_in_a_copy_of_a_real_file(rule, p
         assert rule(path, _tree(edited))
 
 
+@pytest.mark.parametrize(("rule", "path", "line", "instead"), EDITED,
+                         ids=[f"{path}: {instead.strip() or 'gone'}" for _, path, _, instead in EDITED])
+def test_every_rule_catches_a_real_line_changed_in_a_copy(rule, path, line, instead):
+    assert SOURCES[path].count(line) == 1
+    assert rule(path, _tree(SOURCES[path])) == []
+    assert rule(path, _tree(SOURCES[path].replace(line, instead)))
+
+
 def test_every_rule_has_a_planted_violation():
-    assert {rule for rule, _, _ in PLANTED} == {*FILE_RULES, *TREE_RULES}
+    api_rules = {rule for rules in API_RULES.values() for rule in rules}
+
+    assert {rule for rule, _, _ in PLANTED} == {*FILE_RULES, *TREE_RULES, *api_rules}
 
 
 # ---------------------------------------------------------------------------
@@ -430,6 +666,13 @@ def test_no_file_breaks_a_rule(rule, path):
     assert rule(path, _tree(SOURCES[path])) == []
 
 
+@pytest.mark.parametrize(("path", "rule"),
+                         [(path, rule) for path, rules in API_RULES.items() for rule in rules],
+                         ids=lambda one: one if isinstance(one, str) else one.__name__.strip("_"))
+def test_no_file_of_the_api_breaks_a_rule(path, rule):
+    assert rule(path, _tree(SOURCES[path])) == []
+
+
 @pytest.mark.parametrize("rule", TREE_RULES, ids=lambda rule: rule.__name__.strip("_"))
 def test_the_tree_breaks_no_rule(rule):
     assert rule(SOURCES) == []
@@ -441,7 +684,9 @@ def test_the_scans_find_what_they_are_meant_to_read():
 
     assert len(_attributes_of(queries, "session")) >= 7
     assert _importers(SOURCES, QUERIES_MODULE) == {FACTS, SERVICE}
-    assert _importers(SOURCES, "app.accounts") >= {SERVICE, VIEW}
+    assert _importers(SOURCES, "app.accounts") >= {SERVICE, VIEW, ROUTE}
+    assert _importers(SOURCES, ROUTE_MODULE) == {ROUTER}
+    assert sum(isinstance(node, ast.ClassDef) for node in ast.walk(_tree(SOURCES[SCHEMAS]))) >= 30
     assert {"app.accounts", "app.accounts.facts", "app.decisions.approval", "app.evidence.linker",
             "app.fx.rates", "app.intelligence.signals", "app.persistence.models",
             "app.pipeline.facts", QUERIES_MODULE} <= _closure(SOURCES).keys()

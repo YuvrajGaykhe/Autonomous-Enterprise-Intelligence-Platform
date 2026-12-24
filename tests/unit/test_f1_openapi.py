@@ -65,10 +65,14 @@ M8_RISK_OPERATIONS = {
 VS02_PIPELINE_OPERATIONS = {("get", "/api/v1/pipeline/view")}
 
 
+# VS03-M2 adds the one account operation (VS-03 plan §5, §6).
+VS03_ACCOUNT_OPERATIONS = {("get", "/api/v1/accounts/{customer_id}")}
+
+
 def test_exactly_the_f1_and_f2_operations_are_published(spec):
     assert {(method, path) for method, path, _ in _operations(spec)} == \
         F1_OPERATIONS | F2_ENTITY_OPERATIONS | F2_METRICS_OPERATIONS | M8_RISK_OPERATIONS \
-        | VS02_PIPELINE_OPERATIONS
+        | VS02_PIPELINE_OPERATIONS | VS03_ACCOUNT_OPERATIONS
 
 
 def test_api_metadata(spec):
@@ -114,6 +118,8 @@ def test_success_responses_reference_named_models(spec):
         ("get", "/api/v1/risk/briefs/{brief_id}/decisions"): ("200", "DecisionHistoryResponse"),
         # T-VS02-2 (b): the VS-02 plan's one pipeline operation (A15).
         ("get", "/api/v1/pipeline/view"): ("200", "PipelineViewResponse"),
+        # The VS-03 plan's one account operation (§5).
+        ("get", "/api/v1/accounts/{customer_id}"): ("200", "AccountViewResponse"),
     }
     for entity, (page, record) in {
         "organizations": ("OrganizationListResponse", "OrganizationCanonical"),

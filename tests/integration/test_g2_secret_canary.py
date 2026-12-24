@@ -60,7 +60,7 @@ AUTH_VARIABLE = "G2_CANARY_REST_AUTH"
 UNREACHABLE_DB = f"postgresql://g2_probe:{DB_CANARY}@127.0.0.1:9/g2_unreachable"
 REST_ENTITIES = ("organizations", "employees", "customers", "deals")
 SOURCES = ("csv_demo", "rest_mock", "odoo_mock", "broken_config", "crashing")
-ROUTE_PARAMETERS = {"source", "run_id", "entity_id", "assessment_id", "brief_id"}
+ROUTE_PARAMETERS = {"source", "run_id", "entity_id", "assessment_id", "brief_id", "customer_id"}
 MISSING_ID = str(uuid.UUID(int=0))
 EXPECTED_EVENTS = ("run_finished", "entity_failed", "record_rejected", "connector_health_check_failed",
                    "source_misconfigured", "request_failed", "retry_scheduled")
@@ -174,6 +174,15 @@ def _get_paths(client: TestClient, run_ids: list[str]) -> tuple[list[str], int]:
             assessments = client.get("/api/v1/risk/assessments").json()["items"]
             ids = [brief_id for item in assessments for brief_id in item["brief_ids"]] + [MISSING_ID]
             paths += [template.replace("{brief_id}", brief_id) for brief_id in ids]
+        elif names == ["customer_id"]:
+            # VS-03 M2: the account route takes the source system's id, and a date (VS03 plan §6).
+            customers = client.get("/api/v1/entities/customers").json()["items"]
+            ids = [item["source_id"] for item in customers]
+            accounts = [f"{template.replace('{customer_id}', customer_id)}?as_of=2026-09-18"
+                        for customer_id in [*ids, MISSING_ID]]
+            assert [client.get(path).status_code for path in accounts] == [200] * len(ids) + [404]
+            assert ids, "a real account must be among the answers scanned"
+            paths += accounts
         else:
             assert names == ["entity_id"], template
             listing = client.get(template.rsplit("/", 1)[0]).json()["items"]

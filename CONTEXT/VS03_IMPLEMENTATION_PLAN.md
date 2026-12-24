@@ -2,7 +2,7 @@
 
 **Version:** v1, 2026-12-24
 **Status:** APPROVED by the owner on 2026-12-24, with D1 to D4 as recommended and §6's edits. M1 is
-built and waits for the owner's approval (§7.1). Appendix A holds the contract that it fixes.
+approved (§7.1). M2 is built and waits for the owner's approval (§7.2). Appendix A holds the contract.
 **Baseline:** `main` at `4dc5d72` (VS-02 closed, pipeline screen merged)
 **Brief:** `AI_CEO_POST_LAYER1_STRATEGY.md` §10.3. Where this plan goes further, §10 asks.
 
@@ -71,7 +71,8 @@ normal case and not an error.
 ## 5. How it is built
 
 - **One read-only route:** `GET /api/v1/accounts/{customer_id}?as_of=…&source_system=csv_demo`, where
-  `customer_id` is the source id, such as `CUST-007`. `as_of` is required, as in VS-02. An unknown
+  `customer_id` is the source id, such as `CUST-007`. `as_of` is required, as in VS-02, and is not before 1900-01-01: VS-01's
+  signals look back from it and fail near the calendar's first day. An unknown
   customer is `404 CUSTOMER_NOT_FOUND`, a code that already exists.
 - **Calculated on every request, in one read-only snapshot.** No new table, migration, dependency,
   service or write.
@@ -94,6 +95,9 @@ normal case and not an error.
   annually unless either party gives … days' written notice"). A contract that does not match is quoted
   and marked "terms not read". Nothing is guessed.
 - **Personal data:** names, titles and departments only. The page leaves out email addresses.
+- **Document links are published as opaque objects,** as VS-01's citations are, because a security test
+  refuses any published field name with "token" in it. The answer still holds A2's four keys.
+- **An id that contains "/" cannot be opened by this route,** because the address ends there. No demo id does.
 
 ## 6. What stays frozen, and what must change on purpose
 
@@ -111,6 +115,8 @@ document is never touched. Approving this plan authorises exactly these edits to
 | `test_m8_boundary.py` | Allow `app/accounts/` to read a brief's decision status |
 | `test_m6_boundary.py` | The same read, which this test guards too. M1 found it missing here; the owner approved it on 2026-12-24 |
 | `test_m2_boundary.py` | Seven edges become eight — **only if D3 is yes** |
+| `test_vs02_api.py` | Leave the account route out of the routes that answer as before while a VS-02 configuration file is refused, because it reads the same files. M2 found it missing here; the owner approved it on 2026-12-24 |
+| `test_g2_secret_canary.py` | Fill in the account route's `customer_id`, so its answers are scanned for leaks too. M2 found it missing here; the owner approved it on 2026-12-24 |
 | `test_f1_openapi.py`, `test_i2_readme.py`, `test_g2_security_boundary.py` | Add the route, the README section and the acceptance script |
 
 Each edit extends a list. None weakens a check. The account's note for a missing rate is
@@ -148,6 +154,23 @@ ruff 69 and mypy 9, unchanged; the secret scan at 0; one migration head, `070e49
 - **A fault found and fixed:** VS-01's signals add amounts in the caller's decimal context, so a strict
   caller made the page fail. The account service now gives them the project's own context.
 - **One frozen test beyond §6,** `test_m6_boundary.py`, was approved by the owner during M1.
+
+### 7.2 M2 record (2026-12-24)
+
+- **Built:** `GET /api/v1/accounts/{customer_id}`, its response types, its row and section in the README.
+- **The API's answer equals M1's** for all 50 customers, before and after an assessment, and the hash can be
+  recomputed from the answer. The request runs in one read-only snapshot and leaves every table as it was.
+- **Answers:** 200; `404 CUSTOMER_NOT_FOUND`; 422 for a request that cannot be read; otherwise a plain 500.
+  A missing exchange rate is a 200 without the INR amounts.
+- **Found by the tests and fixed:** a date near the calendar's first day and a blank `source_system` were a
+  500. The route now refuses both, and every date before 1900. VS-02's route has the second fault too; it
+  is frozen, so it stays.
+- **Two frozen tests beyond §6,** `test_g2_secret_canary.py` and `test_vs02_api.py`, were approved by the
+  owner during M2.
+- **Gate:** 10993 tests (9058 unit, 185 contract, 1656 integration, 94 end-to-end), 0 failed, 0 skipped;
+  `app/` coverage 100% over 9328 statements; ruff 69, mypy 9; secret scan 0; head `070e4968a497`.
+  `make verify-vs01` and `make verify-vs02` pass, and VS-01's three payload hashes are unchanged. Measured
+  as in §7.1.
 
 ## 8. The screen (M4)
 
@@ -318,7 +341,8 @@ VS-02's deal notes for this customer's deals, and:
 | `DEAL_RATE_MISSING` | An open valued deal's currency has no rate | the currency |
 
 VS-02's `OWNER_KEY_MISSING` and `OWNER_KEY_UNRESOLVED` are not repeated, because the first two codes
-cover them. A manager key that names nobody is noted on the employee.
+cover them. Its two customer-key codes cannot occur, because the page holds only deals that name this
+customer. A manager key that names nobody is noted on the employee.
 
 ## A7. Citations and references
 
