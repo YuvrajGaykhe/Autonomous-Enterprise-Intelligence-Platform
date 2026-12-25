@@ -9,6 +9,8 @@
 
 import { expect, type Locator, type Page } from '@playwright/test';
 
+import { FIXED_AGENTS } from '../../src/domain/roster';
+
 import {
   GOLDEN,
   apiUrl,
@@ -23,20 +25,8 @@ import {
 
 test.describe.configure({ mode: 'serial' });
 
-const AGENT_IDS = [
-  'csv_demo',
-  'odoo_mock',
-  'rest_mock',
-  'memory',
-  'linker',
-  'signals',
-  'sales',
-  'support',
-  'reconciler',
-  'brief-writer',
-  'pipeline',
-  'ceo',
-];
+/** The connectors, then the roster's own agents, so a new one is never forgotten. */
+const AGENT_IDS = ['csv_demo', 'odoo_mock', 'rest_mock', ...FIXED_AGENTS.map((agent) => agent.id)];
 
 let briefs: Record<string, string>;
 
@@ -441,21 +431,20 @@ test.describe('Auto, and an API that is down', () => {
 });
 
 test.describe('accessibility (§10, AC-F-12)', () => {
-  test('every Classic route and panel has no serious or critical axe violation', async ({
-    page,
-  }) => {
-    const routes = [
-      '/classic',
-      '/classic/inbox',
-      `/classic/briefs/${briefs['CUST-007'] ?? ''}`,
-      ...AGENT_IDS.map((id) => `/classic/agents/${id}`),
-    ];
-    for (const route of routes) {
-      await page.goto(`${baseUrl()}${route}`);
+  /** One route. A brief's id is known only at run time, so the address is asked for then. */
+  const isAccessible = (name: string, urlOf: () => string) =>
+    test(`${name} has no serious or critical axe violation`, async ({ page }) => {
+      await page.goto(urlOf());
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await page.waitForLoadState('networkidle');
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
       await expectAccessible(page);
-    }
-  });
+    });
+
+  isAccessible('the overview', () => `${baseUrl()}/classic`);
+  isAccessible('the inbox', () => `${baseUrl()}/classic/inbox`);
+  isAccessible('the brief on CUST-007', () => brief('CUST-007'));
+  for (const agentId of AGENT_IDS) {
+    isAccessible(`the page of ${agentId}`, () => `${baseUrl()}/classic/agents/${agentId}`);
+  }
 });

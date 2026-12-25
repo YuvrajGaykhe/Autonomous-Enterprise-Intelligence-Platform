@@ -26,7 +26,15 @@ import { placeSeat } from '@/domain/director';
 import type { Seat } from '@/domain/floorPlan';
 import type { OfficeLayout } from '@/domain/layout';
 import type { AgentKind } from '@/domain/roster';
-import { advance, arrived, paceFor, remaining, turnTowards, type Mover } from '@/domain/walker';
+import {
+  advance,
+  arrived,
+  paceFor,
+  placeAt,
+  remaining,
+  turnTowards,
+  type Mover,
+} from '@/domain/walker';
 import { findPath } from '@/domain/walkGrid';
 import type { WorldAgent } from '@/office/worldTypes';
 
@@ -263,10 +271,7 @@ export function Crowd({
           const pace = paceFor(remaining(walker), secondsLeft);
           walker.phase += advance(walker, pace * seconds, seconds) * STRIDE;
         } else {
-          const last = walker.path.at(-1) ?? [goal.x, goal.z];
-          walker.x = last[0];
-          walker.z = last[1];
-          walker.next = walker.path.length;
+          placeAt(walker, goal);
         }
         if (arrived(walker) && walker.toBreak) planner.arrived(id, now);
       } else {

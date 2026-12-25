@@ -12,14 +12,18 @@
  *
  * So the view toggle, a remembered Classic preference and the WebGL fallback (§9.11) all keep
  * what the reader had open. The common parameters (`as_of`, `snapshot`) travel both ways; the
- * office's own (`agent`, `inbox`, `pixel`, `still`, `perf`) stay in the office.
+ * office's own (`agent`, `inbox`, `pixel`, `still`, `perf`) stay in the office. `customer` belongs to
+ * ACCOUNT_AGENT's panel: `addressOf` carries it between that panel's two addresses and to no other.
  */
+
+import { ACCOUNT_AGENT_ID } from './roster';
 
 export type ViewName = 'office' | 'classic';
 
 export type Target =
   | { kind: 'home' }
-  | { kind: 'agent'; agentId: string }
+  /** `customerId` is for ACCOUNT_AGENT only: the customer whose account to open. */
+  | { kind: 'agent'; agentId: string; customerId?: string }
   | { kind: 'inbox' }
   | { kind: 'brief'; briefId: string };
 
@@ -36,6 +40,9 @@ export const OFFICE_PARAMS = {
   still: 'still',
   perf: 'perf',
 } as const;
+
+/** The customer that ACCOUNT_AGENT's panel shows (VS-03 plan §8). */
+export const CUSTOMER_PARAM = 'customer';
 
 const OFFICE_ONLY = Object.values(OFFICE_PARAMS);
 
@@ -58,10 +65,22 @@ function withSearch(pathname: string, params: URLSearchParams): Address {
   return { pathname, search: query === '' ? '' : `?${query}` };
 }
 
-/** The common parameters of `search`, without the office's own. */
+/** The common parameters of `search`, without the office's own or the account panel's. */
 function commonParams(search: string): URLSearchParams {
   const params = new URLSearchParams(search);
-  for (const name of OFFICE_ONLY) params.delete(name);
+  for (const name of [...OFFICE_ONLY, CUSTOMER_PARAM]) params.delete(name);
+  return params;
+}
+
+/** `params` with the account panel's customer: the one the target names, else the one shown now. */
+function withCustomer(
+  params: URLSearchParams,
+  { agentId, customerId }: { agentId: string; customerId?: string },
+  search: string,
+): URLSearchParams {
+  if (agentId !== ACCOUNT_AGENT_ID) return params;
+  const customer = customerId ?? new URLSearchParams(search).get(CUSTOMER_PARAM) ?? '';
+  if (customer !== '') params.set(CUSTOMER_PARAM, customer);
   return params;
 }
 
@@ -116,7 +135,10 @@ export function addressOf(view: ViewName, target: Target, search: string): Addre
       case 'inbox':
         return withSearch(`${CLASSIC_ROOT}/inbox`, params);
       case 'agent':
-        return withSearch(`${CLASSIC_ROOT}/agents/${encodeURIComponent(target.agentId)}`, params);
+        return withSearch(
+          `${CLASSIC_ROOT}/agents/${encodeURIComponent(target.agentId)}`,
+          withCustomer(params, target, search),
+        );
       case 'brief':
         return withSearch(`${CLASSIC_ROOT}/briefs/${encodeURIComponent(target.briefId)}`, params);
     }
@@ -135,7 +157,7 @@ export function addressOf(view: ViewName, target: Target, search: string): Addre
       return withSearch('/', params);
     case 'agent':
       params.set(OFFICE_PARAMS.agent, target.agentId);
-      return withSearch('/', params);
+      return withSearch('/', withCustomer(params, target, search));
     case 'brief':
       return withSearch(`/brief/${encodeURIComponent(target.briefId)}`, params);
   }

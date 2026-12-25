@@ -11,7 +11,7 @@
  *  z 8 ├ Analyst ────┼ Debate Table ┼ Brief Studio ┼ Break Area ───────┤
  *      │ Bullpen     │              │              │                   │
  * z 15 ├ Pipeline ───┼ Account 360 ─┼ War Room ────┼ Copilot Desk ─────┤
- *      │ Room        │ (locked)     │ (locked)     │ (locked)          │
+ *      │ Room        │              │ (locked)     │ (locked)          │
  * z 20 └─────────────┴──────────────┴──────────────┴───────────────────┘
  *      x 0                                                            x 32
  * ```
@@ -46,8 +46,8 @@ export const ROOM_RECTS: Readonly<Record<RoomId, Rect>> = {
 };
 
 /**
- * Where each room's sign stands: open rooms just inside their north wall, clear of the furniture;
- * locked rooms in the middle of their floor.
+ * Where each room's sign stands: open rooms just inside their north wall (the south row's just
+ * inside their south wall), clear of the furniture; locked rooms in the middle of their floor.
  */
 export const ROOM_LABEL_POINTS: Readonly<Record<RoomId, readonly [number, number]>> = {
   'data-dock': [4.4, 0.7],
@@ -59,7 +59,7 @@ export const ROOM_LABEL_POINTS: Readonly<Record<RoomId, readonly [number, number
   'brief-studio': [18.5, 8.7],
   'break-area': [27.6, 8.7],
   'pipeline-room': [3.4, 19.4],
-  'account-360': [12, 16.2],
+  'account-360': [14.7, 19.6],
   'war-room': [20, 16.4],
   'copilot-desk': [28, 16.2],
 };
@@ -109,16 +109,18 @@ export const WALL_LINES: readonly WallLine[] = [
   { axis: 'z', at: 32, from: 0, to: 20, doors: [], kind: 'outer', side: 'east' },
   // The north row to the middle row: one door per pair of rooms that meet.
   { axis: 'x', at: 8, from: 0, to: 32, doors: [4, 12.5, 19.5, 28], kind: 'inner' },
-  // The middle row to the south row: an open door to the Pipeline Room, closed ones to the rest.
+  // The middle row to the south row: an open door to the Pipeline Room and one to Account 360,
+  // closed ones to the rest.
   { axis: 'x', at: 15, from: 0, to: 8, doors: [4], kind: 'inner' },
-  { axis: 'x', at: 15, from: 8, to: 32, doors: [12, 20, 28], kind: 'locked' },
+  { axis: 'x', at: 15, from: 8, to: 16, doors: [12], kind: 'inner' },
+  { axis: 'x', at: 15, from: 16, to: 32, doors: [20, 28], kind: 'locked' },
   { axis: 'z', at: 10, from: 0, to: 8, doors: [5], kind: 'inner' },
   { axis: 'z', at: 17, from: 0, to: 8, doors: [5], kind: 'inner' },
   { axis: 'z', at: 24, from: 0, to: 8, doors: [5], kind: 'inner' },
   { axis: 'z', at: 8, from: 8, to: 15, doors: [11.5], kind: 'inner' },
   { axis: 'z', at: 15, from: 8, to: 15, doors: [11.5], kind: 'inner' },
   { axis: 'z', at: 22, from: 8, to: 15, doors: [11.5], kind: 'inner' },
-  { axis: 'z', at: 8, from: 15, to: 20, doors: [], kind: 'locked' },
+  { axis: 'z', at: 8, from: 15, to: 20, doors: [], kind: 'inner' },
   { axis: 'z', at: 16, from: 15, to: 20, doors: [], kind: 'locked' },
   { axis: 'z', at: 24, from: 15, to: 20, doors: [], kind: 'locked' },
 ];
@@ -184,6 +186,7 @@ const FIXED_SEATS: Readonly<Record<Exclude<Agent['kind'], 'connector'>, Seat>> =
   reconciler: { x: 11.5, z: 10.5, facing: 0, pose: 'sit' },
   briefWriter: { x: 18.5, z: 10.6, facing: 0, pose: 'sit' },
   pipeline: { x: 2.8, z: 17.4, facing: 0, pose: 'sit' },
+  account: { x: 10, z: 16.6, facing: 0, pose: 'sit' },
   ceo: { x: 28, z: 3.3, facing: 0, pose: 'sit' },
 };
 
@@ -223,6 +226,7 @@ export type FurnitureKind =
   | 'pallet'
   | 'bookshelf'
   | 'filingCabinet'
+  | 'cardCatalogue'
   | 'plant'
   | 'roundTable'
   | 'sofa'
@@ -239,6 +243,7 @@ export type FurnitureKind =
   | 'typewriter'
   | 'abacus'
   | 'ledger'
+  | 'customerFiles'
   | 'magnifierStand'
   | 'whiteboard'
   | 'coveredCrate'
@@ -354,9 +359,16 @@ export const FURNITURE: readonly FurnitureItem[] = [
   { kind: 'filingCabinet', x: 0.6, z: 17.8, rotation: QUARTER, room: 'pipeline-room' },
   { kind: 'plant', x: 0.6, z: 19.4, rotation: 0, room: 'pipeline-room' },
   { kind: 'lamp', x: 7.4, z: 19.4, rotation: 0, room: 'pipeline-room' },
+  // Account 360: the customers' card catalogue beside the desk, and a corner to read a file in.
+  ...deskFor('account-360', FIXED_SEATS.account, 'customerFiles'),
+  { kind: 'cardCatalogue', x: 8.42, z: 17.2, rotation: QUARTER, room: 'account-360' },
+  { kind: 'lamp', x: 13.4, z: 15.6, rotation: 0, room: 'account-360' },
+  { kind: 'bookshelf', x: 14.7, z: 15.5, rotation: 0, room: 'account-360' },
+  { kind: 'armchair', x: 13.8, z: 16.7, rotation: 0.5, room: 'account-360' },
+  { kind: 'armchair', x: 15.2, z: 16.7, rotation: -0.5, room: 'account-360' },
+  { kind: 'coffeeTable', x: 14.5, z: 17.75, rotation: 0, room: 'account-360' },
+  { kind: 'plant', x: 8.6, z: 15.6, rotation: 0, room: 'account-360' },
   // Locked rooms: covered crates, waiting for their slice (D-F-4).
-  { kind: 'coveredCrate', x: 11, z: 17.8, rotation: 0, room: 'account-360' },
-  { kind: 'coveredCrate', x: 13.3, z: 17.2, rotation: -0.3, room: 'account-360' },
   { kind: 'coveredCrate', x: 19.2, z: 17.6, rotation: 0.2, room: 'war-room' },
   { kind: 'coveredCrate', x: 21.6, z: 18.1, rotation: 0, room: 'war-room' },
   { kind: 'coveredCrate', x: 27, z: 17.4, rotation: 0, room: 'copilot-desk' },

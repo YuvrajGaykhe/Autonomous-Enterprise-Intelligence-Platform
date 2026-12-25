@@ -123,7 +123,7 @@ items O-1…O-7, each resolved as recommended.
 - A numeric score, per-action approval, language-model features, multiplayer, 2D sprite art or Next.js (plan §14).
 - Reading, writing, migrating or seeding the **development** database (R-F-1).
 - Any agent for VS-02 onward. Those appear only as locked rooms. *(Superseded for VS-02's PIPELINE_AGENT, see
-  §19 "Pipeline screen — P1".)*
+  §19 "Pipeline screen — P1", and for VS-03's ACCOUNT_AGENT, see §19 "Account screen — VS-03 M4".)*
 - Any push, deployment, account creation or external resource without the owner's explicit approval for that
   action.
 
@@ -279,7 +279,8 @@ The names are PROPOSED. The shape is DERIVED from `tests/unit/test_i1_verify_uni
 
 ### 6.3 Route catalogue (DERIVED from `app/api/v1/*.py`)
 
-The frontend calls these routes and no others. *(One route is added, see §19 "Pipeline screen — P1".)*
+The frontend calls these routes and no others. *(Two routes are added, see §19 "Pipeline screen — P1" and
+"Account screen — VS-03 M4".)*
 
 | Method and path | Used by | Parameters sent |
 |---|---|---|
@@ -337,6 +338,9 @@ The frontend calls these routes and no others. *(One route is added, see §19 "P
 | A decision succeeds or conflicts | that brief; its decisions; the inbox |
 | An assessment run returns | the assessment lists (every `as_of`); the inbox |
 | An ingestion run returns | ingestion runs; metrics; entity totals; source health |
+
+*(An assessment and an ingestion also invalidate the pipeline views, and all three invalidate the customer accounts,
+see §19 "Pipeline screen — P1" and "Account screen — VS-03 M4".)*
 
 ---
 
@@ -469,7 +473,8 @@ names a `BriefResponse` field.
   - `still=1` (freezes ambient motion for tests and screenshots);
   - `perf=1` (frame-time overlay).
 - **Agent ids:** a connector's id is its source name (for example `csv_demo`). The others are `memory`, `linker`,
-  `signals`, `sales`, `support`, `reconciler`, `brief-writer` and `ceo`.
+  `signals`, `sales`, `support`, `reconciler`, `brief-writer` and `ceo`. *(Two are added, `pipeline` and `account`, and
+  the second has a parameter of its own, `customer`, see §19 "Pipeline screen — P1" and "Account screen — VS-03 M4".)*
 
 ### 8.2 HUD
 
@@ -542,7 +547,7 @@ The room set is DIRECTED; the grid and positions are PROPOSED (plan §4.1).
   - Break Area, which is the destination for ambient motion.
 - **Locked rooms (D-F-4):**
   - Pipeline Room: "Opens with VS-02" *(superseded: it is open, see §19 "Pipeline screen — P1")*;
-  - Account 360: "Opens with VS-03";
+  - Account 360: "Opens with VS-03" *(superseded: it is open, see §19 "Account screen — VS-03 M4")*;
   - War Room: "Opens with VS-04";
   - Copilot Desk: "Opens with VS-05".
 
@@ -551,7 +556,8 @@ The room set is DIRECTED; the grid and positions are PROPOSED (plan §4.1).
 The mapping is DIRECTED; props and colours are PROPOSED.
 
 - The roster is the fixed VS-01 set below, **plus one connector agent per entry of `GET /sources`, in API order.**
-  Connectors are never hard-coded.
+  Connectors are never hard-coded. *(Two agents are added, PIPELINE_AGENT and ACCOUNT_AGENT, see §19 "Pipeline
+  screen — P1" and "Account screen — VS-03 M4".)*
 - The About panel states that these are rule-based agents (Appendix A).
 
 | Agent | Component | Panel content |
@@ -567,7 +573,8 @@ The mapping is DIRECTED; props and colours are PROPOSED.
 | CEO desk | `app/decisions/approval.py` | The inbox (§7.2), then brief detail, the decision panel and the chain. **The CEO is the human user; the desk is never animated as deciding** |
 
 **The selected customer.** Panels that show one customer's data show the **selected brief's** customer. By default
-that is the inbox's first row. Opening any brief makes it the selected one.
+that is the inbox's first row. Opening any brief makes it the selected one. *(ACCOUNT_AGENT's panel has a customer
+picker of its own instead, see §19 "Account screen — VS-03 M4".)*
 
 ### 9.3 Visual language (D-F-12, D-F-18)
 
@@ -688,7 +695,8 @@ Confetti plays only for APPROVED.
 | Initial JavaScript (Classic view path) | ≤ 250 KB gzip |
 | World chunk | ≤ 900 KB gzip, loaded lazily |
 
-**Classic view never downloads the world chunk.**
+**Classic view never downloads the world chunk.** *(The account panel has a chunk and a budget of its own, see §19
+"Account screen — VS-03 M4".)*
 
 ### 9.11 Fallbacks
 
@@ -2142,6 +2150,99 @@ also still open.
 
 **Next:** nothing in this plan. Merging, deployment and VS-03 each need the owner's go.
 
+### Account screen — VS-03 M4: 2026-12-25
+
+**The authority.** On 2026-12-24 the owner approved `CONTEXT/VS03_IMPLEMENTATION_PLAN.md`, with its decisions as
+recommended. Its D4 makes this screen part of VS-03, as M4, and its §8 says what to build. On 2026-12-25 the owner
+approved M3 and started M4. Where this record and an earlier section differ, this record governs. The earlier text
+stays as it was written.
+
+**What M4 authorises.**
+- The Account 360 room opens, with a new agent, `ACCOUNT_AGENT` (id `account`). Its component is `app/accounts/*`.
+- Its panel opens from the office, the staff directory and the keyboard, at `/?agent=account`, and in Classic view at
+  `/classic/agents/account`. It also opens from a customer's name in the CEO inbox and in the pipeline panel. It shows
+  the plan's §2 in order, under the plan's §4 honesty rules.
+- Appendix A gains five fixed strings and one role line, so it holds thirty-seven strings.
+- One more fixture file, `accounts.json`: four customers at 2026-09-18 (assessed), one of them at 2026-09-19 (not
+  assessed), the 404 for an unknown customer, and the 422 for a request without a date. The secret scanner's allow-list
+  gains one entry for it, because an account repeats the made-up id `CUST-007` as its `matched_token`. The owner
+  approved that entry on 2026-12-25 (the plan's §6).
+
+**What M4 supersedes.**
+
+| Where | It said | It now reads |
+|---|---|---|
+| §2, out of scope | Any agent for VS-02 onward, except `PIPELINE_AGENT` since P1 | `ACCOUNT_AGENT` is in scope too. VS-04 and VS-05 are still only locked rooms |
+| §6.3 | Fifteen routes, and P1's one more | One more: `GET /api/v1/accounts/{customer_id}`, used by the account panel, with the parameters `as_of` and `source_system`. The writes are still exactly three |
+| §6.7 | What a decision, an assessment and an ingestion invalidate | Each also invalidates the customer accounts, for every customer at every `as_of`. An account shows its brief's decision status, the stored assessment's band and the ingested records |
+| §8.1 | The agent ids and the query parameters | One more id, `account`, and one more parameter, `customer=<customer-id>`, which only this agent's panel reads. A link opens that customer, and a change of view keeps it |
+| §9.1 | Account 360 is locked | It is open. The War Room and the Copilot Desk stay locked |
+| §9.2 | A panel about one customer shows the selected brief's customer | This panel has a customer picker of its own. Choosing there leaves the selected brief as it is |
+| §9.10 | Budgets for the initial JavaScript and for the world chunk | One more budget: the account panel is a chunk of its own, ≤ 50 KB gzip, which either view downloads when it first opens the panel |
+
+**What stands.**
+- **§7.7.** The frontend adds and converts nothing. The totals and the INR amounts are the API's, with the rate notice
+  directly below them.
+- **D-F-2,** as P1 amended it. Risk is a word. The panel's only percentage is a deal's stated probability.
+- **D-F-11.** Nothing in `app/`, `config/`, `migrations/` or `data/` changes. Outside `frontend/` and the documents,
+  only the allow-list entry above and the test of the root README change.
+- **§9.4.** `ACCOUNT_AGENT` takes no part in an assessment's replay, because it has no part in that run.
+
+**What M4 built.**
+- **The panel.** A customer picker, the plan's ten sections in order, then the technical details. A section with no
+  record says so in words.
+- **The room.** `ACCOUNT_AGENT` wears a concierge's cap and carries a customer's file. Its desk gets a rack of such
+  files, and the room a card catalogue, a bookshelf, two armchairs at a coffee table, a lamp and a plant. The room's
+  sign moved south, clear of the furniture.
+- **The working state (§9.4).** `ACCOUNT_AGENT` is WORKING at its desk, captioned `READING ACCOUNT…`, for exactly as
+  long as its panel's request is in flight.
+- **The names are links.** In an inbox row, the customer's name opens the account and the rest of the row opens the
+  brief. In the pipeline panel, a customer's name opens the account in all three places: the at-risk customers, the
+  concentration list and the open deals.
+
+**Choices made in M4 (PROPOSED; each stands unless replaced).**
+- **The office asks for no account.** It only watches its panel's request. With no customer chosen, the agent is idle.
+- **An inbox row is two links side by side,** because links cannot nest. The brief's covers the row, and the name lies
+  on top of it, on a line of its own.
+- **Choosing a customer is one step in the browser's history,** so Back returns to the customer before.
+- **Two new agents take turns (§9.13).** A browser that has met neither welcomes `PIPELINE_AGENT` first. Each waits at
+  its desk for its turn.
+- **This screen's browser tests run last.** They read what the earlier ones wrote, and they assess 2026-09-19, a date
+  that no other browser test reads.
+
+**Found and fixed in M4.**
+- **An account could open far down its page.** This happened in both views, when a customer's name far down the
+  pipeline panel was followed and that account was already loaded. The page then kept the reader's place and hid its
+  own heading. Now a page that a link opens starts at its top. Another date or customer on the same page keeps the
+  place, and so does Back in Classic view. In the office, Back reopens the pipeline panel at its top.
+- **A still picture could show an agent turned the wrong way.** With `still=1`, an agent was put at its place in one
+  frame and turned in the next, which may never be drawn. Both now happen together.
+- **Two browser tests had too little time to spare.** Each visited its pages in one loop: one checked that every
+  Classic page fits a phone, the other that every Classic page is accessible. In P1's and P2's runs the first took
+  about 25 of its 30 seconds and the second about 20, and M4 adds a page to both. Each is now one test per page, with
+  the same checks on the same pages and the same time limit for each test. Both take the agents from the roster, so a
+  new agent is never forgotten.
+
+**The gate, 2026-12-25.** Measured on Linux with Node 24, not on the reference machine.
+
+| Check | Result |
+|---|---|
+| Typecheck, ESLint, Prettier | 0 errors, 0 warnings |
+| Vitest | 886 passed, 0 failed, 0 skipped; `src/api/**` and `src/domain/**` at 100% |
+| Playwright | 123 passed, 0 failed, 0 skipped: P2's 60, of which two loops are now 33 tests, and 32 for this screen, with Linux reference screenshots made for the run |
+| Accessibility | 0 serious and 0 critical, on the panel in both views and on a phone, light and dark |
+| Figures | Every section of five customers' pages equals the API's own answer in the browser tests |
+| Bundle | Initial JavaScript 209.8 KB of 250 KB gzip; account panel 8.6 KB of 50 KB; world chunk 253.9 KB of 900 KB. No new library |
+| Draw calls | At most 82 of 150 with every agent walking (48 without the pixel pass), and 80 while `ACCOUNT_AGENT` reads an account |
+| Backend | The diff of `app/`, `config/`, `migrations/` and `data/` from `cc290a4` is empty; the whole suite passes: 11227 tests, 0 failed, 0 skipped |
+
+**Not measured, and open for the owner's Mac.** The ten macOS reference screenshots are still out of date, and M4
+changes all ten again: each shows the list of agents. Recording them once now covers P1, P2 and M4. Until then
+`npm run e2e` fails on that machine. The Linux screenshots made for this gate are not committed. The office frame rate
+(§9.10) is also still open.
+
+**Next:** nothing in this plan after M4. Merging, deployment and VS-04 each need the owner's go.
+
 ---
 
 ## Appendix A: fixed copy
@@ -2171,6 +2272,11 @@ These strings are DIRECTED (D-F-1, D-F-2, D-F-7, D-F-13). Each appears exactly o
 | Pipeline panel, a currency without a rate | `No figure can be shown: rate set <version> holds no rate for <currencies>.` |
 | Pipeline panel, no open deal | `This snapshot holds no open deal.` |
 | New agent's sign and banner (§9.13) | `NEW HIRE!` |
+| Account panel, no customer chosen | `Choose a customer to see everything recorded about it on one page.` |
+| Account panel, unknown customer | `This source system holds no customer <id>.` |
+| Account panel, no assessment at this date | `Risk has not been assessed for this customer at this date. Not assessed does not mean no risk. Run an assessment from the top bar.` |
+| Account panel, a currency without a rate | `Deals in <currencies> have no <currency> amount, and there is no <currency> total: rate set <version> holds no rate for <currencies>. The original amounts stay.` |
+| Account panel, dates worked out from a contract | `The platform worked these dates out from the contract's own words. This is arithmetic, not legal advice.` |
 
 **Agent role lines** (panel headers):
 
@@ -2185,4 +2291,5 @@ These strings are DIRECTED (D-F-1, D-F-2, D-F-7, D-F-13). Each appears exactly o
 | RECONCILER_AGENT | `Resolves conflicting positions by a named policy, and keeps the dissent.` |
 | BRIEF_WRITER | `Writes the cited brief the CEO decides on.` |
 | PIPELINE_AGENT | `Adds up the open pipeline, and shows which customers and owners it depends on.` |
+| ACCOUNT_AGENT | `Gathers everything recorded about one customer on one page.` |
 | CEO desk | `You decide. The system recommends; nothing is executed.` |

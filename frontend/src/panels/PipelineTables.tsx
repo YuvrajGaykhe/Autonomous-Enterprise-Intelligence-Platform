@@ -23,6 +23,7 @@ import { RunAssessmentButton } from '@/hud/RunAssessmentControls';
 import { cn } from '@/lib/utils';
 
 import { Section, mono } from './BriefDetail';
+import { AccountLink } from './CeoInbox';
 import { BandChip, ExecutiveBadge } from './chips';
 import { RecordLink } from './evidence';
 
@@ -105,13 +106,22 @@ export function ScrollTable({
 }
 
 /** A name or a bucket's words, with the id or key they stand for. */
-export function Labelled({ label, id }: { label: string; id: ReactNode }) {
+export function Labelled({ label, id }: { label: ReactNode; id: ReactNode }) {
   return (
     <>
       <span className="block min-w-32">{label}</span>
       <span className={`${mono} block text-muted-foreground`}>{id}</span>
     </>
   );
+}
+
+/**
+ * A customer's name, which opens the customer's account. A bucket that is no customer and a
+ * customer without a record in Layer 1 have no account to open, so they stay plain words.
+ */
+export function CustomerName({ id, customers }: { id: string; customers: Names }) {
+  const label = labelFor(id, customers);
+  return customers.has(id) ? <AccountLink customerId={id} name={label} /> : label;
 }
 
 const AMOUNTS: readonly Column[] = [
@@ -148,7 +158,7 @@ function AtRisk({ view, customers }: { view: PipelineView; customers: Names }) {
             cells: [
               <Labelled
                 key="c"
-                label={labelFor(bucket.key, customers)}
+                label={<CustomerName id={bucket.key} customers={customers} />}
                 id={
                   <RecordLink
                     entity="customers"

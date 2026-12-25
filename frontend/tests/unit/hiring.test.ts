@@ -29,6 +29,21 @@ describe('new hires (§9.13)', () => {
     expect(nextHire(['a', 'b'], () => true)).toBeNull();
   });
 
+  it('welcomes PIPELINE_AGENT, then ACCOUNT_AGENT, each once, and skips the one it has met', () => {
+    const welcomes = (met: string[]) => {
+      const order: string[] = [];
+      for (;;) {
+        const id = nextHire(NEW_HIRES, (each) => met.includes(each) || order.includes(each));
+        if (id === null) return order;
+        order.push(id);
+      }
+    };
+    expect(welcomes([])).toEqual(['pipeline', 'account']);
+    expect(welcomes(['pipeline'])).toEqual(['account']);
+    expect(welcomes(['account'])).toEqual(['pipeline']);
+    expect(welcomes(['pipeline', 'account'])).toEqual([]);
+  });
+
   it('names only fixed agents that work in an open room, each with its own key', () => {
     for (const id of NEW_HIRES) {
       const agent = FIXED_AGENTS.find((each) => each.id === id);

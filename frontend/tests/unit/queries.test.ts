@@ -7,6 +7,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { accountQuery } from '@/api/accounts';
 import { REQUEST_ID_HEADER } from '@/api/client';
 import {
   assessmentQuery,
@@ -29,7 +30,12 @@ import {
 import { countRuns } from '@/api/ingestion';
 import { countAssessments } from '@/api/risk';
 
-import { EXCHANGE_FILES, loadExchanges, type RecordedExchange } from '../support/fixtures';
+import {
+  EXCHANGE_FILES,
+  loadExchanges,
+  recorded,
+  type RecordedExchange,
+} from '../support/fixtures';
 
 const recordings = EXCHANGE_FILES.filter((file) => file !== 'decision-flow.json').flatMap((file) =>
   loadExchanges(file).filter((item) => item.method === 'GET'),
@@ -86,6 +92,7 @@ describe('every query carries its calls', () => {
     ['brief', briefQuery(briefId), ['brief', briefId]],
     ['decisions', decisionsQuery(briefId), ['decisions', briefId]],
     ['pipeline view', pipelineQuery('2026-09-18'), ['pipeline', '2026-09-18']],
+    ['account', accountQuery('CUST-007', '2026-09-18'), ['account', 'CUST-007', '2026-09-18']],
   ] as const)('%s', async (_name, options, key) => {
     expect(options.queryKey).toEqual(key);
     const result = await run<Result>(options);
@@ -114,6 +121,37 @@ describe('every query carries its calls', () => {
     const unassessed = await run<View>(pipelineQuery('2026-09-19'));
     expect(unassessed.data.view.scope.as_of).toBe('2026-09-19');
     expect(unassessed.data.view_hash).not.toBe(assessed.data.view_hash);
+  });
+
+  it('reads the recorded account of one customer at its date', async () => {
+    type View = { data: { view: { customer: { id: string }; scope: { as_of: string } } } };
+    const { data } = await run<View>(accountQuery('CUST-015', '2026-09-18'));
+    expect(paths).toEqual(['/api/v1/accounts/CUST-015?as_of=2026-09-18&source_system=csv_demo']);
+    expect(data.view.customer.id).toBe('CUST-015');
+    expect(data.view.scope.as_of).toBe('2026-09-18');
+  });
+
+  it('sends a customer id as one part of the address, whatever it holds', async () => {
+    const unknown = recorded(
+      'accounts.json',
+      'GET',
+      '/api/v1/accounts/CUST-999?as_of=2026-09-18&source_system=csv_demo',
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: URL) => {
+        paths.push(`${input.pathname}${input.search}`);
+        return Promise.resolve(
+          new Response(JSON.stringify(unknown.body), { status: unknown.status }),
+        );
+      }),
+    );
+    await expect(run(accountQuery('A&B ?#/1', '2026-09-18'))).rejects.toMatchObject({
+      code: 'CUSTOMER_NOT_FOUND',
+    });
+    expect(paths).toEqual([
+      '/api/v1/accounts/A%26B%20%3F%23%2F1?as_of=2026-09-18&source_system=csv_demo',
+    ]);
   });
 });
 
@@ -144,6 +182,8 @@ describe('invalidation (§6.7)', () => {
       queryKeys.assessment('a1'),
       queryKeys.pipeline('2026-09-18'),
       queryKeys.pipeline('2026-09-19'),
+      queryKeys.account('c1', '2026-09-18'),
+      queryKeys.account('c2', '2026-09-19'),
       queryKeys.sources,
     ];
     for (const key of keys) client.setQueryData(key, { data: null, calls: [] });
@@ -159,10 +199,12 @@ describe('invalidation (§6.7)', () => {
       .sort();
   }
 
-  it('after a decision: that brief, its decisions and every assessment list', async () => {
+  it('after a decision: that brief, its decisions, every assessment list and every account', async () => {
     const client = seeded();
     await invalidateAfterDecision(client, 'b1');
     expect(stale(client)).toEqual([
+      'account/c1/2026-09-18',
+      'account/c2/2026-09-19',
       'assessments/2026-08-27',
       'assessments/2026-09-18',
       'brief/b1',
@@ -170,10 +212,12 @@ describe('invalidation (§6.7)', () => {
     ]);
   });
 
-  it('after an assessment run: every assessment list and every pipeline view', async () => {
+  it('after an assessment run: every assessment list, pipeline view and account', async () => {
     const client = seeded();
     await invalidateAfterAssessment(client);
     expect(stale(client)).toEqual([
+      'account/c1/2026-09-18',
+      'account/c2/2026-09-19',
       'assessments/2026-08-27',
       'assessments/2026-09-18',
       'pipeline/2026-09-18',
@@ -181,7 +225,7 @@ describe('invalidation (§6.7)', () => {
     ]);
   });
 
-  it('after an ingestion run: the runs, the metrics, every record count, record list and pipeline view', async () => {
+  it('after an ingestion run: the runs, the metrics, every record count, record list, pipeline view and account', async () => {
     const client = seeded();
     for (const key of [
       queryKeys.runs,
@@ -192,6 +236,8 @@ describe('invalidation (§6.7)', () => {
       client.setQueryData(key, { data: null, calls: [] });
     await invalidateAfterIngestion(client);
     expect(stale(client)).toEqual([
+      'account/c1/2026-09-18',
+      'account/c2/2026-09-19',
       'entities/deals',
       'entity-total/customers',
       'metrics',

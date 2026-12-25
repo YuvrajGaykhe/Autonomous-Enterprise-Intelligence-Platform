@@ -18,10 +18,11 @@ import { directorClock, useDirector, type Show } from '@/state/director';
 
 /**
  * An assessment's agents with bodies, in the code's stage order (DERIVED, `assessment.py`).
- * PIPELINE_AGENT has no part in an assessment, so it has none in its shows (§9.4).
+ * PIPELINE_AGENT and ACCOUNT_AGENT have no part in an assessment, so they have none in its shows
+ * (§9.4).
  */
 export const ASSESSMENT_CAST = FIXED_AGENTS.filter(
-  (agent) => agent.kind !== 'ceo' && agent.kind !== 'pipeline',
+  (agent) => agent.kind !== 'ceo' && agent.kind !== 'pipeline' && agent.kind !== 'account',
 ).map((agent) => agent.id);
 
 /** The only caption a live run shows: no other value exists until the POST answers (§9.6). */

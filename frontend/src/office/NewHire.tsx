@@ -1,7 +1,8 @@
 /**
  * The "NEW HIRE!" ceremony (spec §9.13, D-F-4), once per agent per browser. The new agent waits at
  * its desk; when the office is clear it cheers there under a sign, and this banner names it and its
- * room.
+ * room. Several new agents are welcomed one after another, oldest first, and each waits its turn at
+ * its desk.
  *
  * It begins only when the world has drawn and nothing else asks for the reader: no open panel, no
  * tour, no show. Any of them ends it at once, so it never covers a panel. Under reduced motion and
@@ -9,11 +10,12 @@
  */
 
 import { PartyPopper, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { COPY } from '@/copy';
-import { CEREMONY_MS } from '@/domain/hiring';
-import { ROOMS, type Agent } from '@/domain/roster';
+import { CEREMONY_MS, HIRED } from '@/domain/hiring';
+import { NEW_HIRES, ROOMS, type Agent } from '@/domain/roster';
+import { hiredKey, readStored } from '@/lib/storage';
 import { useDirector } from '@/state/director';
 import { useHiring } from '@/state/hiring';
 import { useTour } from '@/state/tour';
@@ -21,7 +23,8 @@ import { Button } from '@/ui/button';
 
 import type { Newcomer } from './useOfficeModel';
 
-export function useNewHire({
+/** Every agent this browser has not met; at most one of them is being welcomed. */
+export function useNewHires({
   ready,
   panelOpen,
   skip,
@@ -31,8 +34,8 @@ export function useNewHire({
   panelOpen: boolean;
   /** Reduced motion or `still`. */
   skip: boolean;
-}): Newcomer | null {
-  const { agentId, playing, arrive, play, end } = useHiring();
+}): Newcomer[] {
+  const { agentId, playing, met, arrive, play, end } = useHiring();
   const touring = useTour((state) => state.open);
   const showing = useDirector((state) => state.show !== null);
   const clear = ready && !panelOpen && !touring && !showing && !skip;
@@ -53,7 +56,23 @@ export function useNewHire({
   // Leaving the office ends it too.
   useEffect(() => end, [end]);
 
-  return agentId === null || skip ? null : { agentId, welcomed: playing && clear };
+  const waiting = useMemo(
+    () =>
+      NEW_HIRES.filter(
+        (id) => id !== agentId && !met.includes(id) && readStored(hiredKey(id)) !== HIRED,
+      ),
+    [agentId, met],
+  );
+  if (agentId === null || skip) return [];
+  return [
+    { agentId, welcomed: playing && clear },
+    ...waiting.map((id) => ({ agentId: id, welcomed: false })),
+  ];
+}
+
+/** "the Pipeline Room", but "Account 360": a name that ends in a number takes no article. */
+function inSentence(room: string): string {
+  return /\d$/.test(room) ? room : `the ${room}`;
 }
 
 export function NewHireBanner({ agent }: { agent: Agent | null }) {
@@ -68,7 +87,7 @@ export function NewHireBanner({ agent }: { agent: Agent | null }) {
     >
       <PartyPopper aria-hidden="true" className="size-4 shrink-0" />
       <span className="font-pixel text-xs">
-        {COPY.newHire} {agent.tag} joins the {room}
+        {COPY.newHire} {agent.tag} joins {inSentence(room)}
       </span>
       <Button
         variant="ghost"

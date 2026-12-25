@@ -167,7 +167,22 @@ def test_the_checks_prove_every_item_of_the_plan_but_the_screen():
     items = {int(item) for item in re.findall(r"^(\d+)\. ", done_when, re.MULTILINE)}
 
     assert items - {item for _, _, item in CHECKS} == {9}
-    assert "Item 9 is the screen, which is not built yet." in _flat(_part("The VS-03 checks"))
+    assert ("Item 9 is [the screen](#the-vs-03-screen), which the frontend's browser tests prove."
+            in _flat(_part("The VS-03 checks")))
+
+
+def test_the_screens_addresses_are_the_frontends_own():
+    source = REPO / "frontend" / "src" / "domain"
+    agent = re.search(r"^export const ACCOUNT_AGENT_ID = '(\w+)';$",
+                      (source / "roster.ts").read_text(encoding="utf-8"), re.MULTILINE)
+    customer = re.search(r"^export const CUSTOMER_PARAM = '(\w+)';$",
+                         (source / "views.ts").read_text(encoding="utf-8"), re.MULTILINE)
+    assert agent is not None and customer is not None
+    shown = f"{customer[1]}={vs03.MERIDIAN}"
+
+    assert re.findall(r"^\| (\w+) \| `(.+)` \|$", _part("The VS-03 screen"), re.MULTILINE) == [
+        ("Office", f"/?agent={agent[1]}&{shown}"),
+        ("Classic", f"/classic/agents/{agent[1]}?{shown}")]
 
 
 # ---------------------------------------------------------------------------
@@ -189,7 +204,7 @@ LIMITATIONS = (
     ("only the date it was expected to close", "shows no closing"),
     ("One page covers one source system",),
     ("contains `/` cannot be opened",),
-    ("There is no screen yet", "M4"),
+    ("one customer at a time", "waits for an assessment run"),
     ("no export, no comparison of customers and no history of past pages",),
     ("There is no login", "no email address"),
 )

@@ -69,7 +69,10 @@ export function OfficeDialog({
               </Button>
             </Dialog.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
+          {/* A panel opened from another starts at its top, not as far down as that one was. */}
+          <div key={title} className="min-h-0 flex-1 overflow-y-auto p-5">
+            {children}
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

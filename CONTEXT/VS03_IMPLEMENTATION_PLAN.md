@@ -2,8 +2,8 @@
 
 **Version:** v1, 2026-12-24
 **Status:** APPROVED by the owner on 2026-12-24, with D1 to D4 as recommended and §6's edits. M1 is
-approved (§7.1), and so is M2 (§7.2). M3 is built and waits for the owner's approval (§7.3). Appendix A
-holds the contract.
+approved (§7.1), and so are M2 (§7.2) and M3 (§7.3), which closes the backend. M4 is built and waits for
+the owner's approval (§7.4). Appendix A holds the contract.
 **Baseline:** `main` at `4dc5d72` (VS-02 closed, pipeline screen merged)
 **Brief:** `AI_CEO_POST_LAYER1_STRATEGY.md` §10.3. Where this plan goes further, §10 asks.
 
@@ -118,6 +118,7 @@ document is never touched. Approving this plan authorises exactly these edits to
 | `test_m2_boundary.py` | Seven edges become eight — **only if D3 is yes** |
 | `test_vs02_api.py` | Leave the account route out of the routes that answer as before while a VS-02 configuration file is refused, because it reads the same files. M2 found it missing here; the owner approved it on 2026-12-24 |
 | `test_g2_secret_canary.py` | Fill in the account route's `customer_id`, so its answers are scanned for leaks too. M2 found it missing here; the owner approved it on 2026-12-24 |
+| `scripts/secret_scan.py` | Allow the made-up customer id CUST-007 in the recorded account responses, as it already is in the recorded briefs. M4 found it missing here; the owner approved it on 2026-12-25 |
 | `test_f1_openapi.py`, `test_i2_readme.py`, `test_g2_security_boundary.py` | Add the route, the README section and the acceptance script |
 
 Each edit extends a list. None weakens a check. The account's note for a missing rate is
@@ -220,6 +221,35 @@ ruff 69 and mypy 9, unchanged; the secret scan at 0; one migration head, `070e49
   `app/` coverage 100% over 9328 statements; ruff 69, mypy 9; secret scan 0; head `070e4968a497`.
   `make verify-vs01` and `make verify-vs02` pass, and VS-01's three payload hashes are unchanged. Measured
   as in §7.1.
+
+### 7.4 M4 record (2026-12-25)
+
+- **Built:** the Account 360 room, `ACCOUNT_AGENT`, and its panel with the customer picker. The page opens from
+  the office, the staff directory, the keyboard and Classic view, and from a customer's name in the CEO inbox
+  and in the pipeline panel. The address names the customer, so a link, a reload and Back keep the page.
+- **It shows §2 in order,** in both views and in every state: loading, error, empty, not assessed and unknown
+  customer. All 50 customers were rendered at nine dates from the API's own answers. Every figure and date on
+  the 450 pages equals the answer, and no page has a gap or a blank.
+- **The tests were tested:** 117 deliberate faults were put into throwaway copies of the panel, its words and
+  the office. The tests caught 113. One more is caught by an assertion added for it, one sat in code that did
+  nothing and was removed, and two change nothing that a reader can see.
+- **The office asks for no account.** `ACCOUNT_AGENT` works at its desk only while its panel's own request is in
+  flight. The two new agents are welcomed one after the other.
+- **In the CEO inbox a row now holds two links:** the customer's name opens the account, and the rest of the row
+  opens the brief, as before.
+- **Found and fixed:** an account opened about 3,000 pixels down its page the second time a name far down the
+  pipeline panel was followed; a page that a link opens now starts at its top. A picture taken with `still=1`
+  could show an agent turned away from its desk. Two browser tests visited all their pages inside a single
+  30-second limit, with little to spare; each is now one test per page.
+- **One frozen file beyond §6,** `scripts/secret_scan.py`, was approved by the owner during M4. It gains one
+  allow-list line, for the customer id `CUST-007` in the recorded account.
+- **Gate:** type, lint and format checks clean; 886 unit and component tests, with `src/api` and `src/domain` at
+  100%; 123 browser tests; no serious accessibility finding; 0 failed and 0 skipped. The first load is 209.8 KB
+  of 250 KB, the panel's own chunk 8.6 KB of 50 KB, and there is no new library. `app/`, `config/`, `migrations/`
+  and `data/` are unchanged, and the whole backend suite passes: 11227 tests (9162 unit, 185 contract, 1690
+  integration, 190 end-to-end), 0 failed, 0 skipped; ruff 69, mypy 9; secret scan 0; head `070e4968a497`.
+- **Open for the owner's Mac:** the ten reference screenshots, which M4 changes again, and the office's frame
+  rate. The specification's §19 holds the full record.
 
 ## 8. The screen (M4)
 

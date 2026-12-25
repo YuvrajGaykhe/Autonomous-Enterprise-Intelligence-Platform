@@ -6,7 +6,8 @@
  */
 
 import { MonitorSmartphone, MonitorX } from 'lucide-react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { useLayoutEffect, useRef } from 'react';
+import { NavLink, NavigationType, Outlet, useLocation, useNavigationType } from 'react-router';
 
 import { COPY } from '@/copy';
 import { useRoster } from '@/data/useRoster';
@@ -48,7 +49,23 @@ function Item({
   );
 }
 
+/**
+ * A page that a link opens starts at its top. Another date or customer on the same page keeps the
+ * reader's place, and Back and Forward keep the one the browser remembers.
+ */
+function useStartAtTop(): void {
+  const { pathname } = useLocation();
+  const navigation = useNavigationType();
+  const shown = useRef(pathname);
+  useLayoutEffect(() => {
+    if (shown.current === pathname) return;
+    shown.current = pathname;
+    if (navigation !== NavigationType.Pop) document.documentElement.scrollTop = 0;
+  }, [pathname, navigation]);
+}
+
 export function ClassicLayout() {
+  useStartAtTop();
   const { roster, sources } = useRoster();
   const webglFailed = useSession((state) => state.webglFailed);
   const narrow = useNarrowWindow();

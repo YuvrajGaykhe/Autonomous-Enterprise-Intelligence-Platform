@@ -1,0 +1,5660 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/v1/accounts/CUST-007?as_of=2026-09-18&source_system=csv_demo",
+    "status": 200,
+    "body": {
+      "account_hash": "9b563cf1b4cea2cef1a6e45368c90d03e781b1142f71664766007a6fc9f34294",
+      "view": {
+        "view_version": 1,
+        "scope": {
+          "source_system": "csv_demo",
+          "as_of": "2026-09-18",
+          "layer1_fingerprint": "1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00",
+          "as_of_source": "EXPLICIT",
+          "entity_counts": {
+            "organizations": 1,
+            "employees": 24,
+            "customers": 50,
+            "deals": 44,
+            "projects": 22,
+            "support_tickets": 80,
+            "documents": 12
+          }
+        },
+        "versions": {
+          "rules_version": 1,
+          "linker_version": "1",
+          "rate_set_version": "1"
+        },
+        "customer": {
+          "id": "CUST-007",
+          "name": "Meridian Textiles",
+          "segment": "SMB",
+          "industry": "Manufacturing",
+          "status": "active",
+          "since": "2023-03-08"
+        },
+        "glance": [
+          {
+            "section": "risk",
+            "state": "ASSESSED",
+            "count": 6
+          },
+          {
+            "section": "support",
+            "state": "RECORDED",
+            "count": 5
+          },
+          {
+            "section": "deals",
+            "state": "RECORDED",
+            "count": 1
+          },
+          {
+            "section": "projects",
+            "state": "NONE_RECORDED",
+            "count": 0
+          },
+          {
+            "section": "contract",
+            "state": "RECORDED",
+            "count": 1
+          },
+          {
+            "section": "people",
+            "state": "RECORDED",
+            "count": 7
+          },
+          {
+            "section": "documents",
+            "state": "RECORDED",
+            "count": 3
+          },
+          {
+            "section": "timeline",
+            "state": "RECORDED",
+            "count": 14
+          }
+        ],
+        "risk": {
+          "state": "ASSESSED",
+          "band": "CRITICAL",
+          "executive_worthy": true,
+          "satisfied_rules": [
+            "R-CRIT-001",
+            "R-ELEV-001",
+            "R-ELEV-002",
+            "R-WATCH-001",
+            "R-WATCH-002",
+            "R-WATCH-003"
+          ],
+          "briefs": [
+            {
+              "payload_hash": "e93c29cfb6094284d7ea6fe84bf966ad0b40995fccdc4e2a671b502a7f16c946",
+              "policy_version": 1,
+              "decision_status": "PENDING"
+            }
+          ]
+        },
+        "support": {
+          "state": "RECORDED",
+          "counts": {
+            "total": 5,
+            "open": 4,
+            "open_high_priority": 3,
+            "high_priority_total": 4,
+            "sla_breaches": 5,
+            "open_high_priority_sla_breaches": 3
+          },
+          "policy_escalation": true,
+          "busiest_window": {
+            "start": "2026-08-18",
+            "end": "2026-08-31",
+            "count": 5,
+            "first_ticket": "2026-08-18",
+            "last_ticket": "2026-08-27",
+            "span_days": 9
+          },
+          "tickets": [
+            {
+              "id": "TKT-073",
+              "subject": "Dashboards take over 30 seconds to load",
+              "priority": "high",
+              "category": "performance",
+              "state": "RESOLVED",
+              "created": "2026-08-18",
+              "resolved": "2026-08-20",
+              "assignee": "EMP-020"
+            },
+            {
+              "id": "TKT-075",
+              "subject": "Nightly data sync times out",
+              "priority": "high",
+              "category": "performance",
+              "state": "OPEN",
+              "created": "2026-08-20",
+              "resolved": null,
+              "assignee": "EMP-018"
+            },
+            {
+              "id": "TKT-076",
+              "subject": "Webhook deliveries failing after upgrade",
+              "priority": "high",
+              "category": "integration",
+              "state": "OPEN",
+              "created": "2026-08-23",
+              "resolved": null,
+              "assignee": "EMP-021"
+            },
+            {
+              "id": "TKT-079",
+              "subject": "Invoice includes removed licences",
+              "priority": "medium",
+              "category": "billing",
+              "state": "OPEN",
+              "created": "2026-08-25",
+              "resolved": null,
+              "assignee": "EMP-017"
+            },
+            {
+              "id": "TKT-080",
+              "subject": "Month-end close blocked by slow exports",
+              "priority": "high",
+              "category": "performance",
+              "state": "OPEN",
+              "created": "2026-08-27",
+              "resolved": null,
+              "assignee": "EMP-020"
+            }
+          ]
+        },
+        "deals": {
+          "state": "RECORDED",
+          "open": [
+            {
+              "id": "DEAL-001",
+              "name": "Meridian Textiles - Seat Expansion",
+              "state": "OPEN_VALUED",
+              "stage": "negotiation",
+              "amount": "5361.44",
+              "currency": "USD",
+              "probability": "90",
+              "expected_close_date": "2027-03-05",
+              "owner": "EMP-007",
+              "native_weighted": "4825.3",
+              "base_unweighted": "455722.4",
+              "base_weighted": "410150.5"
+            }
+          ],
+          "closed": [],
+          "native_totals": [
+            {
+              "currency": "USD",
+              "unweighted": "5361.44",
+              "weighted": "4825.3"
+            }
+          ],
+          "base_total": {
+            "currency": "INR",
+            "unweighted": "455722.4",
+            "weighted": "410150.5"
+          },
+          "fx": {
+            "base_currency": "INR",
+            "rate_set_version": "1",
+            "rate_as_of_date": "2026-10-01",
+            "standing": "STATED_ASSUMPTION",
+            "source_note": "Owner-authored illustrative rates for VS-02 deterministic demo calculations and acceptance testing; not sourced from a live market feed.",
+            "missing_currencies": []
+          }
+        },
+        "projects": {
+          "state": "NONE_RECORDED",
+          "projects": []
+        },
+        "contract": {
+          "state": "RECORDED",
+          "contracts": [
+            {
+              "document_id": "DOC-006",
+              "title": "Master Services Agreement - Meridian Textiles",
+              "terms_state": "READ",
+              "effective_date": "2023-03-08",
+              "term_months": 36,
+              "notice_days": 90,
+              "first_renewal": "2026-03-08",
+              "next_renewal": "2027-03-08",
+              "notice_by": "2026-12-08",
+              "notice_state": "OPEN",
+              "quotes": [
+                {
+                  "text": "Effective date: 2023-03-08.",
+                  "start": 125,
+                  "end": 152
+                },
+                {
+                  "text": "Term: 36 months, renewing annually unless either party gives 90 days' written notice.",
+                  "start": 153,
+                  "end": 238
+                }
+              ]
+            }
+          ]
+        },
+        "people": {
+          "state": "RECORDED",
+          "people": [
+            {
+              "id": "EMP-007",
+              "name": "Vikram Pillai",
+              "title": "Account Executive",
+              "department": "Sales",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "ACCOUNT_OWNER",
+                  "of": [
+                    "CUST-007"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "customers.owner_source_id"
+                },
+                {
+                  "role": "DEAL_OWNER",
+                  "of": [
+                    "DEAL-001"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "deals.owner_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-017",
+              "name": "Tomas Sinha",
+              "title": "Support Engineer",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "TICKET_ASSIGNEE",
+                  "of": [
+                    "TKT-079"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "support_tickets.assignee_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-018",
+              "name": "Rahul Agarwal",
+              "title": "Support Engineer",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "TICKET_ASSIGNEE",
+                  "of": [
+                    "TKT-075"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "support_tickets.assignee_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-020",
+              "name": "Aditya Mathur",
+              "title": "Support Engineer",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "TICKET_ASSIGNEE",
+                  "of": [
+                    "TKT-073",
+                    "TKT-080"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "support_tickets.assignee_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-021",
+              "name": "Rohan Rao",
+              "title": "Support Engineer",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "TICKET_ASSIGNEE",
+                  "of": [
+                    "TKT-076"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "support_tickets.assignee_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-002",
+              "name": "Isha Khan",
+              "title": "VP Sales",
+              "department": "Sales",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "MANAGER",
+                  "of": [
+                    "EMP-007"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "employees.manager_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-004",
+              "name": "Karan Kapoor",
+              "title": "Head of Customer Support",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "MANAGER",
+                  "of": [
+                    "EMP-017",
+                    "EMP-018",
+                    "EMP-020",
+                    "EMP-021"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "employees.manager_source_id"
+                }
+              ]
+            }
+          ]
+        },
+        "documents": {
+          "state": "RECORDED",
+          "documents": [
+            {
+              "id": "DOC-005",
+              "title": "Support Ticket Trends August 2026",
+              "type": "report",
+              "created": "2026-09-01",
+              "updated": "2026-09-01",
+              "links": [
+                {
+                  "basis": "EXACT_NAME",
+                  "matched_token": "Meridian Textiles",
+                  "start": 171,
+                  "end": 188
+                },
+                {
+                  "basis": "ID_TOKEN",
+                  "matched_token": "CUST-007",
+                  "start": 190,
+                  "end": 198
+                }
+              ]
+            },
+            {
+              "id": "DOC-006",
+              "title": "Master Services Agreement - Meridian Textiles",
+              "type": "contract",
+              "created": "2023-03-08",
+              "updated": "2023-03-08",
+              "links": [
+                {
+                  "basis": "EXACT_NAME",
+                  "matched_token": "Meridian Textiles",
+                  "start": 28,
+                  "end": 45
+                },
+                {
+                  "basis": "ID_TOKEN",
+                  "matched_token": "CUST-007",
+                  "start": 113,
+                  "end": 121
+                }
+              ]
+            },
+            {
+              "id": "DOC-009",
+              "title": "Account Review Notes - Meridian Textiles",
+              "type": "meeting_notes",
+              "created": "2026-08-30",
+              "updated": "2026-08-30",
+              "links": [
+                {
+                  "basis": "EXACT_NAME",
+                  "matched_token": "Meridian Textiles",
+                  "start": 23,
+                  "end": 40
+                },
+                {
+                  "basis": "ID_TOKEN",
+                  "matched_token": "CUST-007",
+                  "start": 76,
+                  "end": 84
+                }
+              ]
+            }
+          ]
+        },
+        "timeline": {
+          "state": "RECORDED",
+          "past": [
+            {
+              "date": "2023-03-08",
+              "kind": "CUSTOMER_SINCE",
+              "entity": "customers",
+              "id": "CUST-007",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2023-03-08",
+              "kind": "CONTRACT_EFFECTIVE",
+              "entity": "documents",
+              "id": "DOC-006",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2023-03-08",
+              "kind": "DOCUMENT_DATED",
+              "entity": "documents",
+              "id": "DOC-006",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-18",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-073",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-20",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-075",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-20",
+              "kind": "TICKET_RESOLVED",
+              "entity": "support_tickets",
+              "id": "TKT-073",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-23",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-076",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-25",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-079",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-27",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-080",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-30",
+              "kind": "DOCUMENT_DATED",
+              "entity": "documents",
+              "id": "DOC-009",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-09-01",
+              "kind": "DOCUMENT_DATED",
+              "entity": "documents",
+              "id": "DOC-005",
+              "basis": "RECORDED"
+            }
+          ],
+          "ahead": [
+            {
+              "date": "2026-12-08",
+              "kind": "CONTRACT_NOTICE_BY",
+              "entity": "documents",
+              "id": "DOC-006",
+              "basis": "WORKED_OUT"
+            },
+            {
+              "date": "2027-03-05",
+              "kind": "DEAL_EXPECTED_CLOSE",
+              "entity": "deals",
+              "id": "DEAL-001",
+              "basis": "PLANNED"
+            },
+            {
+              "date": "2027-03-08",
+              "kind": "CONTRACT_RENEWAL",
+              "entity": "documents",
+              "id": "DOC-006",
+              "basis": "WORKED_OUT"
+            }
+          ],
+          "later_records": 0
+        },
+        "data_quality": [],
+        "limitations": [
+          "RECORDS_AS_SNAPSHOT",
+          "ABSENCE_OF_RECORD",
+          "NO_ACTUAL_CLOSE_DATE",
+          "FX_STATED_ASSUMPTION",
+          "SOURCE_STATED_PROBABILITY",
+          "BUDGET_WITHOUT_CURRENCY",
+          "CONTRACT_DATES_WORKED_OUT",
+          "DOCUMENTS_NAME_THE_CUSTOMER",
+          "DECISIONS_AS_RECORDED_NOW"
+        ]
+      },
+      "references": {
+        "assessment_id": "458d436f-4267-4860-b3f9-1270cb71f898",
+        "briefs": [
+          {
+            "id": "fa3ffa49-0bc7-421c-b244-4f502cee2089",
+            "payload_hash": "e93c29cfb6094284d7ea6fe84bf966ad0b40995fccdc4e2a671b502a7f16c946"
+          }
+        ]
+      },
+      "limitation_texts": [
+        {
+          "code": "RECORDS_AS_SNAPSHOT",
+          "text": "Records are those of the data snapshot. as_of decides which tickets and dated events are shown and whether a ticket was open; it does not rewind deals, projects, people or documents."
+        },
+        {
+          "code": "ABSENCE_OF_RECORD",
+          "text": "\"None recorded\" means that source system csv_demo holds no such record. It does not mean that none exists."
+        },
+        {
+          "code": "NO_ACTUAL_CLOSE_DATE",
+          "text": "A closed deal carries an expected close date only, so no closing is on the timeline."
+        },
+        {
+          "code": "FX_STATED_ASSUMPTION",
+          "text": "INR amounts use rate set 1, stated for 2026-10-01. The rates are an assumption, not a market quotation, and are not matched to as_of."
+        },
+        {
+          "code": "SOURCE_STATED_PROBABILITY",
+          "text": "Weighted amounts multiply each amount by the probability the source system states. They are not a forecast."
+        },
+        {
+          "code": "BUDGET_WITHOUT_CURRENCY",
+          "text": "A project budget is recorded without a currency, so it is neither converted nor added."
+        },
+        {
+          "code": "CONTRACT_DATES_WORKED_OUT",
+          "text": "Renewal and notice dates are worked out from the contract's stated effective date, term and notice period. They are arithmetic, not legal advice, and take no account of a notice or amendment that is not on file."
+        },
+        {
+          "code": "DOCUMENTS_NAME_THE_CUSTOMER",
+          "text": "A document is listed only when its text holds the customer's id or full name."
+        },
+        {
+          "code": "DECISIONS_AS_RECORDED_NOW",
+          "text": "A brief's decision status is the one recorded now, not the one at as_of."
+        }
+      ],
+      "citations": {
+        "customer": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "industry"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "segment"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "status"
+          }
+        ],
+        "risk": [],
+        "support": [
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "subject"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "subject"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "subject"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "subject"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "subject"
+          }
+        ],
+        "deals": [
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "amount"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "currency"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "expected_close_date"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "is_active"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "probability"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "stage"
+          }
+        ],
+        "projects": [],
+        "contract": [
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "document_type"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "title"
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-006",
+            "start": 125,
+            "end": 152
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-006",
+            "start": 153,
+            "end": 238
+          }
+        ],
+        "people": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-017",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-017",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-017",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-017",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-017",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "assignee_source_id"
+          }
+        ],
+        "documents": [
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-005",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-005",
+            "field": "document_type"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-005",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-005",
+            "field": "updated_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "document_type"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "updated_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-009",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-009",
+            "field": "document_type"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-009",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-009",
+            "field": "updated_at"
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-005",
+            "start": 171,
+            "end": 188
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-005",
+            "start": 190,
+            "end": 198
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-006",
+            "start": 28,
+            "end": 45
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-006",
+            "start": 113,
+            "end": 121
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-009",
+            "start": 23,
+            "end": 40
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-009",
+            "start": 76,
+            "end": 84
+          }
+        ],
+        "timeline": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "expected_close_date"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-005",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-009",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "created_at"
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-006",
+            "start": 125,
+            "end": 152
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-006",
+            "start": 153,
+            "end": 238
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/accounts/CUST-015?as_of=2026-09-18&source_system=csv_demo",
+    "status": 200,
+    "body": {
+      "account_hash": "0ae93508f5faa1575535cf80d90a63ab58bc774dd26c839163558fdf18250709",
+      "view": {
+        "view_version": 1,
+        "scope": {
+          "source_system": "csv_demo",
+          "as_of": "2026-09-18",
+          "layer1_fingerprint": "1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00",
+          "as_of_source": "EXPLICIT",
+          "entity_counts": {
+            "organizations": 1,
+            "employees": 24,
+            "customers": 50,
+            "deals": 44,
+            "projects": 22,
+            "support_tickets": 80,
+            "documents": 12
+          }
+        },
+        "versions": {
+          "rules_version": 1,
+          "linker_version": "1",
+          "rate_set_version": "1"
+        },
+        "customer": {
+          "id": "CUST-015",
+          "name": "Unity Pharma",
+          "segment": "Enterprise",
+          "industry": "Healthcare",
+          "status": "active",
+          "since": "2024-03-23"
+        },
+        "glance": [
+          {
+            "section": "risk",
+            "state": "ASSESSED",
+            "count": 0
+          },
+          {
+            "section": "support",
+            "state": "RECORDED",
+            "count": 4
+          },
+          {
+            "section": "deals",
+            "state": "RECORDED",
+            "count": 2
+          },
+          {
+            "section": "projects",
+            "state": "RECORDED",
+            "count": 1
+          },
+          {
+            "section": "contract",
+            "state": "NONE_RECORDED",
+            "count": 0
+          },
+          {
+            "section": "people",
+            "state": "RECORDED",
+            "count": 8
+          },
+          {
+            "section": "documents",
+            "state": "RECORDED",
+            "count": 2
+          },
+          {
+            "section": "timeline",
+            "state": "RECORDED",
+            "count": 14
+          }
+        ],
+        "risk": {
+          "state": "ASSESSED",
+          "band": "NONE",
+          "executive_worthy": false,
+          "satisfied_rules": [],
+          "briefs": []
+        },
+        "support": {
+          "state": "RECORDED",
+          "counts": {
+            "total": 4,
+            "open": 0,
+            "open_high_priority": 0,
+            "high_priority_total": 1,
+            "sla_breaches": 2,
+            "open_high_priority_sla_breaches": 0
+          },
+          "policy_escalation": false,
+          "busiest_window": null,
+          "tickets": [
+            {
+              "id": "TKT-015",
+              "subject": "Bulk user import template",
+              "priority": "high",
+              "category": "onboarding",
+              "state": "RESOLVED",
+              "created": "2026-03-07",
+              "resolved": "2026-03-12",
+              "assignee": "EMP-018"
+            },
+            {
+              "id": "TKT-019",
+              "subject": "Duplicate records after import",
+              "priority": "medium",
+              "category": "data",
+              "state": "RESOLVED",
+              "created": "2026-03-14",
+              "resolved": "2026-03-22",
+              "assignee": "EMP-019"
+            },
+            {
+              "id": "TKT-031",
+              "subject": "CRM sync missing contacts",
+              "priority": "medium",
+              "category": "integration",
+              "state": "RESOLVED",
+              "created": "2026-04-22",
+              "resolved": "2026-04-26",
+              "assignee": "EMP-020"
+            },
+            {
+              "id": "TKT-040",
+              "subject": "Revised tax invoice requested",
+              "priority": "medium",
+              "category": "billing",
+              "state": "RESOLVED",
+              "created": "2026-05-11",
+              "resolved": "2026-05-20",
+              "assignee": "EMP-018"
+            }
+          ]
+        },
+        "deals": {
+          "state": "RECORDED",
+          "open": [
+            {
+              "id": "DEAL-010",
+              "name": "Unity Pharma - Integration Services",
+              "state": "OPEN_VALUED",
+              "stage": "negotiation",
+              "amount": "12797000",
+              "currency": "INR",
+              "probability": "70",
+              "expected_close_date": "2027-04-04",
+              "owner": "EMP-010",
+              "native_weighted": "8957900",
+              "base_unweighted": "12797000",
+              "base_weighted": "8957900"
+            }
+          ],
+          "closed": [
+            {
+              "id": "DEAL-006",
+              "name": "Unity Pharma - Data Migration",
+              "stage": "won",
+              "amount": "8376000",
+              "currency": "INR",
+              "expected_close_date": "2026-01-23",
+              "owner": "EMP-010"
+            }
+          ],
+          "native_totals": [
+            {
+              "currency": "INR",
+              "unweighted": "12797000",
+              "weighted": "8957900"
+            }
+          ],
+          "base_total": {
+            "currency": "INR",
+            "unweighted": "12797000",
+            "weighted": "8957900"
+          },
+          "fx": {
+            "base_currency": "INR",
+            "rate_set_version": "1",
+            "rate_as_of_date": "2026-10-01",
+            "standing": "STATED_ASSUMPTION",
+            "source_note": "Owner-authored illustrative rates for VS-02 deterministic demo calculations and acceptance testing; not sourced from a live market feed.",
+            "missing_currencies": []
+          }
+        },
+        "projects": {
+          "state": "RECORDED",
+          "projects": [
+            {
+              "id": "PROJ-002",
+              "name": "Unity Pharma Analytics Onboarding",
+              "status": "in_progress",
+              "is_active": true,
+              "start_date": "2026-02-16",
+              "end_date": "2027-02-08",
+              "end_date_passed": false,
+              "budget": "5364495",
+              "budget_currency": null,
+              "lead": "EMP-012"
+            }
+          ]
+        },
+        "contract": {
+          "state": "NONE_RECORDED",
+          "contracts": []
+        },
+        "people": {
+          "state": "RECORDED",
+          "people": [
+            {
+              "id": "EMP-010",
+              "name": "Nikhil Patel",
+              "title": "Account Executive",
+              "department": "Sales",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "ACCOUNT_OWNER",
+                  "of": [
+                    "CUST-015"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "customers.owner_source_id"
+                },
+                {
+                  "role": "DEAL_OWNER",
+                  "of": [
+                    "DEAL-006",
+                    "DEAL-010"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "deals.owner_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-018",
+              "name": "Rahul Agarwal",
+              "title": "Support Engineer",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "TICKET_ASSIGNEE",
+                  "of": [
+                    "TKT-015",
+                    "TKT-040"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "support_tickets.assignee_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-019",
+              "name": "Sanjay Chatterjee",
+              "title": "Support Engineer",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "TICKET_ASSIGNEE",
+                  "of": [
+                    "TKT-019"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "support_tickets.assignee_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-020",
+              "name": "Aditya Mathur",
+              "title": "Support Engineer",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "TICKET_ASSIGNEE",
+                  "of": [
+                    "TKT-031"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "support_tickets.assignee_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-012",
+              "name": "Ananya Iyer",
+              "title": "Delivery Lead",
+              "department": "Engineering",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "PROJECT_LEAD",
+                  "of": [
+                    "PROJ-002"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "projects.owner_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-002",
+              "name": "Isha Khan",
+              "title": "VP Sales",
+              "department": "Sales",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "MANAGER",
+                  "of": [
+                    "EMP-010"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "employees.manager_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-003",
+              "name": "Leila Dutta",
+              "title": "VP Engineering",
+              "department": "Engineering",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "MANAGER",
+                  "of": [
+                    "EMP-012"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "employees.manager_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-004",
+              "name": "Karan Kapoor",
+              "title": "Head of Customer Support",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "MANAGER",
+                  "of": [
+                    "EMP-018",
+                    "EMP-019",
+                    "EMP-020"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "employees.manager_source_id"
+                }
+              ]
+            }
+          ]
+        },
+        "documents": {
+          "state": "RECORDED",
+          "documents": [
+            {
+              "id": "DOC-004",
+              "title": "Sales Pipeline Report 2026-09-01",
+              "type": "report",
+              "created": "2026-09-01",
+              "updated": "2026-09-01",
+              "links": [
+                {
+                  "basis": "EXACT_NAME",
+                  "matched_token": "Unity Pharma",
+                  "start": 215,
+                  "end": 227
+                }
+              ]
+            },
+            {
+              "id": "DOC-008",
+              "title": "Proposal - Unity Pharma - Integration Services",
+              "type": "proposal",
+              "created": "2026-08-12",
+              "updated": "2026-08-26",
+              "links": [
+                {
+                  "basis": "EXACT_NAME",
+                  "matched_token": "Unity Pharma",
+                  "start": 11,
+                  "end": 23
+                }
+              ]
+            }
+          ]
+        },
+        "timeline": {
+          "state": "RECORDED",
+          "past": [
+            {
+              "date": "2024-03-23",
+              "kind": "CUSTOMER_SINCE",
+              "entity": "customers",
+              "id": "CUST-015",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-02-16",
+              "kind": "PROJECT_START",
+              "entity": "projects",
+              "id": "PROJ-002",
+              "basis": "PLANNED"
+            },
+            {
+              "date": "2026-03-07",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-015",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-03-12",
+              "kind": "TICKET_RESOLVED",
+              "entity": "support_tickets",
+              "id": "TKT-015",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-03-14",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-019",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-03-22",
+              "kind": "TICKET_RESOLVED",
+              "entity": "support_tickets",
+              "id": "TKT-019",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-04-22",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-031",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-04-26",
+              "kind": "TICKET_RESOLVED",
+              "entity": "support_tickets",
+              "id": "TKT-031",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-05-11",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-040",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-05-20",
+              "kind": "TICKET_RESOLVED",
+              "entity": "support_tickets",
+              "id": "TKT-040",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-12",
+              "kind": "DOCUMENT_DATED",
+              "entity": "documents",
+              "id": "DOC-008",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-09-01",
+              "kind": "DOCUMENT_DATED",
+              "entity": "documents",
+              "id": "DOC-004",
+              "basis": "RECORDED"
+            }
+          ],
+          "ahead": [
+            {
+              "date": "2027-02-08",
+              "kind": "PROJECT_END",
+              "entity": "projects",
+              "id": "PROJ-002",
+              "basis": "PLANNED"
+            },
+            {
+              "date": "2027-04-04",
+              "kind": "DEAL_EXPECTED_CLOSE",
+              "entity": "deals",
+              "id": "DEAL-010",
+              "basis": "PLANNED"
+            }
+          ],
+          "later_records": 0
+        },
+        "data_quality": [],
+        "limitations": [
+          "RECORDS_AS_SNAPSHOT",
+          "ABSENCE_OF_RECORD",
+          "NO_ACTUAL_CLOSE_DATE",
+          "FX_STATED_ASSUMPTION",
+          "SOURCE_STATED_PROBABILITY",
+          "BUDGET_WITHOUT_CURRENCY",
+          "CONTRACT_DATES_WORKED_OUT",
+          "DOCUMENTS_NAME_THE_CUSTOMER",
+          "DECISIONS_AS_RECORDED_NOW"
+        ]
+      },
+      "references": {
+        "assessment_id": "6ed4fa8d-fdba-4fcd-9cc5-9e89788e0d38",
+        "briefs": []
+      },
+      "limitation_texts": [
+        {
+          "code": "RECORDS_AS_SNAPSHOT",
+          "text": "Records are those of the data snapshot. as_of decides which tickets and dated events are shown and whether a ticket was open; it does not rewind deals, projects, people or documents."
+        },
+        {
+          "code": "ABSENCE_OF_RECORD",
+          "text": "\"None recorded\" means that source system csv_demo holds no such record. It does not mean that none exists."
+        },
+        {
+          "code": "NO_ACTUAL_CLOSE_DATE",
+          "text": "A closed deal carries an expected close date only, so no closing is on the timeline."
+        },
+        {
+          "code": "FX_STATED_ASSUMPTION",
+          "text": "INR amounts use rate set 1, stated for 2026-10-01. The rates are an assumption, not a market quotation, and are not matched to as_of."
+        },
+        {
+          "code": "SOURCE_STATED_PROBABILITY",
+          "text": "Weighted amounts multiply each amount by the probability the source system states. They are not a forecast."
+        },
+        {
+          "code": "BUDGET_WITHOUT_CURRENCY",
+          "text": "A project budget is recorded without a currency, so it is neither converted nor added."
+        },
+        {
+          "code": "CONTRACT_DATES_WORKED_OUT",
+          "text": "Renewal and notice dates are worked out from the contract's stated effective date, term and notice period. They are arithmetic, not legal advice, and take no account of a notice or amendment that is not on file."
+        },
+        {
+          "code": "DOCUMENTS_NAME_THE_CUSTOMER",
+          "text": "A document is listed only when its text holds the customer's id or full name."
+        },
+        {
+          "code": "DECISIONS_AS_RECORDED_NOW",
+          "text": "A brief's decision status is the one recorded now, not the one at as_of."
+        }
+      ],
+      "citations": {
+        "customer": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-015",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-015",
+            "field": "industry"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-015",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-015",
+            "field": "segment"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-015",
+            "field": "status"
+          }
+        ],
+        "risk": [],
+        "support": [
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-015",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-015",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-015",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-015",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-015",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-015",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-015",
+            "field": "subject"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-019",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-019",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-019",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-019",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-019",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-019",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-019",
+            "field": "subject"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-031",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-031",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-031",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-031",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-031",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-031",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-031",
+            "field": "subject"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-040",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-040",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-040",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-040",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-040",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-040",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-040",
+            "field": "subject"
+          }
+        ],
+        "deals": [
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-006",
+            "field": "amount"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-006",
+            "field": "currency"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-006",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-006",
+            "field": "expected_close_date"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-006",
+            "field": "is_active"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-006",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-006",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-006",
+            "field": "stage"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-010",
+            "field": "amount"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-010",
+            "field": "currency"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-010",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-010",
+            "field": "expected_close_date"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-010",
+            "field": "is_active"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-010",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-010",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-010",
+            "field": "probability"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-010",
+            "field": "stage"
+          }
+        ],
+        "projects": [
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-002",
+            "field": "budget"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-002",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-002",
+            "field": "end_date"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-002",
+            "field": "is_active"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-002",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-002",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-002",
+            "field": "start_date"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-002",
+            "field": "status"
+          }
+        ],
+        "contract": [],
+        "people": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-015",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-006",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-010",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-003",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-003",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-003",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-003",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-010",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-010",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-010",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-010",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-010",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-012",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-012",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-012",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-012",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-012",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-019",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-019",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-019",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-019",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-019",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-002",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-015",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-019",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-031",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-040",
+            "field": "assignee_source_id"
+          }
+        ],
+        "documents": [
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-004",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-004",
+            "field": "document_type"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-004",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-004",
+            "field": "updated_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-008",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-008",
+            "field": "document_type"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-008",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-008",
+            "field": "updated_at"
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-004",
+            "start": 215,
+            "end": 227
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-008",
+            "start": 11,
+            "end": 23
+          }
+        ],
+        "timeline": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-015",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-010",
+            "field": "expected_close_date"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-004",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-008",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-002",
+            "field": "end_date"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-002",
+            "field": "start_date"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-015",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-015",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-019",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-019",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-031",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-031",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-040",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-040",
+            "field": "resolved_at"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/accounts/CUST-050?as_of=2026-09-18&source_system=csv_demo",
+    "status": 200,
+    "body": {
+      "account_hash": "69629b60fe691670794830f772ede2c53444de599301b2ac325fcb7605805473",
+      "view": {
+        "view_version": 1,
+        "scope": {
+          "source_system": "csv_demo",
+          "as_of": "2026-09-18",
+          "layer1_fingerprint": "1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00",
+          "as_of_source": "EXPLICIT",
+          "entity_counts": {
+            "organizations": 1,
+            "employees": 24,
+            "customers": 50,
+            "deals": 44,
+            "projects": 22,
+            "support_tickets": 80,
+            "documents": 12
+          }
+        },
+        "versions": {
+          "rules_version": 1,
+          "linker_version": "1",
+          "rate_set_version": "1"
+        },
+        "customer": {
+          "id": "CUST-050",
+          "name": "Evergrid Motors",
+          "segment": "SMB",
+          "industry": "Automotive",
+          "status": "active",
+          "since": "2023-09-05"
+        },
+        "glance": [
+          {
+            "section": "risk",
+            "state": "ASSESSED",
+            "count": 0
+          },
+          {
+            "section": "support",
+            "state": "RECORDED",
+            "count": 2
+          },
+          {
+            "section": "deals",
+            "state": "RECORDED",
+            "count": 3
+          },
+          {
+            "section": "projects",
+            "state": "RECORDED",
+            "count": 2
+          },
+          {
+            "section": "contract",
+            "state": "NONE_RECORDED",
+            "count": 0
+          },
+          {
+            "section": "people",
+            "state": "RECORDED",
+            "count": 8
+          },
+          {
+            "section": "documents",
+            "state": "NONE_RECORDED",
+            "count": 0
+          },
+          {
+            "section": "timeline",
+            "state": "RECORDED",
+            "count": 11
+          }
+        ],
+        "risk": {
+          "state": "ASSESSED",
+          "band": "NONE",
+          "executive_worthy": false,
+          "satisfied_rules": [],
+          "briefs": []
+        },
+        "support": {
+          "state": "RECORDED",
+          "counts": {
+            "total": 2,
+            "open": 0,
+            "open_high_priority": 0,
+            "high_priority_total": 0,
+            "sla_breaches": 0,
+            "open_high_priority_sla_breaches": 0
+          },
+          "policy_escalation": false,
+          "busiest_window": {
+            "start": "2026-06-22",
+            "end": "2026-07-05",
+            "count": 1,
+            "first_ticket": "2026-06-22",
+            "last_ticket": "2026-06-22",
+            "span_days": 0
+          },
+          "tickets": [
+            {
+              "id": "TKT-028",
+              "subject": "Two-factor codes rejected",
+              "priority": "medium",
+              "category": "auth",
+              "state": "RESOLVED",
+              "created": "2026-04-08",
+              "resolved": "2026-04-14",
+              "assignee": "EMP-019"
+            },
+            {
+              "id": "TKT-059",
+              "subject": "Duplicate charge on monthly invoice",
+              "priority": "medium",
+              "category": "billing",
+              "state": "RESOLVED",
+              "created": "2026-06-22",
+              "resolved": "2026-06-24",
+              "assignee": "EMP-021"
+            }
+          ]
+        },
+        "deals": {
+          "state": "RECORDED",
+          "open": [
+            {
+              "id": "DEAL-015",
+              "name": "Evergrid Motors - Seat Expansion",
+              "state": "OPEN_VALUED",
+              "stage": "negotiation",
+              "amount": "249000",
+              "currency": "INR",
+              "probability": "70",
+              "expected_close_date": "2026-12-24",
+              "owner": "EMP-010",
+              "native_weighted": "174300",
+              "base_unweighted": "249000",
+              "base_weighted": "174300"
+            },
+            {
+              "id": "DEAL-026",
+              "name": "Evergrid Motors - Support Renewal",
+              "state": "OPEN_VALUED",
+              "stage": "negotiation",
+              "amount": "5548.19",
+              "currency": "USD",
+              "probability": "80",
+              "expected_close_date": "2026-11-02",
+              "owner": "EMP-010",
+              "native_weighted": "4438.55",
+              "base_unweighted": "471596.15",
+              "base_weighted": "377276.75"
+            }
+          ],
+          "closed": [
+            {
+              "id": "DEAL-033",
+              "name": "Evergrid Motors - Seat Expansion",
+              "stage": "won",
+              "amount": "64500",
+              "currency": "INR",
+              "expected_close_date": "2025-12-10",
+              "owner": "EMP-010"
+            }
+          ],
+          "native_totals": [
+            {
+              "currency": "INR",
+              "unweighted": "249000",
+              "weighted": "174300"
+            },
+            {
+              "currency": "USD",
+              "unweighted": "5548.19",
+              "weighted": "4438.55"
+            }
+          ],
+          "base_total": {
+            "currency": "INR",
+            "unweighted": "720596.15",
+            "weighted": "551576.75"
+          },
+          "fx": {
+            "base_currency": "INR",
+            "rate_set_version": "1",
+            "rate_as_of_date": "2026-10-01",
+            "standing": "STATED_ASSUMPTION",
+            "source_note": "Owner-authored illustrative rates for VS-02 deterministic demo calculations and acceptance testing; not sourced from a live market feed.",
+            "missing_currencies": []
+          }
+        },
+        "projects": {
+          "state": "RECORDED",
+          "projects": [
+            {
+              "id": "PROJ-011",
+              "name": "Evergrid Motors Support Portal Launch",
+              "status": "in_progress",
+              "is_active": true,
+              "start_date": "2026-01-01",
+              "end_date": "2026-12-30",
+              "end_date_passed": false,
+              "budget": "210960",
+              "budget_currency": null,
+              "lead": "EMP-015"
+            },
+            {
+              "id": "PROJ-017",
+              "name": "Evergrid Motors CRM Integration",
+              "status": "planning",
+              "is_active": true,
+              "start_date": "2026-09-25",
+              "end_date": "2027-03-22",
+              "end_date_passed": false,
+              "budget": "48720",
+              "budget_currency": null,
+              "lead": "EMP-014"
+            }
+          ]
+        },
+        "contract": {
+          "state": "NONE_RECORDED",
+          "contracts": []
+        },
+        "people": {
+          "state": "RECORDED",
+          "people": [
+            {
+              "id": "EMP-010",
+              "name": "Nikhil Patel",
+              "title": "Account Executive",
+              "department": "Sales",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "ACCOUNT_OWNER",
+                  "of": [
+                    "CUST-050"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "customers.owner_source_id"
+                },
+                {
+                  "role": "DEAL_OWNER",
+                  "of": [
+                    "DEAL-015",
+                    "DEAL-026",
+                    "DEAL-033"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "deals.owner_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-019",
+              "name": "Sanjay Chatterjee",
+              "title": "Support Engineer",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "TICKET_ASSIGNEE",
+                  "of": [
+                    "TKT-028"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "support_tickets.assignee_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-021",
+              "name": "Rohan Rao",
+              "title": "Support Engineer",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "TICKET_ASSIGNEE",
+                  "of": [
+                    "TKT-059"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "support_tickets.assignee_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-014",
+              "name": "Priya Desai",
+              "title": "Senior Engineer",
+              "department": "Engineering",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "PROJECT_LEAD",
+                  "of": [
+                    "PROJ-017"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "projects.owner_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-015",
+              "name": "Kenji Bose",
+              "title": "Senior Engineer",
+              "department": "Engineering",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "PROJECT_LEAD",
+                  "of": [
+                    "PROJ-011"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "projects.owner_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-002",
+              "name": "Isha Khan",
+              "title": "VP Sales",
+              "department": "Sales",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "MANAGER",
+                  "of": [
+                    "EMP-010"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "employees.manager_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-003",
+              "name": "Leila Dutta",
+              "title": "VP Engineering",
+              "department": "Engineering",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "MANAGER",
+                  "of": [
+                    "EMP-014",
+                    "EMP-015"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "employees.manager_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-004",
+              "name": "Karan Kapoor",
+              "title": "Head of Customer Support",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "MANAGER",
+                  "of": [
+                    "EMP-019",
+                    "EMP-021"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "employees.manager_source_id"
+                }
+              ]
+            }
+          ]
+        },
+        "documents": {
+          "state": "NONE_RECORDED",
+          "documents": []
+        },
+        "timeline": {
+          "state": "RECORDED",
+          "past": [
+            {
+              "date": "2023-09-05",
+              "kind": "CUSTOMER_SINCE",
+              "entity": "customers",
+              "id": "CUST-050",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-01-01",
+              "kind": "PROJECT_START",
+              "entity": "projects",
+              "id": "PROJ-011",
+              "basis": "PLANNED"
+            },
+            {
+              "date": "2026-04-08",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-028",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-04-14",
+              "kind": "TICKET_RESOLVED",
+              "entity": "support_tickets",
+              "id": "TKT-028",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-06-22",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-059",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-06-24",
+              "kind": "TICKET_RESOLVED",
+              "entity": "support_tickets",
+              "id": "TKT-059",
+              "basis": "RECORDED"
+            }
+          ],
+          "ahead": [
+            {
+              "date": "2026-09-25",
+              "kind": "PROJECT_START",
+              "entity": "projects",
+              "id": "PROJ-017",
+              "basis": "PLANNED"
+            },
+            {
+              "date": "2026-11-02",
+              "kind": "DEAL_EXPECTED_CLOSE",
+              "entity": "deals",
+              "id": "DEAL-026",
+              "basis": "PLANNED"
+            },
+            {
+              "date": "2026-12-24",
+              "kind": "DEAL_EXPECTED_CLOSE",
+              "entity": "deals",
+              "id": "DEAL-015",
+              "basis": "PLANNED"
+            },
+            {
+              "date": "2026-12-30",
+              "kind": "PROJECT_END",
+              "entity": "projects",
+              "id": "PROJ-011",
+              "basis": "PLANNED"
+            },
+            {
+              "date": "2027-03-22",
+              "kind": "PROJECT_END",
+              "entity": "projects",
+              "id": "PROJ-017",
+              "basis": "PLANNED"
+            }
+          ],
+          "later_records": 0
+        },
+        "data_quality": [],
+        "limitations": [
+          "RECORDS_AS_SNAPSHOT",
+          "ABSENCE_OF_RECORD",
+          "NO_ACTUAL_CLOSE_DATE",
+          "FX_STATED_ASSUMPTION",
+          "SOURCE_STATED_PROBABILITY",
+          "BUDGET_WITHOUT_CURRENCY",
+          "CONTRACT_DATES_WORKED_OUT",
+          "DOCUMENTS_NAME_THE_CUSTOMER",
+          "DECISIONS_AS_RECORDED_NOW"
+        ]
+      },
+      "references": {
+        "assessment_id": "d0bd6ef3-0aa4-46af-99f7-8fe695879a27",
+        "briefs": []
+      },
+      "limitation_texts": [
+        {
+          "code": "RECORDS_AS_SNAPSHOT",
+          "text": "Records are those of the data snapshot. as_of decides which tickets and dated events are shown and whether a ticket was open; it does not rewind deals, projects, people or documents."
+        },
+        {
+          "code": "ABSENCE_OF_RECORD",
+          "text": "\"None recorded\" means that source system csv_demo holds no such record. It does not mean that none exists."
+        },
+        {
+          "code": "NO_ACTUAL_CLOSE_DATE",
+          "text": "A closed deal carries an expected close date only, so no closing is on the timeline."
+        },
+        {
+          "code": "FX_STATED_ASSUMPTION",
+          "text": "INR amounts use rate set 1, stated for 2026-10-01. The rates are an assumption, not a market quotation, and are not matched to as_of."
+        },
+        {
+          "code": "SOURCE_STATED_PROBABILITY",
+          "text": "Weighted amounts multiply each amount by the probability the source system states. They are not a forecast."
+        },
+        {
+          "code": "BUDGET_WITHOUT_CURRENCY",
+          "text": "A project budget is recorded without a currency, so it is neither converted nor added."
+        },
+        {
+          "code": "CONTRACT_DATES_WORKED_OUT",
+          "text": "Renewal and notice dates are worked out from the contract's stated effective date, term and notice period. They are arithmetic, not legal advice, and take no account of a notice or amendment that is not on file."
+        },
+        {
+          "code": "DOCUMENTS_NAME_THE_CUSTOMER",
+          "text": "A document is listed only when its text holds the customer's id or full name."
+        },
+        {
+          "code": "DECISIONS_AS_RECORDED_NOW",
+          "text": "A brief's decision status is the one recorded now, not the one at as_of."
+        }
+      ],
+      "citations": {
+        "customer": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-050",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-050",
+            "field": "industry"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-050",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-050",
+            "field": "segment"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-050",
+            "field": "status"
+          }
+        ],
+        "risk": [],
+        "support": [
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-028",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-028",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-028",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-028",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-028",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-028",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-028",
+            "field": "subject"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-059",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-059",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-059",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-059",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-059",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-059",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-059",
+            "field": "subject"
+          }
+        ],
+        "deals": [
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-015",
+            "field": "amount"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-015",
+            "field": "currency"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-015",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-015",
+            "field": "expected_close_date"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-015",
+            "field": "is_active"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-015",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-015",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-015",
+            "field": "probability"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-015",
+            "field": "stage"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-026",
+            "field": "amount"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-026",
+            "field": "currency"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-026",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-026",
+            "field": "expected_close_date"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-026",
+            "field": "is_active"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-026",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-026",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-026",
+            "field": "probability"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-026",
+            "field": "stage"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-033",
+            "field": "amount"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-033",
+            "field": "currency"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-033",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-033",
+            "field": "expected_close_date"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-033",
+            "field": "is_active"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-033",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-033",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-033",
+            "field": "stage"
+          }
+        ],
+        "projects": [
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-011",
+            "field": "budget"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-011",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-011",
+            "field": "end_date"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-011",
+            "field": "is_active"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-011",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-011",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-011",
+            "field": "start_date"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-011",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-017",
+            "field": "budget"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-017",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-017",
+            "field": "end_date"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-017",
+            "field": "is_active"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-017",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-017",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-017",
+            "field": "start_date"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-017",
+            "field": "status"
+          }
+        ],
+        "contract": [],
+        "people": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-050",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-015",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-026",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-033",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-003",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-003",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-003",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-003",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-010",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-010",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-010",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-010",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-010",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-014",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-014",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-014",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-014",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-014",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-015",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-015",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-015",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-015",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-015",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-019",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-019",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-019",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-019",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-019",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-011",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-017",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-028",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-059",
+            "field": "assignee_source_id"
+          }
+        ],
+        "documents": [],
+        "timeline": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-050",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-015",
+            "field": "expected_close_date"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-026",
+            "field": "expected_close_date"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-011",
+            "field": "end_date"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-011",
+            "field": "start_date"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-017",
+            "field": "end_date"
+          },
+          {
+            "kind": "record",
+            "entity": "projects",
+            "id": "PROJ-017",
+            "field": "start_date"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-028",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-028",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-059",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-059",
+            "field": "resolved_at"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/accounts/CUST-002?as_of=2026-09-18&source_system=csv_demo",
+    "status": 200,
+    "body": {
+      "account_hash": "1e2dcebfcea60c4267db20e11dc58c14598e6997362ab962834cf29ac57c55ac",
+      "view": {
+        "view_version": 1,
+        "scope": {
+          "source_system": "csv_demo",
+          "as_of": "2026-09-18",
+          "layer1_fingerprint": "1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00",
+          "as_of_source": "EXPLICIT",
+          "entity_counts": {
+            "organizations": 1,
+            "employees": 24,
+            "customers": 50,
+            "deals": 44,
+            "projects": 22,
+            "support_tickets": 80,
+            "documents": 12
+          }
+        },
+        "versions": {
+          "rules_version": 1,
+          "linker_version": "1",
+          "rate_set_version": "1"
+        },
+        "customer": {
+          "id": "CUST-002",
+          "name": "Northstar Textiles",
+          "segment": "Enterprise",
+          "industry": "Manufacturing",
+          "status": "inactive",
+          "since": "2026-02-02"
+        },
+        "glance": [
+          {
+            "section": "risk",
+            "state": "ASSESSED",
+            "count": 0
+          },
+          {
+            "section": "support",
+            "state": "NONE_RECORDED",
+            "count": 0
+          },
+          {
+            "section": "deals",
+            "state": "NONE_RECORDED",
+            "count": 0
+          },
+          {
+            "section": "projects",
+            "state": "NONE_RECORDED",
+            "count": 0
+          },
+          {
+            "section": "contract",
+            "state": "NONE_RECORDED",
+            "count": 0
+          },
+          {
+            "section": "people",
+            "state": "RECORDED",
+            "count": 2
+          },
+          {
+            "section": "documents",
+            "state": "NONE_RECORDED",
+            "count": 0
+          },
+          {
+            "section": "timeline",
+            "state": "RECORDED",
+            "count": 1
+          }
+        ],
+        "risk": {
+          "state": "ASSESSED",
+          "band": "NONE",
+          "executive_worthy": false,
+          "satisfied_rules": [],
+          "briefs": []
+        },
+        "support": {
+          "state": "NONE_RECORDED",
+          "counts": {
+            "total": 0,
+            "open": 0,
+            "open_high_priority": 0,
+            "high_priority_total": 0,
+            "sla_breaches": 0,
+            "open_high_priority_sla_breaches": 0
+          },
+          "policy_escalation": false,
+          "busiest_window": null,
+          "tickets": []
+        },
+        "deals": {
+          "state": "NONE_RECORDED",
+          "open": [],
+          "closed": [],
+          "native_totals": [],
+          "base_total": null,
+          "fx": {
+            "base_currency": "INR",
+            "rate_set_version": "1",
+            "rate_as_of_date": "2026-10-01",
+            "standing": "STATED_ASSUMPTION",
+            "source_note": "Owner-authored illustrative rates for VS-02 deterministic demo calculations and acceptance testing; not sourced from a live market feed.",
+            "missing_currencies": []
+          }
+        },
+        "projects": {
+          "state": "NONE_RECORDED",
+          "projects": []
+        },
+        "contract": {
+          "state": "NONE_RECORDED",
+          "contracts": []
+        },
+        "people": {
+          "state": "RECORDED",
+          "people": [
+            {
+              "id": "EMP-007",
+              "name": "Vikram Pillai",
+              "title": "Account Executive",
+              "department": "Sales",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "ACCOUNT_OWNER",
+                  "of": [
+                    "CUST-002"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "customers.owner_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-002",
+              "name": "Isha Khan",
+              "title": "VP Sales",
+              "department": "Sales",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "MANAGER",
+                  "of": [
+                    "EMP-007"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "employees.manager_source_id"
+                }
+              ]
+            }
+          ]
+        },
+        "documents": {
+          "state": "NONE_RECORDED",
+          "documents": []
+        },
+        "timeline": {
+          "state": "RECORDED",
+          "past": [
+            {
+              "date": "2026-02-02",
+              "kind": "CUSTOMER_SINCE",
+              "entity": "customers",
+              "id": "CUST-002",
+              "basis": "RECORDED"
+            }
+          ],
+          "ahead": [],
+          "later_records": 0
+        },
+        "data_quality": [],
+        "limitations": [
+          "RECORDS_AS_SNAPSHOT",
+          "ABSENCE_OF_RECORD",
+          "NO_ACTUAL_CLOSE_DATE",
+          "FX_STATED_ASSUMPTION",
+          "SOURCE_STATED_PROBABILITY",
+          "BUDGET_WITHOUT_CURRENCY",
+          "CONTRACT_DATES_WORKED_OUT",
+          "DOCUMENTS_NAME_THE_CUSTOMER",
+          "DECISIONS_AS_RECORDED_NOW"
+        ]
+      },
+      "references": {
+        "assessment_id": "cac7fa0b-5a68-495d-8e16-bd500cbee616",
+        "briefs": []
+      },
+      "limitation_texts": [
+        {
+          "code": "RECORDS_AS_SNAPSHOT",
+          "text": "Records are those of the data snapshot. as_of decides which tickets and dated events are shown and whether a ticket was open; it does not rewind deals, projects, people or documents."
+        },
+        {
+          "code": "ABSENCE_OF_RECORD",
+          "text": "\"None recorded\" means that source system csv_demo holds no such record. It does not mean that none exists."
+        },
+        {
+          "code": "NO_ACTUAL_CLOSE_DATE",
+          "text": "A closed deal carries an expected close date only, so no closing is on the timeline."
+        },
+        {
+          "code": "FX_STATED_ASSUMPTION",
+          "text": "INR amounts use rate set 1, stated for 2026-10-01. The rates are an assumption, not a market quotation, and are not matched to as_of."
+        },
+        {
+          "code": "SOURCE_STATED_PROBABILITY",
+          "text": "Weighted amounts multiply each amount by the probability the source system states. They are not a forecast."
+        },
+        {
+          "code": "BUDGET_WITHOUT_CURRENCY",
+          "text": "A project budget is recorded without a currency, so it is neither converted nor added."
+        },
+        {
+          "code": "CONTRACT_DATES_WORKED_OUT",
+          "text": "Renewal and notice dates are worked out from the contract's stated effective date, term and notice period. They are arithmetic, not legal advice, and take no account of a notice or amendment that is not on file."
+        },
+        {
+          "code": "DOCUMENTS_NAME_THE_CUSTOMER",
+          "text": "A document is listed only when its text holds the customer's id or full name."
+        },
+        {
+          "code": "DECISIONS_AS_RECORDED_NOW",
+          "text": "A brief's decision status is the one recorded now, not the one at as_of."
+        }
+      ],
+      "citations": {
+        "customer": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-002",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-002",
+            "field": "industry"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-002",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-002",
+            "field": "segment"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-002",
+            "field": "status"
+          }
+        ],
+        "risk": [],
+        "support": [],
+        "deals": [],
+        "projects": [],
+        "contract": [],
+        "people": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-002",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "title"
+          }
+        ],
+        "documents": [],
+        "timeline": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-002",
+            "field": "created_at"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/accounts/CUST-007?as_of=2026-09-19&source_system=csv_demo",
+    "status": 200,
+    "body": {
+      "account_hash": "1638257e250ce4dc1fd28bcf64d5bea76aa4c1c2e47c884a3cfb7bc75e23a800",
+      "view": {
+        "view_version": 1,
+        "scope": {
+          "source_system": "csv_demo",
+          "as_of": "2026-09-19",
+          "layer1_fingerprint": "1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00",
+          "as_of_source": "EXPLICIT",
+          "entity_counts": {
+            "organizations": 1,
+            "employees": 24,
+            "customers": 50,
+            "deals": 44,
+            "projects": 22,
+            "support_tickets": 80,
+            "documents": 12
+          }
+        },
+        "versions": {
+          "rules_version": 1,
+          "linker_version": "1",
+          "rate_set_version": "1"
+        },
+        "customer": {
+          "id": "CUST-007",
+          "name": "Meridian Textiles",
+          "segment": "SMB",
+          "industry": "Manufacturing",
+          "status": "active",
+          "since": "2023-03-08"
+        },
+        "glance": [
+          {
+            "section": "risk",
+            "state": "UNASSESSED",
+            "count": null
+          },
+          {
+            "section": "support",
+            "state": "RECORDED",
+            "count": 5
+          },
+          {
+            "section": "deals",
+            "state": "RECORDED",
+            "count": 1
+          },
+          {
+            "section": "projects",
+            "state": "NONE_RECORDED",
+            "count": 0
+          },
+          {
+            "section": "contract",
+            "state": "RECORDED",
+            "count": 1
+          },
+          {
+            "section": "people",
+            "state": "RECORDED",
+            "count": 7
+          },
+          {
+            "section": "documents",
+            "state": "RECORDED",
+            "count": 3
+          },
+          {
+            "section": "timeline",
+            "state": "RECORDED",
+            "count": 14
+          }
+        ],
+        "risk": {
+          "state": "UNASSESSED",
+          "band": "UNASSESSED",
+          "executive_worthy": null,
+          "satisfied_rules": [],
+          "briefs": []
+        },
+        "support": {
+          "state": "RECORDED",
+          "counts": {
+            "total": 5,
+            "open": 4,
+            "open_high_priority": 3,
+            "high_priority_total": 4,
+            "sla_breaches": 5,
+            "open_high_priority_sla_breaches": 3
+          },
+          "policy_escalation": true,
+          "busiest_window": {
+            "start": "2026-08-18",
+            "end": "2026-08-31",
+            "count": 5,
+            "first_ticket": "2026-08-18",
+            "last_ticket": "2026-08-27",
+            "span_days": 9
+          },
+          "tickets": [
+            {
+              "id": "TKT-073",
+              "subject": "Dashboards take over 30 seconds to load",
+              "priority": "high",
+              "category": "performance",
+              "state": "RESOLVED",
+              "created": "2026-08-18",
+              "resolved": "2026-08-20",
+              "assignee": "EMP-020"
+            },
+            {
+              "id": "TKT-075",
+              "subject": "Nightly data sync times out",
+              "priority": "high",
+              "category": "performance",
+              "state": "OPEN",
+              "created": "2026-08-20",
+              "resolved": null,
+              "assignee": "EMP-018"
+            },
+            {
+              "id": "TKT-076",
+              "subject": "Webhook deliveries failing after upgrade",
+              "priority": "high",
+              "category": "integration",
+              "state": "OPEN",
+              "created": "2026-08-23",
+              "resolved": null,
+              "assignee": "EMP-021"
+            },
+            {
+              "id": "TKT-079",
+              "subject": "Invoice includes removed licences",
+              "priority": "medium",
+              "category": "billing",
+              "state": "OPEN",
+              "created": "2026-08-25",
+              "resolved": null,
+              "assignee": "EMP-017"
+            },
+            {
+              "id": "TKT-080",
+              "subject": "Month-end close blocked by slow exports",
+              "priority": "high",
+              "category": "performance",
+              "state": "OPEN",
+              "created": "2026-08-27",
+              "resolved": null,
+              "assignee": "EMP-020"
+            }
+          ]
+        },
+        "deals": {
+          "state": "RECORDED",
+          "open": [
+            {
+              "id": "DEAL-001",
+              "name": "Meridian Textiles - Seat Expansion",
+              "state": "OPEN_VALUED",
+              "stage": "negotiation",
+              "amount": "5361.44",
+              "currency": "USD",
+              "probability": "90",
+              "expected_close_date": "2027-03-05",
+              "owner": "EMP-007",
+              "native_weighted": "4825.3",
+              "base_unweighted": "455722.4",
+              "base_weighted": "410150.5"
+            }
+          ],
+          "closed": [],
+          "native_totals": [
+            {
+              "currency": "USD",
+              "unweighted": "5361.44",
+              "weighted": "4825.3"
+            }
+          ],
+          "base_total": {
+            "currency": "INR",
+            "unweighted": "455722.4",
+            "weighted": "410150.5"
+          },
+          "fx": {
+            "base_currency": "INR",
+            "rate_set_version": "1",
+            "rate_as_of_date": "2026-10-01",
+            "standing": "STATED_ASSUMPTION",
+            "source_note": "Owner-authored illustrative rates for VS-02 deterministic demo calculations and acceptance testing; not sourced from a live market feed.",
+            "missing_currencies": []
+          }
+        },
+        "projects": {
+          "state": "NONE_RECORDED",
+          "projects": []
+        },
+        "contract": {
+          "state": "RECORDED",
+          "contracts": [
+            {
+              "document_id": "DOC-006",
+              "title": "Master Services Agreement - Meridian Textiles",
+              "terms_state": "READ",
+              "effective_date": "2023-03-08",
+              "term_months": 36,
+              "notice_days": 90,
+              "first_renewal": "2026-03-08",
+              "next_renewal": "2027-03-08",
+              "notice_by": "2026-12-08",
+              "notice_state": "OPEN",
+              "quotes": [
+                {
+                  "text": "Effective date: 2023-03-08.",
+                  "start": 125,
+                  "end": 152
+                },
+                {
+                  "text": "Term: 36 months, renewing annually unless either party gives 90 days' written notice.",
+                  "start": 153,
+                  "end": 238
+                }
+              ]
+            }
+          ]
+        },
+        "people": {
+          "state": "RECORDED",
+          "people": [
+            {
+              "id": "EMP-007",
+              "name": "Vikram Pillai",
+              "title": "Account Executive",
+              "department": "Sales",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "ACCOUNT_OWNER",
+                  "of": [
+                    "CUST-007"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "customers.owner_source_id"
+                },
+                {
+                  "role": "DEAL_OWNER",
+                  "of": [
+                    "DEAL-001"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "deals.owner_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-017",
+              "name": "Tomas Sinha",
+              "title": "Support Engineer",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "TICKET_ASSIGNEE",
+                  "of": [
+                    "TKT-079"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "support_tickets.assignee_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-018",
+              "name": "Rahul Agarwal",
+              "title": "Support Engineer",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "TICKET_ASSIGNEE",
+                  "of": [
+                    "TKT-075"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "support_tickets.assignee_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-020",
+              "name": "Aditya Mathur",
+              "title": "Support Engineer",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "TICKET_ASSIGNEE",
+                  "of": [
+                    "TKT-073",
+                    "TKT-080"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "support_tickets.assignee_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-021",
+              "name": "Rohan Rao",
+              "title": "Support Engineer",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "TICKET_ASSIGNEE",
+                  "of": [
+                    "TKT-076"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "support_tickets.assignee_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-002",
+              "name": "Isha Khan",
+              "title": "VP Sales",
+              "department": "Sales",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "MANAGER",
+                  "of": [
+                    "EMP-007"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "employees.manager_source_id"
+                }
+              ]
+            },
+            {
+              "id": "EMP-004",
+              "name": "Karan Kapoor",
+              "title": "Head of Customer Support",
+              "department": "Customer Support",
+              "status": "active",
+              "roles": [
+                {
+                  "role": "MANAGER",
+                  "of": [
+                    "EMP-017",
+                    "EMP-018",
+                    "EMP-020",
+                    "EMP-021"
+                  ],
+                  "basis": "SOURCE_KEY_JOIN",
+                  "carrier_field": "employees.manager_source_id"
+                }
+              ]
+            }
+          ]
+        },
+        "documents": {
+          "state": "RECORDED",
+          "documents": [
+            {
+              "id": "DOC-005",
+              "title": "Support Ticket Trends August 2026",
+              "type": "report",
+              "created": "2026-09-01",
+              "updated": "2026-09-01",
+              "links": [
+                {
+                  "basis": "EXACT_NAME",
+                  "matched_token": "Meridian Textiles",
+                  "start": 171,
+                  "end": 188
+                },
+                {
+                  "basis": "ID_TOKEN",
+                  "matched_token": "CUST-007",
+                  "start": 190,
+                  "end": 198
+                }
+              ]
+            },
+            {
+              "id": "DOC-006",
+              "title": "Master Services Agreement - Meridian Textiles",
+              "type": "contract",
+              "created": "2023-03-08",
+              "updated": "2023-03-08",
+              "links": [
+                {
+                  "basis": "EXACT_NAME",
+                  "matched_token": "Meridian Textiles",
+                  "start": 28,
+                  "end": 45
+                },
+                {
+                  "basis": "ID_TOKEN",
+                  "matched_token": "CUST-007",
+                  "start": 113,
+                  "end": 121
+                }
+              ]
+            },
+            {
+              "id": "DOC-009",
+              "title": "Account Review Notes - Meridian Textiles",
+              "type": "meeting_notes",
+              "created": "2026-08-30",
+              "updated": "2026-08-30",
+              "links": [
+                {
+                  "basis": "EXACT_NAME",
+                  "matched_token": "Meridian Textiles",
+                  "start": 23,
+                  "end": 40
+                },
+                {
+                  "basis": "ID_TOKEN",
+                  "matched_token": "CUST-007",
+                  "start": 76,
+                  "end": 84
+                }
+              ]
+            }
+          ]
+        },
+        "timeline": {
+          "state": "RECORDED",
+          "past": [
+            {
+              "date": "2023-03-08",
+              "kind": "CUSTOMER_SINCE",
+              "entity": "customers",
+              "id": "CUST-007",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2023-03-08",
+              "kind": "CONTRACT_EFFECTIVE",
+              "entity": "documents",
+              "id": "DOC-006",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2023-03-08",
+              "kind": "DOCUMENT_DATED",
+              "entity": "documents",
+              "id": "DOC-006",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-18",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-073",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-20",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-075",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-20",
+              "kind": "TICKET_RESOLVED",
+              "entity": "support_tickets",
+              "id": "TKT-073",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-23",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-076",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-25",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-079",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-27",
+              "kind": "TICKET_RAISED",
+              "entity": "support_tickets",
+              "id": "TKT-080",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-08-30",
+              "kind": "DOCUMENT_DATED",
+              "entity": "documents",
+              "id": "DOC-009",
+              "basis": "RECORDED"
+            },
+            {
+              "date": "2026-09-01",
+              "kind": "DOCUMENT_DATED",
+              "entity": "documents",
+              "id": "DOC-005",
+              "basis": "RECORDED"
+            }
+          ],
+          "ahead": [
+            {
+              "date": "2026-12-08",
+              "kind": "CONTRACT_NOTICE_BY",
+              "entity": "documents",
+              "id": "DOC-006",
+              "basis": "WORKED_OUT"
+            },
+            {
+              "date": "2027-03-05",
+              "kind": "DEAL_EXPECTED_CLOSE",
+              "entity": "deals",
+              "id": "DEAL-001",
+              "basis": "PLANNED"
+            },
+            {
+              "date": "2027-03-08",
+              "kind": "CONTRACT_RENEWAL",
+              "entity": "documents",
+              "id": "DOC-006",
+              "basis": "WORKED_OUT"
+            }
+          ],
+          "later_records": 0
+        },
+        "data_quality": [],
+        "limitations": [
+          "RECORDS_AS_SNAPSHOT",
+          "ABSENCE_OF_RECORD",
+          "NO_ACTUAL_CLOSE_DATE",
+          "FX_STATED_ASSUMPTION",
+          "SOURCE_STATED_PROBABILITY",
+          "BUDGET_WITHOUT_CURRENCY",
+          "CONTRACT_DATES_WORKED_OUT",
+          "DOCUMENTS_NAME_THE_CUSTOMER",
+          "DECISIONS_AS_RECORDED_NOW"
+        ]
+      },
+      "references": {
+        "assessment_id": null,
+        "briefs": []
+      },
+      "limitation_texts": [
+        {
+          "code": "RECORDS_AS_SNAPSHOT",
+          "text": "Records are those of the data snapshot. as_of decides which tickets and dated events are shown and whether a ticket was open; it does not rewind deals, projects, people or documents."
+        },
+        {
+          "code": "ABSENCE_OF_RECORD",
+          "text": "\"None recorded\" means that source system csv_demo holds no such record. It does not mean that none exists."
+        },
+        {
+          "code": "NO_ACTUAL_CLOSE_DATE",
+          "text": "A closed deal carries an expected close date only, so no closing is on the timeline."
+        },
+        {
+          "code": "FX_STATED_ASSUMPTION",
+          "text": "INR amounts use rate set 1, stated for 2026-10-01. The rates are an assumption, not a market quotation, and are not matched to as_of."
+        },
+        {
+          "code": "SOURCE_STATED_PROBABILITY",
+          "text": "Weighted amounts multiply each amount by the probability the source system states. They are not a forecast."
+        },
+        {
+          "code": "BUDGET_WITHOUT_CURRENCY",
+          "text": "A project budget is recorded without a currency, so it is neither converted nor added."
+        },
+        {
+          "code": "CONTRACT_DATES_WORKED_OUT",
+          "text": "Renewal and notice dates are worked out from the contract's stated effective date, term and notice period. They are arithmetic, not legal advice, and take no account of a notice or amendment that is not on file."
+        },
+        {
+          "code": "DOCUMENTS_NAME_THE_CUSTOMER",
+          "text": "A document is listed only when its text holds the customer's id or full name."
+        },
+        {
+          "code": "DECISIONS_AS_RECORDED_NOW",
+          "text": "A brief's decision status is the one recorded now, not the one at as_of."
+        }
+      ],
+      "citations": {
+        "customer": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "industry"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "segment"
+          },
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "status"
+          }
+        ],
+        "risk": [],
+        "support": [
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "subject"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "subject"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "subject"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "subject"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "category"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "priority"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "subject"
+          }
+        ],
+        "deals": [
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "amount"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "currency"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "customer_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "expected_close_date"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "is_active"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "probability"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "stage"
+          }
+        ],
+        "projects": [],
+        "contract": [
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "document_type"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "title"
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-006",
+            "start": 125,
+            "end": 152
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-006",
+            "start": 153,
+            "end": 238
+          }
+        ],
+        "people": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "owner_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-002",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-004",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-007",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-017",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-017",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-017",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-017",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-017",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-018",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-020",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "department"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "manager_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "name"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "status"
+          },
+          {
+            "kind": "record",
+            "entity": "employees",
+            "id": "EMP-021",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "assignee_source_id"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "assignee_source_id"
+          }
+        ],
+        "documents": [
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-005",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-005",
+            "field": "document_type"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-005",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-005",
+            "field": "updated_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "document_type"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "updated_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-009",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-009",
+            "field": "document_type"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-009",
+            "field": "title"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-009",
+            "field": "updated_at"
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-005",
+            "start": 171,
+            "end": 188
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-005",
+            "start": 190,
+            "end": 198
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-006",
+            "start": 28,
+            "end": 45
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-006",
+            "start": 113,
+            "end": 121
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-009",
+            "start": 23,
+            "end": 40
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-009",
+            "start": 76,
+            "end": 84
+          }
+        ],
+        "timeline": [
+          {
+            "kind": "record",
+            "entity": "customers",
+            "id": "CUST-007",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "deals",
+            "id": "DEAL-001",
+            "field": "expected_close_date"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-005",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-006",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "documents",
+            "id": "DOC-009",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-073",
+            "field": "resolved_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-075",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-076",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-079",
+            "field": "created_at"
+          },
+          {
+            "kind": "record",
+            "entity": "support_tickets",
+            "id": "TKT-080",
+            "field": "created_at"
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-006",
+            "start": 125,
+            "end": 152
+          },
+          {
+            "kind": "document",
+            "document_id": "DOC-006",
+            "start": 153,
+            "end": 238
+          }
+        ]
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/accounts/CUST-999?as_of=2026-09-18&source_system=csv_demo",
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "CUSTOMER_NOT_FOUND",
+        "message": "customer does not exist in the source system",
+        "details": null,
+        "request_id": "6235f915a05e49808c00d311cc010848"
+      }
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/accounts/CUST-007",
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "INVALID_REQUEST",
+        "message": "request validation failed",
+        "details": [
+          {
+            "loc": [
+              "query",
+              "as_of"
+            ],
+            "message": "Field required",
+            "type": "missing"
+          }
+        ],
+        "request_id": "fd294701718e4637bc3c0e57274762f6"
+      }
+    }
+  }
+]

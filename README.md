@@ -1261,12 +1261,12 @@ Run everything:
 make test
 ```
 
-`make test` runs `pytest` over `tests/`, which is 11226 tests in four layers
+`make test` runs `pytest` over `tests/`, which is 11227 tests in four layers
 (spec Section 15). The layers differ in what they need, so select them by path:
 
 | Layer | Command | Tests | Needs |
 |---|---|---|---|
-| Unit | `pytest tests/unit` | 9161 | nothing |
+| Unit | `pytest tests/unit` | 9162 | nothing |
 | Connector contract | `pytest tests/contract` | 185 | nothing |
 | Database integration | `pytest tests/integration` | 1690 | PostgreSQL |
 | End-to-end | `pytest tests/e2e` | 190 | PostgreSQL |
@@ -1380,7 +1380,7 @@ dataset, step A–C reports how many records it found and steps E–F report `NO
 | Validation | The bad fixture produces structured errors and quarantine | `validation`: `PARTIAL_SUCCESS`, structured errors readable at `GET /ingestion/runs/{id}/errors`, and every non-rejected fixture row still queryable |
 | API | Canonical records are queryable with pagination | `api_query`: `limit`/`offset` are echoed, `total` is stable across pages and pages do not overlap |
 | Safety | No source write operations are executed | `read_only`: all 14 committed source files are byte-identical (SHA-256) after the scenario. Structurally: no connector exposes a write method, no connector module names a mutating HTTP verb, and the live mock source records only `GET` (`tests/contract/`) |
-| Tests | All required automated tests pass | `make test` — 11226 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
+| Tests | All required automated tests pass | `make test` — 11227 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
 | Reproducibility | A clean rebuild reproduces the same demo behaviour | Step O: `make docker-down && make docker-build && make docker-up`, then run the command again. The dataset regenerates byte-identically, canonical ids are UUID5 of the source identity, and record hashes cover normalized business fields only |
 | Documentation | The README enables a new developer to run Layer 1 | [Prerequisites](#prerequisites) → [Environment Setup](#environment-setup) → [Running with Docker Compose](#running-with-docker-compose) or [Running Locally](#running-locally-without-docker) → [Ingestion Commands](#ingestion-commands) → [API Usage Examples](#api-usage-examples) → [Test Commands](#test-commands) |
 
@@ -1890,7 +1890,7 @@ verify-vs03: 13 passed, 0 failed, 1 skipped
 The checks are reported in this order. V3.2 compares the pages read before the assessment with those
 read after it, and the later checks examine the pages read after it. The plan's §9 lists what must
 be true before the slice is done, and the third column names the item each check proves. Item 9 is
-the screen, which is not built yet.
+[the screen](#the-vs-03-screen), which the frontend's browser tests prove.
 
 | Check | Name | §9 item | Passes when |
 |---|---|---|---|
@@ -1908,6 +1908,18 @@ the screen, which is not built yet.
 | V3.12 | `named_tests` | – | A short fixed list of named tests passes. They prove what needs changed data: a missing exchange rate removes only the converted amounts, a decision changes the hash, another process gets the same hash, and two source systems are never mixed |
 | V3.13 | `earlier_slices` | 8 | `scripts/vs01_acceptance.py` and `scripts/vs02_acceptance.py`, run one after the other, both exit 0 |
 | V3.14 | `regression` | – | Only with `--with-tests`: the full suite passes with nothing skipped, `app/` coverage is 100%, ruff and mypy report their baseline counts, the secret scan reports 0 and there is one head |
+
+### The VS-03 screen
+
+[The frontend](#frontend-and-demo) shows the page as a screen. In the office it belongs to
+ACCOUNT_AGENT, in the Account 360 room, and Classic view shows the same page without the office. Pick a
+customer there, or click a customer's name in the CEO inbox or in the pipeline panel. The page
+follows the date in the top bar.
+
+| View | Address |
+|---|---|
+| Office | `/?agent=account&customer=CUST-007` |
+| Classic | `/classic/agents/account?customer=CUST-007` |
 
 ### VS-03 limitations
 
@@ -1936,8 +1948,8 @@ the screen, which is not built yet.
   added to it.
 - A customer whose id contains `/` cannot be opened, because the address ends there. No customer in
   the demo dataset has such an id.
-- There is no screen yet. Until it is built (the plan's M4), the page can only be read through the
-  API.
+- The screen shows one customer at a time. While the top bar's date is **Auto**, it waits for an
+  assessment run to give it a date.
 - There is no export, no comparison of customers and no history of past pages. The page is worked
   out again on every request and is not stored.
 - There is no login. Anyone who can reach the API can open any customer's page, which gives people's

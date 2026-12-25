@@ -6,13 +6,13 @@
     "body": {
       "items": [
         {
-          "run_id": "064b9e35-1880-4ed1-9724-f521be153d18",
+          "run_id": "4b098603-e7e1-44c2-a36e-e8a9af8a43b8",
           "source_system": "csv_demo",
           "source_entity": null,
           "mode": "full",
           "status": "SUCCESS",
-          "started_at": "2026-12-24T16:38:03.792097Z",
-          "finished_at": "2026-12-24T16:38:04.013496Z",
+          "started_at": "2026-12-25T07:10:30.400692Z",
+          "finished_at": "2026-12-25T07:10:30.704550Z",
           "records_fetched": 233,
           "records_raw_persisted": 233,
           "records_inserted": 233,
@@ -32,16 +32,16 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/ingestion/runs/064b9e35-1880-4ed1-9724-f521be153d18",
+    "path": "/api/v1/ingestion/runs/4b098603-e7e1-44c2-a36e-e8a9af8a43b8",
     "status": 200,
     "body": {
-      "run_id": "064b9e35-1880-4ed1-9724-f521be153d18",
+      "run_id": "4b098603-e7e1-44c2-a36e-e8a9af8a43b8",
       "source_system": "csv_demo",
       "source_entity": null,
       "mode": "full",
       "status": "SUCCESS",
-      "started_at": "2026-12-24T16:38:03.792097Z",
-      "finished_at": "2026-12-24T16:38:04.013496Z",
+      "started_at": "2026-12-25T07:10:30.400692Z",
+      "finished_at": "2026-12-25T07:10:30.704550Z",
       "records_fetched": 233,
       "records_raw_persisted": 233,
       "records_inserted": 233,
@@ -56,7 +56,7 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/ingestion/runs/064b9e35-1880-4ed1-9724-f521be153d18/errors?limit=500&offset=0",
+    "path": "/api/v1/ingestion/runs/4b098603-e7e1-44c2-a36e-e8a9af8a43b8/errors?limit=500&offset=0",
     "status": 200,
     "body": {
       "items": [],

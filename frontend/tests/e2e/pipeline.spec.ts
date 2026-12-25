@@ -5,10 +5,9 @@
  * `<database>_frontend_e2e`. Every expected figure is read from the API in the test and formatted
  * in the test, never by the frontend's own formatters.
  *
- * This file runs in the last project (playwright.config.ts). Its final test assesses 2026-09-17,
- * a date no other spec reads, and nothing runs after it. What the earlier specs write does not
- * reach a pipeline view: decisions are no part of one, Classic's Auto run assesses 2026-08-27, and
- * life's ingestion run is a NOOP.
+ * This file runs after life (playwright.config.ts). Its final test assesses 2026-09-17, a date no
+ * other spec reads. What the earlier specs write does not reach a pipeline view: decisions are no
+ * part of one, Classic's Auto run assesses 2026-08-27, and life's ingestion run is a NOOP.
  */
 
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
@@ -16,7 +15,7 @@ import { expect, type APIRequestContext, type Locator, type Page } from '@playwr
 import type { PipelineViewResponse } from '../../src/api/schemas/pipeline';
 import { COPY, fill } from '../../src/copy';
 
-import { apiUrl, baseUrl, expectAccessible, test } from './support';
+import { apiUrl, baseUrl, expectAccessible, meet, test } from './support';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -297,6 +296,9 @@ test.describe('in the office (§4)', () => {
 test.describe('the "NEW HIRE!" ceremony (spec §9.13)', () => {
   test.use({ tourSeen: false, staffMet: false });
 
+  // ACCOUNT_AGENT joined later and is welcomed next, which account.spec.ts covers.
+  test.beforeEach(({ page }) => meet(page, ['account']));
+
   const welcome = (page: Page) => page.getByRole('status', { name: 'New hire' });
   const sign = (page: Page) => page.locator('[data-bubble="welcome"]');
 
@@ -372,7 +374,7 @@ test.describe('without a normal answer (§2)', () => {
     expect(asked).toEqual([]);
   });
 
-  // This test writes: it assesses 2026-09-17. Keep it last in the last project.
+  // This test writes: it assesses 2026-09-17. Keep it last in this file.
   test('a date without an assessment says so, and a run from the panel brings the bands', async ({
     page,
     request,
