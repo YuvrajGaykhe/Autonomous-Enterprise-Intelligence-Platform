@@ -2,7 +2,8 @@
 
 **Version:** v1, 2026-12-24
 **Status:** APPROVED by the owner on 2026-12-24, with D1 to D4 as recommended and §6's edits. M1 is
-approved (§7.1). M2 is built and waits for the owner's approval (§7.2). Appendix A holds the contract.
+approved (§7.1), and so is M2 (§7.2). M3 is built and waits for the owner's approval (§7.3). Appendix A
+holds the contract.
 **Baseline:** `main` at `4dc5d72` (VS-02 closed, pipeline screen merged)
 **Brief:** `AI_CEO_POST_LAYER1_STRATEGY.md` §10.3. Where this plan goes further, §10 asks.
 
@@ -168,6 +169,54 @@ ruff 69 and mypy 9, unchanged; the secret scan at 0; one migration head, `070e49
 - **Two frozen tests beyond §6,** `test_g2_secret_canary.py` and `test_vs02_api.py`, were approved by the
   owner during M2.
 - **Gate:** 10993 tests (9058 unit, 185 contract, 1656 integration, 94 end-to-end), 0 failed, 0 skipped;
+  `app/` coverage 100% over 9328 statements; ruff 69, mypy 9; secret scan 0; head `070e4968a497`.
+  `make verify-vs01` and `make verify-vs02` pass, and VS-01's three payload hashes are unchanged. Measured
+  as in §7.1.
+
+### 7.3 M3 record (2026-12-25)
+
+- **Built:** `scripts/vs03_acceptance.py` and `make verify-vs03`, the README section, and the mutation audit.
+- **§9 items 1 to 8 pass in one run** of `make verify-vs03`: 13 passed, 0 failed, 1 skipped. The skipped
+  check is the full test suite, which runs with `--with-tests`. The command takes about five minutes, most of
+  it for VS-01's and VS-02's own commands, which it runs as item 8 asks. Two runs print the same report.
+- **It takes no expected value from the account code.** Each one is a literal from this plan, or comes from
+  VS-01's assessments, VS-02's view or the entity routes. VS-01 stores no ticket total, so that one count is
+  compared with the ticket records.
+- **Each live check is shown to fail:** the end-to-end tests alter one served value at a time and name every
+  check that must then fail.
+- **The mutation audit** made 712 deliberate faults in throwaway copies, from three lists fixed before their
+  first run. No fault went unexplained, and none exposed a defect.
+
+| Target | Faults | Caught by the tests of M1 and M2 | Caught by a new test | Proved to change nothing |
+|---|---|---|---|---|
+| `contract_terms.py` | 91 | 87 | 3 | 1 |
+| `timeline.py` | 90 | 88 | 2 | 0 |
+| `people.py` | 83 | 79 | 4 | 0 |
+| `view.py` | 242 | 205 | 29 | 8 |
+| `facts.py` | 64 | 58 | 5 | 1 |
+| `account_queries.py` | 63 | 39 | 22 | 2 |
+| `service.py` | 34 | 20 | 14 | 0 |
+| The route | 40 | 35 | 5 | 0 |
+| The edge `project_owned_by` | 5 | 5 | 0 | 0 |
+| **All** | **712** | **616** | **84** | **12** |
+
+- **The new tests** are `tests/unit/test_vs03_mutation_closure.py` and
+  `tests/integration/test_vs03_account_closure.py`; each docstring names the faults it catches. The response
+  types had their own 1284 faults in M2. The lists and tools are not in the repository. The sha256 of each list:
+  contract terms, timeline and people `3d19bb39544cae0926b61f7e14b7bdec8b6d865b593d9e259be72488a81a7f55`; the view
+  `d4cb78993f6fb44f05957944bab36d865641a1f5a98f22a11214fa24de93601b`; the rest
+  `b9854de2b65133b67af9a922615ccfb0af47a85876b2f300f274610fb3648fe3`.
+- **The 12 that change nothing:** CT021 (a wider digit pattern, which the date reader refuses); AV077, AV101,
+  AV156, AV187, AV224, AV235, AV237 and AV241 (conditions and limits that no built account can reach); FA047
+  (an order that no reader sees); RD014 and RD063 (a second row that a unique constraint forbids).
+- **Of §6's edits, two were not needed:** `test_m1_boundary.py` and `test_g2_security_boundary.py` pass as they
+  are, because the command reuses VS-02's and imports nothing from `app`.
+- **The README section stands after "Frontend and demo",** because the frozen `test_vs02_readme.py` keeps VS-02
+  and that section together.
+- **Found in a frozen file and left alone:** the commands of VS-01 and VS-02 do not limit the length of the
+  configured database's name. PostgreSQL cuts names at 63 characters, so with a name of exactly 63 they would
+  recreate the configured database itself. VS-03's command refuses such a name.
+- **Gate:** 11226 tests (9161 unit, 185 contract, 1690 integration, 190 end-to-end), 0 failed, 0 skipped;
   `app/` coverage 100% over 9328 statements; ruff 69, mypy 9; secret scan 0; head `070e4968a497`.
   `make verify-vs01` and `make verify-vs02` pass, and VS-01's three payload hashes are unchanged. Measured
   as in §7.1.
