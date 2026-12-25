@@ -1,7 +1,7 @@
 # Deployment of VS-02 and VS-03 — short plan
 
 **Version:** v1, 2026-12-25
-**Status:** PROPOSED. Nothing is deployed until the owner approves.
+**Status:** APPROVED by the owner on 2026-12-25.
 **Target:** https://ai-ceo-hq-chi.vercel.app, the Vercel project `ai-ceo-hq`
 **Source:** `main` at `5ac5ff7`, and step 1's commit on top of it
 

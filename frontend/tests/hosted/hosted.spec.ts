@@ -1,7 +1,7 @@
 /**
  * F5's gate against the deployed site (spec §14 F5, AC-F-10, D-F-8): one origin for the frontend
- * and the API with no CORS, the clean demo dataset, the brief, an approval, and the mock sources'
- * honest caption. `@clean` tests only read; the `@write` test records one approval.
+ * and the API with no CORS, the clean demo dataset, the brief, the pipeline, a customer's account, an
+ * approval, and the mock sources' honest caption. `@clean` tests only read; the `@write` test records one approval.
  */
 
 import { readFileSync } from 'node:fs';
@@ -21,6 +21,10 @@ const PAYLOAD_HASHES: Record<string, string> = {
   'CUST-036': 'a6240ac1edd4890724568adc7a8bd8f99add305638b9dcb179429ae67d06b637',
 };
 const FINGERPRINT = '1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00';
+
+/** The pipeline view and CUST-007's account over the same data, as the recorded responses hold them. */
+const VIEW_HASH = '614e0ff8add026aced83db9b44a416f43798885b9ea523bf15fbee3e73c572e8';
+const ACCOUNT_HASH = '9b563cf1b4cea2cef1a6e45368c90d03e781b1142f71664766007a6fc9f34294';
 
 const GOLDEN = readFileSync(
   resolve(import.meta.dirname, '../../../tests/golden/vs01_cust007_brief.txt'),
@@ -116,6 +120,35 @@ test('shows the inbox, and says the mock sources run in local mode only @clean',
   }
   await page.goto('/classic/agents/csv_demo');
   await expect(page.getByRole('region', { name: 'Health check' })).toContainText('healthy');
+});
+
+test('answers with the pipeline of VS-02, and shows it @clean', async ({ page, request }) => {
+  const pipeline = await json<{ view_hash: string }>(
+    request,
+    '/api/v1/pipeline/view?as_of=2026-09-18&source_system=csv_demo',
+  );
+  expect(pipeline.view_hash).toBe(VIEW_HASH);
+
+  await page.goto('/classic/agents/pipeline?as_of=2026-09-18');
+  await expect(page.getByRole('main')).toContainText('INR 73,442,577.10');
+});
+
+test("answers with a customer's account of VS-03, and opens it from the inbox @clean", async ({
+  page,
+  request,
+}) => {
+  const account = await json<{ account_hash: string }>(
+    request,
+    '/api/v1/accounts/CUST-007?as_of=2026-09-18&source_system=csv_demo',
+  );
+  expect(account.account_hash).toBe(ACCOUNT_HASH);
+  expect((await request.get('/api/v1/accounts/CUST-999?as_of=2026-09-18')).status()).toBe(404);
+
+  await page.goto('/classic/inbox?as_of=2026-09-18');
+  await page.getByRole('link', { name: 'Open the account of Meridian Textiles' }).click();
+  const glance = page.getByRole('region', { name: 'At a glance' });
+  await expect(glance).toContainText('5 tickets, 4 open (3 high priority)');
+  await expect(glance).toContainText('1 open deal, USD 5,361.44');
 });
 
 test('records an approval of CUST-007 @write', async ({ page, request }) => {
