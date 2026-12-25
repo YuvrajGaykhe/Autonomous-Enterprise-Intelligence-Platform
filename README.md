@@ -922,6 +922,7 @@ served at `/docs` and the schema at `/openapi.json`. The examples assume the API
 | POST | `/api/v1/risk/briefs/{brief_id}/decision` | Record an `APPROVED` or `REJECTED` decision on a brief | `201` |
 | GET | `/api/v1/risk/briefs/{brief_id}/decisions` | A brief's decision history, from its first decision to its head | `200` |
 | GET | `/api/v1/pipeline/view` | The open pipeline of one source system at one date (`as_of`, `source_system`) | `200` |
+| GET | `/api/v1/accounts/{customer_id}` | One customer's account at one date, by its source id (`as_of`, `source_system`) | `200` |
 
 `entity_type` is one of `organizations`, `employees`, `customers`, `deals`, `projects`,
 `support_tickets` or `documents`.
@@ -1140,6 +1141,51 @@ curl 'http://localhost:8000/api/v1/pipeline/view?as_of=2026-09-18'
   the demo dataset once 2026-09-18 has been assessed.
 - **Decimals**: amounts, rates and shares are JSON strings, never floats.
 
+### Customer account
+
+```bash
+curl 'http://localhost:8000/api/v1/accounts/{customer_id}?as_of=2026-09-18'
+# With CUST-007 as the customer_id:
+# {"account_hash": "9b563cf1...",
+#  "view": {"view_version": 1,
+#           "scope": {"source_system": "csv_demo", "as_of": "2026-09-18", ...}, ...,
+#           "customer": {"id": "CUST-007", "name": "Meridian Textiles", "segment": "SMB", ...},
+#           "glance": [{"section": "risk", "state": "ASSESSED", "count": 6}, ...],
+#           "risk": {"state": "ASSESSED", "band": "CRITICAL", "executive_worthy": true, ...,
+#                    "briefs": [{..., "decision_status": "PENDING"}]},
+#           "support": {"state": "RECORDED", "counts": {"total": 5, "open": 4, ...}, ...},
+#           "deals": {"state": "RECORDED", ...,
+#             "native_totals": [{"currency": "USD", "unweighted": "5361.44", "weighted": "4825.3"}],
+#             "base_total": {"currency": "INR", "unweighted": "455722.4", "weighted": "410150.5"}, ...},
+#           "projects": {"state": "NONE_RECORDED", "projects": []},
+#           "contract": {"state": "RECORDED", "contracts": [{"document_id": "DOC-006", ...,
+#             "next_renewal": "2027-03-08", "notice_by": "2026-12-08", "notice_state": "OPEN", ...}]},
+#           "people": {...}, "documents": {...}, "timeline": {...}, ...},
+#  "references": {"assessment_id": "6040...", "briefs": [{"id": "c677...", ...}]},
+#  "limitation_texts": [...],
+#  "citations": {"customer": [...], "risk": [], "support": [...], ...}}
+```
+
+- **Request**: `customer_id` is the source system's own id, such as `CUST-007`. `as_of` is required
+  and not before 1900, and `source_system` is optional (default `csv_demo`). A customer that the source system does not
+  hold is `404 CUSTOMER_NOT_FOUND`.
+- **What it states**: the customer's risk, support tickets, deals, projects, contract, people,
+  documents and timeline. `as_of` decides which tickets and dated events are shown and whether a
+  ticket was open; other records are as stored now.
+- **Nothing recorded**: a section without records says `NONE_RECORDED`. Without a stored assessment
+  of the same scope and date, `risk` says `UNASSESSED`, which does not mean that there is no risk.
+- **Missing rate**: the request still succeeds. The deal keeps its own currency, its base amounts and
+  `base_total` are null, and a `DEAL_RATE_MISSING` note in `data_quality` names the currency.
+- **Contract dates**: `next_renewal` and `notice_by` are worked out from the effective date, term and
+  notice period that `quotes` holds in the contract's words. A contract whose terms cannot be read
+  says `NOT_READ` and has no dates.
+- **References and hash**: `account_hash` is the SHA-256 of the view's canonical JSON. The one above
+  is of the demo dataset once 2026-09-18 has been assessed and before its brief is decided; a decision
+  changes it. `references` holds the generated ids of the stored assessment and briefs, outside the
+  hash.
+- **Ids with a slash**: a customer id that contains `/` cannot be addressed, because the path ends
+  there. The answer is `404 NOT_FOUND`, also when the slash is sent as `%2F`.
+
 ### Error responses
 
 Every error has one shape, and the same `request_id` is sent in the `X-Request-ID` header (a
@@ -1164,7 +1210,7 @@ client-supplied `X-Request-ID` of 1–64 characters `[A-Za-z0-9._-]` is reused):
 | `ENTITY_NOT_FOUND` | 404 | No record of that entity type has the id (`details` names the `entity_type`) |
 | `ASSESSMENT_NOT_FOUND` | 404 | The risk assessment does not exist |
 | `BRIEF_NOT_FOUND` | 404 | The risk brief does not exist |
-| `CUSTOMER_NOT_FOUND` | 422 (`POST` body) | The customer `POST /risk/assessments` names is not in the assessment scope |
+| `CUSTOMER_NOT_FOUND` | 404 (path) · 422 (`POST` body) | The source system holds no customer with the id in the `/accounts` path, or the customer `POST /risk/assessments` names is not in the assessment scope |
 | `SCOPE_UNRESOLVED` | 422 (`POST` body) | `as_of` is `null` and the scope has no support ticket to resolve it from |
 | `PAYLOAD_HASH_CONFLICT` | 409 | `payload_hash` does not match the brief's decision payload (`details.reason` says which check failed) |
 | `DECISION_CONFLICT` | 409 | The decision does not extend the brief's history: `supersedes_id` must name its current head (`details.reason`) |
@@ -1215,15 +1261,15 @@ Run everything:
 make test
 ```
 
-`make test` runs `pytest` over `tests/`, which is 9824 tests in four layers
+`make test` runs `pytest` over `tests/`, which is 11247 tests in four layers
 (spec Section 15). The layers differ in what they need, so select them by path:
 
 | Layer | Command | Tests | Needs |
 |---|---|---|---|
-| Unit | `pytest tests/unit` | 8051 | nothing |
+| Unit | `pytest tests/unit` | 9182 | nothing |
 | Connector contract | `pytest tests/contract` | 185 | nothing |
-| Database integration | `pytest tests/integration` | 1494 | PostgreSQL |
-| End-to-end | `pytest tests/e2e` | 94 | PostgreSQL |
+| Database integration | `pytest tests/integration` | 1690 | PostgreSQL |
+| End-to-end | `pytest tests/e2e` | 190 | PostgreSQL |
 
 The unit and contract layers run with no database at all: the contract suite
 starts the mock-source in-process and reads the committed CSVs directly, so
@@ -1245,7 +1291,7 @@ prefer the path for that layer.
 | Unit | Field mapping, type coercion, identifier generation, record hashing, validation rules, configuration loading, pagination helpers, and the fail-loud guards behind each |
 | Connector contract | One suite run against all three real connectors over the same demo dataset: shared interface, agreement between `capabilities()` and `list_entities()`, deterministic pagination, `get_entity` round-trips, a shared failure vocabulary, and read-only behaviour proved by method names, static inspection and the live mock-source's request log |
 | Database integration | Migrations (single head, empty database to head, model/schema parity, reversible and repeatable), constraints (source identity uniqueness, provenance NOT NULL, foreign keys and their delete rules), upsert by source identity, and run tracking |
-| End-to-end | Demo source to ingestion to PostgreSQL to API query, entirely over HTTP; repeated ingestion without duplicate canonical identities; failure recovery for malformed rows, connector and network failures, database failures and partial batches; the acceptance scenario of [`make verify-layer1`](#layer-1-acceptance-checklist); and the VS-01 scenario of [`make verify-vs01`](#vs-01-customer-risk-and-executive-escalation) |
+| End-to-end | Demo source to ingestion to PostgreSQL to API query, entirely over HTTP; repeated ingestion without duplicate canonical identities; failure recovery for malformed rows, connector and network failures, database failures and partial batches; the acceptance scenario of [`make verify-layer1`](#layer-1-acceptance-checklist); the VS-01 scenario of [`make verify-vs01`](#vs-01-customer-risk-and-executive-escalation); the VS-02 scenario of [`make verify-vs02`](#vs-02-revenue-and-pipeline-intelligence); and the VS-03 scenario of [`make verify-vs03`](#vs-03-executive-account-360) |
 
 ### Related checks
 
@@ -1254,11 +1300,14 @@ make lint           # ruff over app/ tests/, mypy over app/
 make secret-scan    # scan tracked files for committed secrets
 make verify-layer1  # the acceptance scenario against a running stack
 make verify-vs01    # the VS-01 acceptance scenario on its own database
+make verify-vs02    # the VS-02 acceptance scenario on its own database
+make verify-vs03    # the VS-03 acceptance scenario on its own database
 ```
 
 `make lint` exits non-zero: it reports the project's known lint and type debt rather than
 suppressing it (see [Known Limitations](#known-limitations)). `make secret-scan`,
-`make verify-layer1` and `make verify-vs01` exit `0` when they pass.
+`make verify-layer1`, `make verify-vs01`, `make verify-vs02` and `make verify-vs03` exit `0` when
+they pass.
 
 Line coverage of `app/` is 100%:
 
@@ -1331,7 +1380,7 @@ dataset, step A–C reports how many records it found and steps E–F report `NO
 | Validation | The bad fixture produces structured errors and quarantine | `validation`: `PARTIAL_SUCCESS`, structured errors readable at `GET /ingestion/runs/{id}/errors`, and every non-rejected fixture row still queryable |
 | API | Canonical records are queryable with pagination | `api_query`: `limit`/`offset` are echoed, `total` is stable across pages and pages do not overlap |
 | Safety | No source write operations are executed | `read_only`: all 14 committed source files are byte-identical (SHA-256) after the scenario. Structurally: no connector exposes a write method, no connector module names a mutating HTTP verb, and the live mock source records only `GET` (`tests/contract/`) |
-| Tests | All required automated tests pass | `make test` — 9824 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
+| Tests | All required automated tests pass | `make test` — 11247 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
 | Reproducibility | A clean rebuild reproduces the same demo behaviour | Step O: `make docker-down && make docker-build && make docker-up`, then run the command again. The dataset regenerates byte-identically, canonical ids are UUID5 of the source identity, and record hashes cover normalized business fields only |
 | Documentation | The README enables a new developer to run Layer 1 | [Prerequisites](#prerequisites) → [Environment Setup](#environment-setup) → [Running with Docker Compose](#running-with-docker-compose) or [Running Locally](#running-locally-without-docker) → [Ingestion Commands](#ingestion-commands) → [API Usage Examples](#api-usage-examples) → [Test Commands](#test-commands) |
 
@@ -1687,9 +1736,10 @@ amounts and not from the rounded shares.
 
 ## Frontend and demo
 
-AI CEO HQ is the web frontend in `frontend/`: a pixel-art 3D office whose agents are the VS-01
-components, the CEO's inbox of briefs, and a plain Classic view of the same data. It reads and
-writes only through the routes under `/api/v1` and changes no backend code. Its specification is
+AI CEO HQ is the web frontend in `frontend/`: a pixel-art 3D office whose agents are the
+components of VS-01, VS-02 (`PIPELINE_AGENT`) and VS-03 (`ACCOUNT_AGENT`), the CEO's inbox of
+briefs, and a plain Classic view of the same data. It reads and writes only through the routes
+under `/api/v1` and changes no backend code. Its specification is
 `CONTEXT/FRONTEND_SPECIFICATION.md`, and `frontend/README.md` lists its npm commands.
 
 ### Running it locally
@@ -1763,6 +1813,148 @@ waits more than 7.
 
 The office needs a window at least 768 pixels wide. On a phone the site opens in Classic view,
 where steps 2 and 4 to 7 work the same from its pages.
+
+---
+
+## VS-03 Executive Account 360
+
+VS-03 is the third Layer 2 vertical slice. It answers one question for a CEO who is about to review
+a customer: what do we need to know about them? Give it a customer and a date, and it puts on one
+page what the platform holds about that customer: risk, support tickets, deals, projects, contract,
+people, documents and a timeline. Each section leads back to the stored records behind it, or says
+that nothing is recorded or assessed. The risk band is the one VS-01 stored, and the deal amounts
+are worked out by VS-02's own functions, so the page agrees with both. It gives no advice, score or
+prediction of its own. Asking for it changes no record. [Customer account](#customer-account)
+describes its one route and the answer. The design, the decisions behind it and its acceptance
+criteria are in `CONTEXT/VS03_IMPLEMENTATION_PLAN.md`.
+
+### What VS-03 needs
+
+The same as [VS-02](#what-vs-02-needs): a reachable PostgreSQL, whose address and credentials the
+command reads from `DATABASE_URL` or `POSTGRES_*`. It **never uses the development database** named
+there, and it needs no running API container.
+
+### Running the VS-03 acceptance command
+
+```bash
+make verify-vs03                        # every check except V3.14
+make verify-vs03 ARGS="--with-tests"    # also the full regression gate
+```
+
+`make verify-vs03` runs `python scripts/vs03_acceptance.py`. Each run drops and recreates its own
+acceptance database, `<database>_vs03` (`ai_ceo_layer1_vs03` on the default settings), migrates it,
+ingests `data/demo`, and serves the real application from the working tree on a loopback port. It
+then asks for the account of each of the 50 customers over HTTP three times: before one run of
+VS-01's assessment, after it, and once more to compare the bytes. That assessment is the only
+request it sends to its application that is not a read.
+
+V3.13 runs VS-01's and VS-02's own acceptance commands, which replace their databases,
+`<database>_vs01` and `<database>_vs02`. They and V3.12 also run pytest, which recreates the test
+suite's `<database>_test`. So do not run the command at the same time as the test suite or as
+another acceptance run on the same server.
+
+Options (pass through `ARGS="..."` with make):
+
+| Option | Purpose |
+|---|---|
+| `--with-tests` | Also run V3.14: the full test suite with coverage, ruff, mypy and the secret scan |
+| `--timeout SECONDS` | Per-request and server-start timeout (default 180) |
+
+Exit status: `0` no executed check failed (`SKIPPED` does not fail), `1` a check failed, `2` the
+scenario could not run, for the same reasons as
+[VS-02's command](#running-the-vs-02-acceptance-command) or because the application could not be
+loaded from the settings. The report goes to stdout and the run's log events go to stderr.
+
+The report is deterministic: it carries no run id, timestamp, duration or port, so two runs print
+the same lines. On the default settings it reports:
+
+```
+verify-vs03: V3.1  clean_dataset         PASS    sqlalchemy 2.0.59; head 070e4968a497; organizations 1, employees 24, customers 50, deals 44, projects 22, support_tickets 80, documents 12; 233 fetched, 0 rejected: SUCCESS then NOOP
+verify-vs03: V3.2  unassessed_accounts   PASS    50 accounts answered 200 before any assessment, each with risk UNASSESSED and a null count; the other 7 sections and their citations are what they are after it
+verify-vs03: V3.3  all_accounts          PASS    50 accounts of 8 sections in order over snapshot 1d891b0b, each ASSESSED; with records: support 35, deals 28, projects 16, contract 2, people 50, documents 3, timeline 50; every row is cited, every other section states NONE_RECORDED, and the glance agrees
+verify-vs03: V3.4  meridian_textiles     PASS    CUST-007 Meridian Textiles at 2026-09-18: CRITICAL by 6 rules, brief e93c29cf PENDING; 5 tickets in 9 days, 4 open, 3 of them high priority; DEAL-001 negotiation USD 5,361.44 (INR 455,722.40), 90%, expected 2027-03-05; projects NONE_RECORDED; DOC-006 effective 2023-03-08, 36 months, renews 2027-03-08, notice by 2026-12-08 (81 days, OPEN); 7 people; DOC-005, DOC-006, DOC-009; renewal 3 days after the expected close
+verify-vs03: V3.5  empty_accounts        PASS    8 customers without a deal, project or ticket (CUST-002, CUST-013, CUST-016, CUST-017, CUST-022, CUST-027, CUST-030, CUST-034): support, deals, projects, contract, documents each state NONE_RECORDED with a count of 0; each page still names the account owner and dates the customer
+verify-vs03: V3.6  determinism           PASS    2 requests for each of 50 customers returned the same bytes; sha256 of each served view's canonical JSON is its account_hash, 9b563cf1 for CUST-007
+verify-vs03: V3.7  citations             PASS    2965 record citations and 19 document spans over 50 accounts resolve through 6 entity routes to the value or the exact words the page states; no stated value is uncited
+verify-vs03: V3.8  same_numbers          PASS    50 customers: 5 support counts, the busiest window's count and the escalation state equal the signals VS-01 stored for each, and the ticket total equals the served tickets; bands (CRITICAL 1, NONE 47, WATCH 2), rules and 3 briefs equal the stored assessments; 30 open deals and 23 customers' totals equal VS-02's view
+verify-vs03: V3.9  isolation             PASS    44 deals, 22 projects, 80 tickets and 7 document ids over 50 pages are each their own customer's by the entity routes (a document belongs to the customers its text names); EMP-007 owns DOC-006 and DOC-007, and DOC-007 is on CUST-021's page and not on CUST-007's
+verify-vs03: V3.10 refusals              PASS    an unknown customer 404 CUSTOMER_NOT_FOUND; no date 422 INVALID_REQUEST; a date before 1900 422 INVALID_REQUEST; a blank source system 422 INVALID_REQUEST
+verify-vs03: V3.11 read_only             PASS    since before the first account request the row counts of 17 tables changed only by the assessment run's document_customer_links 11, risk_assessments 50, risk_briefs 3, risk_positions 15
+verify-vs03: V3.12 named_tests           PASS    6 passed: a missing rate removes the INR amounts only; a decision changes the hash; another process gives the same hash; another source system is never mixed in
+verify-vs03: V3.13 earlier_slices        PASS    scripts/vs01_acceptance.py exited 0: 10 passed, 0 failed, 1 skipped, 1 operator; scripts/vs02_acceptance.py exited 0: 15 passed, 0 failed, 2 skipped
+verify-vs03: V3.14 regression            SKIPPED not run; pass --with-tests
+verify-vs03: 13 passed, 0 failed, 1 skipped
+```
+
+### The VS-03 checks
+
+The checks are reported in this order. V3.2 compares the pages read before the assessment with those
+read after it, and the later checks examine the pages read after it. The plan's §9 lists what must
+be true before the slice is done, and the third column names the item each check proves. Item 9 is
+[the screen](#the-vs-03-screen), which the frontend's browser tests prove.
+
+| Check | Name | §9 item | Passes when |
+|---|---|---|---|
+| V3.1 | `clean_dataset` | – | The empty acceptance database is at the one head, and ingesting `data/demo` loads 233 rows with `SUCCESS`; ingesting it again changes nothing (`NOOP`) |
+| V3.2 | `unassessed_accounts` | 1 | Before any assessment, all 50 accounts answer `200` with risk `UNASSESSED` and no count for it, and every other section is already what it is after the assessment |
+| V3.3 | `all_accounts` | 1 | After the assessment, all 50 accounts have the eight sections in order; each section cites its records or states `NONE_RECORDED` with empty lists, and its line in `glance`, the summary at the top of the page, agrees with it. The risk section names the stored assessment and briefs instead |
+| V3.4 | `meridian_textiles` | 2 | The page of CUST-007 (Meridian Textiles) at 2026-09-18 shows exactly the values in the plan's §2, and its projects section says that none is recorded |
+| V3.5 | `empty_accounts` | 3 | Each of the 8 customers without a deal, project or ticket still gets a complete page: it says what is not recorded, and it names the account owner |
+| V3.6 | `determinism` | 4 | Two requests for the same customer return the same bytes, and hashing the served view gives the `account_hash` beside it |
+| V3.7 | `citations` | 5 | Every citation leads to a field of a record the API serves, or to the exact words in a document, and what is found there is what the page states; no stored value on a page is left without a citation |
+| V3.8 | `same_numbers` | 6 | For all 50 customers, the support counts, risk bands, rules and briefs equal what VS-01 stored, and the deal amounts and totals equal VS-02's view. VS-01 stores no total of tickets, so that one is counted from the served tickets |
+| V3.9 | `isolation` | 7 | No page holds another customer's record; DOC-007, another customer's contract, is never on Meridian's page, although the same person owns both customers' contracts |
+| V3.10 | `refusals` | – | An unknown customer is `404 CUSTOMER_NOT_FOUND`; a request without a date, with a date before 1900 or with a blank source system is `422` |
+| V3.11 | `read_only` | 8 | From before the first request for an account, only the assessment run changed the row count of any table |
+| V3.12 | `named_tests` | – | A short fixed list of named tests passes. They prove what needs changed data: a missing exchange rate removes only the converted amounts, a decision changes the hash, another process gets the same hash, and two source systems are never mixed |
+| V3.13 | `earlier_slices` | 8 | `scripts/vs01_acceptance.py` and `scripts/vs02_acceptance.py`, run one after the other, both exit 0 |
+| V3.14 | `regression` | – | Only with `--with-tests`: the full suite passes with nothing skipped, `app/` coverage is 100%, ruff and mypy report their baseline counts, the secret scan reports 0 and there is one head |
+
+### The VS-03 screen
+
+[The frontend](#frontend-and-demo) shows the page as a screen. In the office it belongs to
+ACCOUNT_AGENT, in the Account 360 room, and Classic view shows the same page without the office. Pick a
+customer there, or click a customer's name in the CEO inbox or in the pipeline panel. The page
+follows the date in the top bar.
+
+| View | Address |
+|---|---|
+| Office | `/?agent=account&customer=CUST-007` |
+| Classic | `/classic/agents/account?customer=CUST-007` |
+
+### VS-03 limitations
+
+- **The date does not rewind records.** It decides which tickets and dated events are shown, and
+  whether a ticket was open on that day. Deals, projects, people and documents are shown as they are
+  stored now, and so is the decision on a brief.
+- **"None recorded" is not "none exists".** It means only that this source system holds no such
+  record. In the same way, `UNASSESSED` means that no assessment is stored for this date and data,
+  not that there is no risk.
+- **Contract terms are read by two fixed patterns only**, one for the effective date and one for the
+  term and notice period. A contract worded in any other way is marked `NOT_READ` and gets no dates.
+- **Renewal and notice dates are arithmetic, not legal advice.** They follow from the words of the
+  contract on file and take no account of a notice or an amendment that is not on file.
+- **A document counts only if its text holds the customer's id or full name.** One that is about the
+  customer without naming them is not listed. In the demo dataset, documents name 3 of the 50
+  customers.
+- **Budgets have no currency.** The source system records none, so a project's budget is shown as it
+  is and is neither converted nor added to another.
+- **The exchange rates are an assumption**, the same one
+  [VS-02](#vs-02-revenue-and-pipeline-intelligence) uses. They are not market rates and are not
+  matched to the date asked for.
+- Weighted amounts use the probability the source system states for each deal. They are not a
+  forecast.
+- A closed deal carries only the date it was expected to close, so the timeline shows no closing.
+- One page covers one source system. Records of the same customer in another source system are not
+  added to it.
+- A customer whose id contains `/` cannot be opened, because the address ends there. No customer in
+  the demo dataset has such an id.
+- The screen shows one customer at a time. While the top bar's date is **Auto**, it waits for an
+  assessment run to give it a date.
+- There is no export, no comparison of customers and no history of past pages. The page is worked
+  out again on every request and is not stored.
+- There is no login. Anyone who can reach the API can open any customer's page, which gives people's
+  names, titles and departments but no email address.
 
 ---
 

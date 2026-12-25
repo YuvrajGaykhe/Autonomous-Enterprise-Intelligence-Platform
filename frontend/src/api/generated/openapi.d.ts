@@ -552,10 +552,756 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/{customer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Account
+         * @description One customer's risk, support, deals, projects, contract, people, documents and timeline.
+         */
+        get: operations["get_account_api_v1_accounts__customer_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccountBrief
+         * @description One stored brief, with its decision status as recorded now.
+         */
+        AccountBrief: {
+            /** Payload Hash */
+            payload_hash: string;
+            /** Policy Version */
+            policy_version: number;
+            /**
+             * Decision Status
+             * @enum {string}
+             */
+            decision_status: "PENDING" | "APPROVED" | "REJECTED";
+        };
+        /**
+         * AccountBriefReference
+         * @description A stored brief's id, by the payload hash the view states.
+         */
+        AccountBriefReference: {
+            /**
+             * Id
+             * @description A generated id, as a UUID string
+             */
+            id: string;
+            /** Payload Hash */
+            payload_hash: string;
+        };
+        /**
+         * AccountCitations
+         * @description The citations behind the customer and behind each section.
+         */
+        AccountCitations: {
+            /** Customer */
+            customer: (components["schemas"]["AccountRecordCitation"] | components["schemas"]["AccountDocumentCitation"])[];
+            /** Risk */
+            risk: (components["schemas"]["AccountRecordCitation"] | components["schemas"]["AccountDocumentCitation"])[];
+            /** Support */
+            support: (components["schemas"]["AccountRecordCitation"] | components["schemas"]["AccountDocumentCitation"])[];
+            /** Deals */
+            deals: (components["schemas"]["AccountRecordCitation"] | components["schemas"]["AccountDocumentCitation"])[];
+            /** Projects */
+            projects: (components["schemas"]["AccountRecordCitation"] | components["schemas"]["AccountDocumentCitation"])[];
+            /** Contract */
+            contract: (components["schemas"]["AccountRecordCitation"] | components["schemas"]["AccountDocumentCitation"])[];
+            /** People */
+            people: (components["schemas"]["AccountRecordCitation"] | components["schemas"]["AccountDocumentCitation"])[];
+            /** Documents */
+            documents: (components["schemas"]["AccountRecordCitation"] | components["schemas"]["AccountDocumentCitation"])[];
+            /** Timeline */
+            timeline: (components["schemas"]["AccountRecordCitation"] | components["schemas"]["AccountDocumentCitation"])[];
+        };
+        /**
+         * AccountClosedDeal
+         * @description A closed deal, listed and never totalled.
+         */
+        AccountClosedDeal: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Stage */
+            stage: string | null;
+            /** Amount */
+            amount: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Expected Close Date */
+            expected_close_date: string | null;
+            /** Owner */
+            owner: string | null;
+        };
+        /**
+         * AccountContract
+         * @description A contract's terms, quoted, and the dates worked out from them; or not read, all null.
+         */
+        AccountContract: {
+            /** Document Id */
+            document_id: string;
+            /** Title */
+            title: string | null;
+            /**
+             * Terms State
+             * @enum {string}
+             */
+            terms_state: "READ" | "NOT_READ";
+            /** Effective Date */
+            effective_date: string | null;
+            /** Term Months */
+            term_months: number | null;
+            /** Notice Days */
+            notice_days: number | null;
+            /** First Renewal */
+            first_renewal: string | null;
+            /** Next Renewal */
+            next_renewal: string | null;
+            /** Notice By */
+            notice_by: string | null;
+            /** Notice State */
+            notice_state: ("OPEN" | "PASSED") | null;
+            /** Quotes */
+            quotes: components["schemas"]["AccountQuote"][];
+        };
+        /**
+         * AccountContracts
+         * @description The contract documents that name the customer.
+         */
+        AccountContracts: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "RECORDED" | "NONE_RECORDED";
+            /** Contracts */
+            contracts: components["schemas"]["AccountContract"][];
+        };
+        /**
+         * AccountCustomer
+         * @description The customer as recorded.
+         */
+        AccountCustomer: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Segment */
+            segment: string | null;
+            /** Industry */
+            industry: string | null;
+            /** Status */
+            status: string | null;
+            /** Since */
+            since: string | null;
+        };
+        /**
+         * AccountDeals
+         * @description The customer's deals. base_total is null when nothing is valued or a rate is missing.
+         */
+        AccountDeals: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "RECORDED" | "NONE_RECORDED";
+            /** Open */
+            open: components["schemas"]["AccountOpenDeal"][];
+            /** Closed */
+            closed: components["schemas"]["AccountClosedDeal"][];
+            /** Native Totals */
+            native_totals: components["schemas"]["AccountTotal"][];
+            base_total: components["schemas"]["AccountTotal"] | null;
+            fx: components["schemas"]["AccountFx"];
+        };
+        /**
+         * AccountDocument
+         * @description A document that names the customer.
+         *
+         *     links holds the words that tie it to the customer and their span. Like
+         *     VS-01's citations, each is published as an opaque object.
+         */
+        AccountDocument: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string | null;
+            /** Type */
+            type: string | null;
+            /** Created */
+            created: string | null;
+            /** Updated */
+            updated: string | null;
+            /** Links */
+            links: {
+                [key: string]: string | number;
+            }[];
+        };
+        /**
+         * AccountDocumentCitation
+         * @description The span of a document's citable text that a statement rests on.
+         */
+        AccountDocumentCitation: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "document";
+            /** Document Id */
+            document_id: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+        };
+        /**
+         * AccountDocuments
+         * @description The documents that name the customer.
+         */
+        AccountDocuments: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "RECORDED" | "NONE_RECORDED";
+            /** Documents */
+            documents: components["schemas"]["AccountDocument"][];
+        };
+        /**
+         * AccountEntityCounts
+         * @description Records in scope per canonical entity type, for the whole source system.
+         */
+        AccountEntityCounts: {
+            /** Organizations */
+            organizations: number;
+            /** Employees */
+            employees: number;
+            /** Customers */
+            customers: number;
+            /** Deals */
+            deals: number;
+            /** Projects */
+            projects: number;
+            /** Support Tickets */
+            support_tickets: number;
+            /** Documents */
+            documents: number;
+        };
+        /**
+         * AccountEvent
+         * @description One dated event. basis says if its date is recorded, planned or worked out.
+         */
+        AccountEvent: {
+            /**
+             * Date
+             * @description A date, YYYY-MM-DD
+             */
+            date: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "CUSTOMER_SINCE" | "CONTRACT_EFFECTIVE" | "DOCUMENT_DATED" | "TICKET_RAISED" | "TICKET_RESOLVED" | "PROJECT_START" | "PROJECT_END" | "DEAL_EXPECTED_CLOSE" | "CONTRACT_NOTICE_BY" | "CONTRACT_RENEWAL";
+            /**
+             * Entity
+             * @enum {string}
+             */
+            entity: "customers" | "deals" | "documents" | "projects" | "support_tickets";
+            /** Id */
+            id: string;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "RECORDED" | "PLANNED" | "WORKED_OUT";
+        };
+        /**
+         * AccountFx
+         * @description The rate set behind the base amounts. It is a stated assumption.
+         */
+        AccountFx: {
+            /** Base Currency */
+            base_currency: string;
+            /** Rate Set Version */
+            rate_set_version: string;
+            /**
+             * Rate As Of Date
+             * @description A date, YYYY-MM-DD
+             */
+            rate_as_of_date: string;
+            /**
+             * Standing
+             * @constant
+             */
+            standing: "STATED_ASSUMPTION";
+            /** Source Note */
+            source_note: string;
+            /** Missing Currencies */
+            missing_currencies: string[];
+        };
+        /**
+         * AccountGlance
+         * @description One line for one section. count is null only for risk that was not assessed.
+         */
+        AccountGlance: {
+            /**
+             * Section
+             * @enum {string}
+             */
+            section: "risk" | "support" | "deals" | "projects" | "contract" | "people" | "documents" | "timeline";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "RECORDED" | "NONE_RECORDED" | "ASSESSED" | "UNASSESSED";
+            /** Count */
+            count: number | null;
+        };
+        /**
+         * AccountLimitationText
+         * @description One limitation code of the view, with its wording.
+         */
+        AccountLimitationText: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "RECORDS_AS_SNAPSHOT" | "ABSENCE_OF_RECORD" | "NO_ACTUAL_CLOSE_DATE" | "FX_STATED_ASSUMPTION" | "SOURCE_STATED_PROBABILITY" | "BUDGET_WITHOUT_CURRENCY" | "CONTRACT_DATES_WORKED_OUT" | "DOCUMENTS_NAME_THE_CUSTOMER" | "DECISIONS_AS_RECORDED_NOW";
+            /** Text */
+            text: string;
+        };
+        /**
+         * AccountNote
+         * @description A data-quality note on one record.
+         */
+        AccountNote: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "CONTRACT_TERMS_NOT_READ" | "DEAL_RATE_MISSING" | "EXPECTED_CLOSE_MISSING" | "INCOMPLETE_DEAL" | "NEGATIVE_AMOUNT" | "PERSON_KEY_MISSING" | "PERSON_KEY_UNRESOLVED" | "PROJECT_DATE_MISSING" | "STAGE_ACTIVITY_MISMATCH" | "TICKET_UNDATED";
+            /**
+             * Entity
+             * @enum {string}
+             */
+            entity: "customers" | "deals" | "documents" | "employees" | "projects" | "support_tickets";
+            /** Id */
+            id: string;
+            /** Fields */
+            fields: string[];
+            /** Key */
+            key: string | null;
+        };
+        /**
+         * AccountOpenDeal
+         * @description An open deal. A computed amount is null when it cannot be valued or has no rate.
+         */
+        AccountOpenDeal: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OPEN_VALUED" | "OPEN_UNVALUED";
+            /** Stage */
+            stage: string | null;
+            /** Amount */
+            amount: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Probability */
+            probability: string | null;
+            /** Expected Close Date */
+            expected_close_date: string | null;
+            /** Owner */
+            owner: string | null;
+            /** Native Weighted */
+            native_weighted: string | null;
+            /** Base Unweighted */
+            base_unweighted: string | null;
+            /** Base Weighted */
+            base_weighted: string | null;
+        };
+        /**
+         * AccountPeople
+         * @description Everyone with a role on the page, each once.
+         */
+        AccountPeople: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "RECORDED" | "NONE_RECORDED";
+            /** People */
+            people: components["schemas"]["AccountPerson"][];
+        };
+        /**
+         * AccountPerson
+         * @description One person with every role. No email address is read or stated.
+         */
+        AccountPerson: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Title */
+            title: string | null;
+            /** Department */
+            department: string | null;
+            /** Status */
+            status: string | null;
+            /** Roles */
+            roles: components["schemas"]["AccountRole"][];
+        };
+        /**
+         * AccountProject
+         * @description A project as recorded. Its budget has no recorded currency.
+         */
+        AccountProject: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** End Date Passed */
+            end_date_passed: boolean | null;
+            /** Budget */
+            budget: string | null;
+            /** Budget Currency */
+            budget_currency: null;
+            /** Lead */
+            lead: string | null;
+        };
+        /**
+         * AccountProjects
+         * @description The customer's projects.
+         */
+        AccountProjects: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "RECORDED" | "NONE_RECORDED";
+            /** Projects */
+            projects: components["schemas"]["AccountProject"][];
+        };
+        /**
+         * AccountQuote
+         * @description Exact words of a document, and where they stand in its citable text.
+         */
+        AccountQuote: {
+            /** Text */
+            text: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+        };
+        /**
+         * AccountRecordCitation
+         * @description The canonical field a stated value was read from.
+         */
+        AccountRecordCitation: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "record";
+            /**
+             * Entity
+             * @enum {string}
+             */
+            entity: "customers" | "deals" | "documents" | "employees" | "projects" | "support_tickets";
+            /** Id */
+            id: string;
+            /** Field */
+            field: string;
+        };
+        /**
+         * AccountReferences
+         * @description The generated ids of the stored assessment and its briefs, to open them by.
+         */
+        AccountReferences: {
+            /** Assessment Id */
+            assessment_id: string | null;
+            /** Briefs */
+            briefs: components["schemas"]["AccountBriefReference"][];
+        };
+        /**
+         * AccountRisk
+         * @description The stored assessment at this scope. UNASSESSED is not the same as no risk.
+         */
+        AccountRisk: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ASSESSED" | "UNASSESSED";
+            /**
+             * Band
+             * @enum {string}
+             */
+            band: "CRITICAL" | "ELEVATED" | "WATCH" | "NONE" | "UNASSESSED";
+            /** Executive Worthy */
+            executive_worthy: boolean | null;
+            /** Satisfied Rules */
+            satisfied_rules: string[];
+            /** Briefs */
+            briefs: components["schemas"]["AccountBrief"][];
+        };
+        /**
+         * AccountRole
+         * @description One role, the ids it is about, and the stored column that gives it.
+         */
+        AccountRole: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "ACCOUNT_OWNER" | "DEAL_OWNER" | "TICKET_ASSIGNEE" | "PROJECT_LEAD" | "MANAGER";
+            /** Of */
+            of: string[];
+            /**
+             * Basis
+             * @constant
+             */
+            basis: "SOURCE_KEY_JOIN";
+            /**
+             * Carrier Field
+             * @enum {string}
+             */
+            carrier_field: "customers.owner_source_id" | "deals.owner_source_id" | "support_tickets.assignee_source_id" | "projects.owner_source_id" | "employees.manager_source_id";
+        };
+        /**
+         * AccountScope
+         * @description The scope the account was computed over. The caller always states its date.
+         */
+        AccountScope: {
+            /** Source System */
+            source_system: string;
+            /**
+             * As Of
+             * @description A date, YYYY-MM-DD
+             */
+            as_of: string;
+            /** Layer1 Fingerprint */
+            layer1_fingerprint: string;
+            /**
+             * As Of Source
+             * @constant
+             */
+            as_of_source: "EXPLICIT";
+            entity_counts: components["schemas"]["AccountEntityCounts"];
+        };
+        /**
+         * AccountSupport
+         * @description The tickets that existed at as_of.
+         */
+        AccountSupport: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "RECORDED" | "NONE_RECORDED";
+            counts: components["schemas"]["AccountTicketCounts"];
+            /** Policy Escalation */
+            policy_escalation: boolean;
+            busiest_window: components["schemas"]["AccountWindow"] | null;
+            /** Tickets */
+            tickets: components["schemas"]["AccountTicket"][];
+        };
+        /**
+         * AccountTicket
+         * @description A ticket as it stood at as_of. resolved is null while it is open.
+         */
+        AccountTicket: {
+            /** Id */
+            id: string;
+            /** Subject */
+            subject: string | null;
+            /** Priority */
+            priority: string | null;
+            /** Category */
+            category: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "OPEN" | "RESOLVED";
+            /**
+             * Created
+             * @description A date, YYYY-MM-DD
+             */
+            created: string;
+            /** Resolved */
+            resolved: string | null;
+            /** Assignee */
+            assignee: string | null;
+        };
+        /**
+         * AccountTicketCounts
+         * @description The tickets on the page, by VS-01's definitions.
+         */
+        AccountTicketCounts: {
+            /** Total */
+            total: number;
+            /** Open */
+            open: number;
+            /** Open High Priority */
+            open_high_priority: number;
+            /** High Priority Total */
+            high_priority_total: number;
+            /** Sla Breaches */
+            sla_breaches: number;
+            /** Open High Priority Sla Breaches */
+            open_high_priority_sla_breaches: number;
+        };
+        /**
+         * AccountTimeline
+         * @description The events up to as_of, those after it, and how many later records were left out.
+         */
+        AccountTimeline: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "RECORDED" | "NONE_RECORDED";
+            /** Past */
+            past: components["schemas"]["AccountEvent"][];
+            /** Ahead */
+            ahead: components["schemas"]["AccountEvent"][];
+            /** Later Records */
+            later_records: number;
+        };
+        /**
+         * AccountTotal
+         * @description The open valued deals in one currency, unweighted and weighted.
+         */
+        AccountTotal: {
+            /** Currency */
+            currency: string;
+            /**
+             * Unweighted
+             * @description A decimal in plain notation, as a string
+             */
+            unweighted: string;
+            /**
+             * Weighted
+             * @description A decimal in plain notation, as a string
+             */
+            weighted: string;
+        };
+        /**
+         * AccountVersions
+         * @description The versions the risk was looked up under, and the rate set's.
+         */
+        AccountVersions: {
+            /** Rules Version */
+            rules_version: number;
+            /** Linker Version */
+            linker_version: string;
+            /** Rate Set Version */
+            rate_set_version: string;
+        };
+        /**
+         * AccountViewBody
+         * @description The canonical account, exactly as it was hashed.
+         */
+        AccountViewBody: {
+            /**
+             * View Version
+             * @constant
+             */
+            view_version: 1;
+            scope: components["schemas"]["AccountScope"];
+            versions: components["schemas"]["AccountVersions"];
+            customer: components["schemas"]["AccountCustomer"];
+            /** Glance */
+            glance: components["schemas"]["AccountGlance"][];
+            risk: components["schemas"]["AccountRisk"];
+            support: components["schemas"]["AccountSupport"];
+            deals: components["schemas"]["AccountDeals"];
+            projects: components["schemas"]["AccountProjects"];
+            contract: components["schemas"]["AccountContracts"];
+            people: components["schemas"]["AccountPeople"];
+            documents: components["schemas"]["AccountDocuments"];
+            timeline: components["schemas"]["AccountTimeline"];
+            /** Data Quality */
+            data_quality: components["schemas"]["AccountNote"][];
+            /** Limitations */
+            limitations: ("RECORDS_AS_SNAPSHOT" | "ABSENCE_OF_RECORD" | "NO_ACTUAL_CLOSE_DATE" | "FX_STATED_ASSUMPTION" | "SOURCE_STATED_PROBABILITY" | "BUDGET_WITHOUT_CURRENCY" | "CONTRACT_DATES_WORKED_OUT" | "DOCUMENTS_NAME_THE_CUSTOMER" | "DECISIONS_AS_RECORDED_NOW")[];
+        };
+        /**
+         * AccountViewResponse
+         * @description One customer's account at one date.
+         *
+         *     account_hash is the SHA-256 of the view's canonical JSON. references,
+         *     limitation_texts and citations stand beside the view, outside the hash.
+         */
+        AccountViewResponse: {
+            /** Account Hash */
+            account_hash: string;
+            view: components["schemas"]["AccountViewBody"];
+            references: components["schemas"]["AccountReferences"];
+            /** Limitation Texts */
+            limitation_texts: components["schemas"]["AccountLimitationText"][];
+            citations: components["schemas"]["AccountCitations"];
+        };
+        /**
+         * AccountWindow
+         * @description The busiest fourteen days, and the days its own tickets span.
+         */
+        AccountWindow: {
+            /**
+             * Start
+             * @description A date, YYYY-MM-DD
+             */
+            start: string;
+            /**
+             * End
+             * @description A date, YYYY-MM-DD
+             */
+            end: string;
+            /** Count */
+            count: number;
+            /**
+             * First Ticket
+             * @description A date, YYYY-MM-DD
+             */
+            first_ticket: string;
+            /**
+             * Last Ticket
+             * @description A date, YYYY-MM-DD
+             */
+            last_ticket: string;
+            /** Span Days */
+            span_days: number;
+        };
         /**
          * AssessmentBrief
          * @description One brief of an assessment. None is current: every brief is listed.
@@ -3480,6 +4226,61 @@ export interface operations {
                 };
             };
             /** @description A system failure; no figure is returned */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_account_api_v1_accounts__customer_id__get: {
+        parameters: {
+            query: {
+                /** @description The date the account is stated for, not before 1900-01-01 */
+                as_of: string;
+                /** @description The one source system included */
+                source_system?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The customer's id in the source system */
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountViewResponse"];
+                };
+            };
+            /** @description The source system holds no such customer (CUSTOMER_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request parameters */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A system failure; no part of the account is returned */
             500: {
                 headers: {
                     [name: string]: unknown;

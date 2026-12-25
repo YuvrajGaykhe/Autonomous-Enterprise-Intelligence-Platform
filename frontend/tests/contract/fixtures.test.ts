@@ -26,6 +26,7 @@ import {
   sourceHealthResponse,
   sourceListResponse,
 } from '@/api/schemas/operations';
+import { accountViewResponse, type AccountViewResponse } from '@/api/schemas/accounts';
 import { pipelineViewResponse, type PipelineViewResponse } from '@/api/schemas/pipeline';
 import {
   assessmentDetailResponse,
@@ -76,6 +77,7 @@ const ROUTES: readonly (readonly [RegExp, z.ZodType])[] = [
   [new RegExp(`^GET /api/v1/risk/briefs/${UUID}/decisions$`), decisionHistoryResponse],
   [new RegExp(`^POST /api/v1/risk/briefs/${UUID}/decision$`), decisionResponse],
   [/^GET \/api\/v1\/pipeline\/view\?/, pipelineViewResponse],
+  [/^GET \/api\/v1\/accounts\/CUST-\d{3}\?/, accountViewResponse],
   ...ENTITY_TYPES.map(
     (type) => [new RegExp(`^GET /api/v1/entities/${type}\\?`), entityPages[type]] as const,
   ),
@@ -265,6 +267,69 @@ describe('the recorded pipeline views', () => {
     const refusal = recorded('pipeline.json', 'GET', '/api/v1/pipeline/view');
     expect(refusal.status).toBe(422);
     expect(refusal.body).toMatchObject({
+      error: { code: 'INVALID_REQUEST', details: [{ loc: ['query', 'as_of'], type: 'missing' }] },
+    });
+  });
+});
+
+describe('the recorded customer accounts', () => {
+  const accountAt = (customer: string, asOf: string) =>
+    recorded(
+      'accounts.json',
+      'GET',
+      `/api/v1/accounts/${customer}?as_of=${asOf}&source_system=csv_demo`,
+    ).body as AccountViewResponse;
+
+  it.each([
+    ['CUST-007', '2026-09-18'],
+    ['CUST-015', '2026-09-18'],
+    ['CUST-050', '2026-09-18'],
+    ['CUST-002', '2026-09-18'],
+    ['CUST-007', '2026-09-19'],
+  ])(
+    '%s at %s hashes to its account_hash under canonical_json and carries the pinned fingerprint',
+    (customer, asOf) => {
+      const response = accountAt(customer, asOf);
+      const digest = createHash('sha256')
+        .update(canonicalJson(response.view), 'utf8')
+        .digest('hex');
+      expect(digest).toBe(response.account_hash);
+      expect(response.view.customer.id).toBe(customer);
+      expect(response.view.scope.as_of).toBe(asOf);
+      expect(response.view.scope.layer1_fingerprint).toBe(PINNED_FINGERPRINT);
+    },
+  );
+
+  it('name the stored brief of CUST-007, which briefs.json also holds', () => {
+    const { view, references } = accountAt('CUST-007', '2026-09-18');
+    const [brief] = recordedBriefs().map((exchange) => exchange.body as BriefBody & { id: string });
+    expect(view.risk).toMatchObject({ state: 'ASSESSED', band: 'CRITICAL' });
+    expect(references.briefs).toEqual([{ id: brief?.id, payload_hash: brief?.payload_hash }]);
+  });
+
+  it('hold no assessment and no brief at 2026-09-19, which nobody has assessed', () => {
+    const { view, references } = accountAt('CUST-007', '2026-09-19');
+    expect(view.risk).toEqual({
+      state: 'UNASSESSED',
+      band: 'UNASSESSED',
+      executive_worthy: null,
+      satisfied_rules: [],
+      briefs: [],
+    });
+    expect(references).toEqual({ assessment_id: null, briefs: [] });
+  });
+
+  it('refuse an unknown customer, and a request that states no date', () => {
+    const unknown = recorded(
+      'accounts.json',
+      'GET',
+      '/api/v1/accounts/CUST-999?as_of=2026-09-18&source_system=csv_demo',
+    );
+    expect(unknown.status).toBe(404);
+    expect(unknown.body).toMatchObject({ error: { code: 'CUSTOMER_NOT_FOUND' } });
+    const undated = recorded('accounts.json', 'GET', '/api/v1/accounts/CUST-007');
+    expect(undated.status).toBe(422);
+    expect(undated.body).toMatchObject({
       error: { code: 'INVALID_REQUEST', details: [{ loc: ['query', 'as_of'], type: 'missing' }] },
     });
   });

@@ -84,41 +84,66 @@ function SnapshotHeader({
   );
 }
 
+/** A customer's name that opens the customer's account, in the view the reader is in. */
+export function AccountLink({ customerId, name }: { customerId: string; name: string }) {
+  const links = useViewLinks();
+  return (
+    <Link
+      to={links.account(customerId)}
+      aria-label={`Open the account of ${name}`}
+      className="relative inline-block underline"
+    >
+      {name}
+    </Link>
+  );
+}
+
+/**
+ * One brief. The row holds two links side by side, because links cannot nest: the brief's covers
+ * the whole row, and the customer's name lies on top of it.
+ */
 function Row({ row }: { row: InboxRow }) {
   const selectBrief = useSession((state) => state.selectBrief);
   const links = useViewLinks();
+  const rowId = useId();
+  const name = row.customerName ?? row.customerId ?? 'Unnamed customer';
+  const id = row.customerId ?? 'no customer id';
   return (
-    <li>
+    <li
+      className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-lg border bg-card px-3 py-2 hover:bg-muted"
+      data-testid="inbox-row"
+    >
       <Link
         to={links.brief(row.briefId)}
         onClick={() => selectBrief(row.briefId)}
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-2 hover:bg-muted"
-        data-testid="inbox-row"
-      >
-        <span className="flex items-center gap-1.5">
-          <BandChip band={row.band} />
-          {row.executiveWorthy && (
-            <>
-              <span aria-hidden="true">·</span>
-              <ExecutiveBadge />
-            </>
-          )}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="font-medium">
-            {row.customerName ?? row.customerId ?? 'Unnamed customer'}
-          </span>{' '}
-          <span className="font-mono text-xs text-muted-foreground">
-            {row.customerId ?? 'no customer id'}
+        aria-label={`Open the brief on ${name}, ${id}`}
+        aria-describedby={`${rowId}-risk ${rowId}-status`}
+        className="absolute -inset-px rounded-lg"
+      />
+      <span id={`${rowId}-risk`} className="flex items-center gap-1.5">
+        <BandChip band={row.band} />
+        {row.executiveWorthy && (
+          <>
+            <span aria-hidden="true">·</span>
+            <ExecutiveBadge />
+          </>
+        )}
+      </span>
+      {/* The name keeps to a line of its own, so the middle of the row always opens the brief. */}
+      <span className="col-start-1">
+        <span className="font-medium">
+          {row.customerId === null ? name : <AccountLink customerId={row.customerId} name={name} />}
+        </span>{' '}
+        <span className="font-mono text-xs text-muted-foreground">{id}</span>
+        {row.versions !== null && (
+          <span className="ml-2 font-mono text-xs text-muted-foreground">
+            policy {row.versions.policy} · template {row.versions.template}
           </span>
-          {row.versions !== null && (
-            <span className="ml-2 font-mono text-xs text-muted-foreground">
-              policy {row.versions.policy} · template {row.versions.template}
-            </span>
-          )}
-        </span>
+        )}
+      </span>
+      <span id={`${rowId}-status`} className="col-start-2 row-span-2 row-start-1">
         <DecisionStatusChip status={row.decisionStatus} />
-      </Link>
+      </span>
     </li>
   );
 }

@@ -1,9 +1,12 @@
 /**
  * `npm run build`'s budget report (spec §9.10, §13): every emitted asset with its raw and gzip size,
- * against three budgets. Exit status 1 means a budget was exceeded.
+ * against four budgets. Exit status 1 means a budget was exceeded.
  *
- * - Initial JavaScript: what `index.html` loads, which is all Classic view ever loads. ≤ 250 KB gzip.
- * - The world chunk: every script `index.html` does not load, which only the office imports
+ * - Initial JavaScript: what `index.html` loads, which is all Classic view loads but for the account
+ *   panel. ≤ 250 KB gzip.
+ * - The account panel: its own chunk, which either view downloads when the panel is first opened.
+ *   ≤ 50 KB gzip.
+ * - The world chunk: every other script `index.html` does not load, which only the office imports
  *   lazily. ≤ 900 KB gzip.
  * - World assets: models and textures under `public/models/`. ≤ 5 MB. The F3 world is procedural,
  *   so there are none.
@@ -16,6 +19,7 @@ import { gzipSync } from 'node:zlib';
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 const MODELS = fileURLToPath(new URL('../public/models/', import.meta.url));
 const INITIAL_JS_BUDGET = 250 * 1024;
+const PANEL_CHUNK_BUDGET = 50 * 1024;
 const WORLD_CHUNK_BUDGET = 900 * 1024;
 const WORLD_ASSETS_BUDGET = 5 * 1024 * 1024;
 
@@ -39,6 +43,7 @@ const rows = readdirSync(`${DIST}assets`)
     return { name: `assets/${name}`, raw, gzip: gzipped(path) };
   });
 
+const isPanel = (name: string) => /^assets\/AccountPanel-[^/]+\.js$/.test(name);
 const isFont = (name: string) => /\.(?:woff2?|ttf|otf)$/.test(name);
 const line = (name: string, raw: number, gzip: number, mark = '') =>
   process.stdout.write(
@@ -51,9 +56,11 @@ process.stdout.write(
 for (const row of rows.filter((item) => !isFont(item.name))) {
   const mark = initial.has(row.name)
     ? ' (initial)'
-    : row.name.endsWith('.js')
-      ? ' (world, lazy)'
-      : '';
+    : isPanel(row.name)
+      ? ' (panel, lazy)'
+      : row.name.endsWith('.js')
+        ? ' (world, lazy)'
+        : '';
   line(row.name, row.raw, row.gzip, mark);
 }
 const fonts = rows.filter((item) => isFont(item.name));
@@ -66,8 +73,12 @@ line(
 const initialGzip = rows
   .filter((row) => initial.has(row.name))
   .reduce((sum, row) => sum + row.gzip, 0);
+const panels = rows.filter((row) => isPanel(row.name));
+// A renamed or merged panel chunk must not pass unmeasured.
+if (panels.length !== 1) throw new Error(`expected one AccountPanel chunk, found ${panels.length}`);
+const panelGzip = panels.reduce((sum, row) => sum + row.gzip, 0);
 const worldGzip = rows
-  .filter((row) => row.name.endsWith('.js') && !initial.has(row.name))
+  .filter((row) => row.name.endsWith('.js') && !initial.has(row.name) && !isPanel(row.name))
   .reduce((sum, row) => sum + row.gzip, 0);
 const worldAssets = existsSync(MODELS)
   ? readdirSync(MODELS).reduce((sum, name) => sum + statSync(`${MODELS}${name}`).size, 0)
@@ -75,6 +86,7 @@ const worldAssets = existsSync(MODELS)
 
 const budgets = [
   ['initial JavaScript', initialGzip, INITIAL_JS_BUDGET, 'gzip'],
+  ['account panel chunk', panelGzip, PANEL_CHUNK_BUDGET, 'gzip'],
   ['world chunk', worldGzip, WORLD_CHUNK_BUDGET, 'gzip'],
   ['world assets', worldAssets, WORLD_ASSETS_BUDGET, 'raw'],
 ] as const;

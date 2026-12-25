@@ -39,6 +39,7 @@ const OUTFIT: Readonly<
   reconciler: { shirt: '#22222a', legs: '#22222a' },
   briefWriter: { shirt: '#8e3b46', legs: '#3b3f4f' },
   pipeline: { shirt: '#4a90c4', legs: '#5b4a3a' },
+  account: { shirt: '#d65a86', legs: '#4a3552' },
 };
 
 interface Frame {
@@ -188,6 +189,17 @@ function role(kind: AgentKind, frame: Frame, skin: string): Part[] {
         box('#4a90c4', [0.05, 0.07, 0.02], [-0.07, chest - 0.045, 0.155]),
         box('#4a90c4', [0.05, 0.12, 0.02], [0, chest - 0.02, 0.155]),
         box('#4a90c4', [0.05, 0.17, 0.02], [0.07, chest + 0.005, 0.155]),
+      ];
+    case 'account':
+      // A concierge's cap and gold buttons, and a customer's file under its arm.
+      return [
+        part('cylinder', '#d65a86', [0.34, 0.16, 0.34], [0, top + 0.15, 0]),
+        part('cylinder', '#e6bf5a', [0.36, 0.05, 0.36], [0, top + 0.1, 0]),
+        box('#e6bf5a', [0.04, 0.04, 0.02], [0, chest + 0.12, 0.145]),
+        box('#e6bf5a', [0.04, 0.04, 0.02], [0, chest, 0.145]),
+        box('#e6bf5a', [0.04, 0.04, 0.02], [0, chest - 0.12, 0.145]),
+        box('#e9c27e', [0.05, 0.34, 0.42], [0.25, chest - 0.02, 0.05]),
+        box('#fbfaf5', [0.03, 0.34, 0.38], [0.25, chest + 0.02, 0.05]),
       ];
     case 'memory':
     case 'ceo':

@@ -33,6 +33,14 @@ export const COPY = {
   pipelineRateMissing: 'No figure can be shown: rate set {version} holds no rate for {currencies}.',
   pipelineNoOpenDeals: 'This snapshot holds no open deal.',
   newHire: 'NEW HIRE!',
+  accountChoose: 'Choose a customer to see everything recorded about it on one page.',
+  accountUnknown: 'This source system holds no customer {id}.',
+  accountUnassessed:
+    'Risk has not been assessed for this customer at this date. Not assessed does not mean no risk. Run an assessment from the top bar.',
+  accountRateMissing:
+    'Deals in {currencies} have no {currency} amount, and there is no {currency} total: rate set {version} holds no rate for {currencies}. The original amounts stay.',
+  accountWorkedOut:
+    "The platform worked these dates out from the contract's own words. This is arithmetic, not legal advice.",
 } as const;
 
 /** Agent role lines for panel headers (Appendix A). */
@@ -46,6 +54,7 @@ export const ROLE_LINES = {
   reconciler: 'Resolves conflicting positions by a named policy, and keeps the dissent.',
   briefWriter: 'Writes the cited brief the CEO decides on.',
   pipeline: 'Adds up the open pipeline, and shows which customers and owners it depends on.',
+  account: 'Gathers everything recorded about one customer on one page.',
   ceo: 'You decide. The system recommends; nothing is executed.',
 } as const;
 

@@ -9,7 +9,7 @@
  *
  * Every recorded brief body goes into `briefs.json` and nowhere else (owner ruling 3 of F1): the
  * three at 2026-09-18 first, then the Auto run's. That file is the only one the secret scanner's
- * allow-list names for a brief's `matched_token`.
+ * allow-list names for a brief's `matched_token`, and `accounts.json` the only one for an account's.
  *
  * Exit status 2 means the isolated environment could not be used or started.
  */
@@ -103,6 +103,12 @@ const STALE_HASH = '0'.repeat(64);
 /** The day after the assessed one. No run here assesses it. */
 const UNASSESSED_AS_OF = '2026-09-19';
 const RECORDER_ACTOR = 'Fixture Recorder';
+/**
+ * The recorded customer accounts: one with a contract and no project, one with a project and no
+ * contract, one with open deals in two currencies, and one with no deal, project or ticket.
+ */
+const ACCOUNT_CUSTOMERS = ['CUST-007', 'CUST-015', 'CUST-050', 'CUST-002'] as const;
+const UNKNOWN_CUSTOMER = 'CUST-999';
 
 /**
  * The decision writes and refusals the pages render (spec §7.5, §7.6), on the first brief. It runs
@@ -296,6 +302,20 @@ async function main(): Promise<number> {
         200,
       ),
       expectStatus(await get(base, '/api/v1/pipeline/view'), 422),
+    ]);
+
+    // Four customer accounts at the assessed date, then the first at a date nobody has assessed,
+    // then the refusals of an unknown customer and of a request that states no date.
+    const account = (customer: string, asOf: string) =>
+      get(base, `/api/v1/accounts/${customer}?as_of=${asOf}&source_system=${SOURCE_SYSTEM}`);
+    const accounts = await Promise.all([
+      ...ACCOUNT_CUSTOMERS.map((customer) => account(customer, ACCEPTANCE_AS_OF)),
+      account(ACCOUNT_CUSTOMERS[0], UNASSESSED_AS_OF),
+    ]);
+    files['accounts.json'] = write('accounts.json', [
+      ...accounts.map((item) => expectStatus(item, 200)),
+      expectStatus(await account(UNKNOWN_CUSTOMER, ACCEPTANCE_AS_OF), 404),
+      expectStatus(await get(base, `/api/v1/accounts/${ACCOUNT_CUSTOMERS[0]}`), 422),
     ]);
 
     files['decision-flow.json'] = write(

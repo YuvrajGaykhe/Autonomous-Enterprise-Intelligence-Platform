@@ -170,6 +170,7 @@ def _options_table(heading: str) -> set[str]:
     ("Demo Dataset", "seed_demo"),
     ("VS-01 Customer Risk and Executive Escalation", "vs01_acceptance"),
     ("VS-02 Revenue and Pipeline Intelligence", "vs02_acceptance"),
+    ("VS-03 Executive Account 360", "vs03_acceptance"),
 ])
 def test_each_script_documents_exactly_the_options_it_accepts(heading, script):
     accepted = {f"--{name.replace('_', '-')}"

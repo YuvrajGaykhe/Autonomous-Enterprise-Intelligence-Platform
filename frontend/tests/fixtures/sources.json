@@ -71,7 +71,7 @@
       "status": "healthy",
       "latency_ms": null,
       "error_type": null,
-      "checked_at": "2026-12-24T16:38:07.197379Z"
+      "checked_at": "2026-12-25T07:10:35.479996Z"
     }
   },
   {
@@ -81,9 +81,9 @@
     "body": {
       "source": "odoo_mock",
       "status": "unhealthy",
-      "latency_ms": 1.01705800000218,
+      "latency_ms": 2.860971000018253,
       "error_type": null,
-      "checked_at": "2026-12-24T16:38:07.197715Z"
+      "checked_at": "2026-12-25T07:10:35.482001Z"
     }
   },
   {
@@ -93,9 +93,9 @@
     "body": {
       "source": "rest_mock",
       "status": "unhealthy",
-      "latency_ms": 1.9538230000080148,
+      "latency_ms": 1.6842180000082863,
       "error_type": null,
-      "checked_at": "2026-12-24T16:38:07.198209Z"
+      "checked_at": "2026-12-25T07:10:35.482571Z"
     }
   }
 ]

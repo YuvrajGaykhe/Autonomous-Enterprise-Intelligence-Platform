@@ -139,7 +139,10 @@ describe('no score (§12.4, AC-F-3, D-F-2)', () => {
     const users = handWrittenSrc.filter((path) =>
       importsOf(path).some((module) => /(?:^|\/)share$/.test(module)),
     );
-    expect(users.map(frontendPath)).toEqual(['src/panels/PipelineShares.tsx']);
+    expect(users.map(frontendPath)).toEqual([
+      'src/panels/AccountDeals.tsx',
+      'src/panels/PipelineShares.tsx',
+    ]);
     expect(users.flatMap((path) => namesIn(path).filter((name) => /band/i.test(name)))).toEqual([]);
   });
 });
@@ -177,8 +180,8 @@ describe('honesty copy (§12.4, AC-F-15)', () => {
   const strings = appendixStrings();
   const texts = srcFiles.flatMap(literalTexts);
 
-  it('reads all twenty-one fixed strings and ten role lines from Appendix A', () => {
-    expect(strings).toHaveLength(31);
+  it('reads all twenty-six fixed strings and eleven role lines from Appendix A', () => {
+    expect(strings).toHaveLength(37);
   });
 
   it.each(strings)('%j exists exactly once in src/', (text) => {

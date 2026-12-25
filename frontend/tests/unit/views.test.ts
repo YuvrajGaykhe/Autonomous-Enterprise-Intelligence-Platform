@@ -124,6 +124,45 @@ describe('addresses', () => {
     expect(twinAddress('office', '/classic/briefs/b1', '').pathname).toBe('/brief/b1');
   });
 
+  it("keeps the account panel's customer between the panel's two addresses", () => {
+    expect(twinAddress('classic', '/', '?as_of=auto&agent=account&customer=c%201')).toEqual({
+      pathname: '/classic/agents/account',
+      search: '?as_of=auto&customer=c+1',
+    });
+    expect(twinAddress('office', '/classic/agents/account', '?customer=c1')).toEqual({
+      pathname: '/',
+      search: '?agent=account&customer=c1',
+    });
+    expect(addressOf('classic', { kind: 'agent', agentId: 'account' }, '?customer=')).toEqual({
+      pathname: '/classic/agents/account',
+      search: '',
+    });
+  });
+
+  it('opens the account of the customer a link names, over the one shown now', () => {
+    const target = { kind: 'agent', agentId: 'account', customerId: 'c2' } as const;
+    expect(addressOf('office', target, '?as_of=auto&customer=c1&pixel=0')).toEqual({
+      pathname: '/',
+      search: '?as_of=auto&pixel=0&agent=account&customer=c2',
+    });
+    expect(addressOf('classic', target, '').search).toBe('?customer=c2');
+  });
+
+  it("drops the account panel's customer from every other address", () => {
+    const search = '?as_of=auto&agent=account&customer=c1';
+    for (const view of ['office', 'classic'] as const) {
+      for (const target of [
+        { kind: 'home' },
+        { kind: 'inbox' },
+        { kind: 'brief', briefId: 'b1' },
+        { kind: 'agent', agentId: 'linker' },
+        { kind: 'agent', agentId: 'linker', customerId: 'c2' },
+      ] as const) {
+        expect(addressOf(view, target, search).search).not.toContain('customer');
+      }
+    }
+  });
+
   it('sends an address the source view does not know to the other view home', () => {
     expect(twinAddress('office', '/nowhere', '?as_of=auto')).toEqual({
       pathname: '/',

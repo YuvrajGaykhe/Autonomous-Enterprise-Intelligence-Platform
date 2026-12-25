@@ -34,7 +34,7 @@ describe('the overview and the staff directory (§9.2, §10)', () => {
     const about = screen.getByRole('region', { name: 'About the agents' });
     expect(within(about).getByText(COPY.aboutAgents)).toBeInTheDocument();
     await within(about).findByText('CSV_DEMO_AGENT');
-    expect(within(about).getAllByRole('link')).toHaveLength(12);
+    expect(within(about).getAllByRole('link')).toHaveLength(13);
     expect(within(about).getAllByText(ROLE_LINES.connector)).toHaveLength(3);
   });
 

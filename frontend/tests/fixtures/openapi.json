@@ -1887,10 +1887,2222 @@
           }
         }
       }
+    },
+    "/api/v1/accounts/{customer_id}": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Get Account",
+        "description": "One customer's risk, support, deals, projects, contract, people, documents and timeline.",
+        "operationId": "get_account_api_v1_accounts__customer_id__get",
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[^\\x00]*[^\\x00-\\x20\\s][^\\x00]*$",
+              "description": "The customer's id in the source system",
+              "title": "Customer Id"
+            },
+            "description": "The customer's id in the source system"
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The date the account is stated for, not before 1900-01-01",
+              "title": "As Of"
+            },
+            "description": "The date the account is stated for, not before 1900-01-01"
+          },
+          {
+            "name": "source_system",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^[^\\x00]*[^\\x00-\\x20\\s][^\\x00]*$",
+              "description": "The one source system included",
+              "default": "csv_demo",
+              "title": "Source System"
+            },
+            "description": "The one source system included"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountViewResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The source system holds no such customer (CUSTOMER_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A system failure; no part of the account is returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccountBrief": {
+        "properties": {
+          "payload_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Payload Hash"
+          },
+          "policy_version": {
+            "type": "integer",
+            "title": "Policy Version"
+          },
+          "decision_status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "title": "Decision Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "payload_hash",
+          "policy_version",
+          "decision_status"
+        ],
+        "title": "AccountBrief",
+        "description": "One stored brief, with its decision status as recorded now."
+      },
+      "AccountBriefReference": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "A generated id, as a UUID string"
+          },
+          "payload_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Payload Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "payload_hash"
+        ],
+        "title": "AccountBriefReference",
+        "description": "A stored brief's id, by the payload hash the view states."
+      },
+      "AccountCitations": {
+        "properties": {
+          "customer": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AccountRecordCitation"
+                },
+                {
+                  "$ref": "#/components/schemas/AccountDocumentCitation"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "document": "#/components/schemas/AccountDocumentCitation",
+                  "record": "#/components/schemas/AccountRecordCitation"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Customer"
+          },
+          "risk": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AccountRecordCitation"
+                },
+                {
+                  "$ref": "#/components/schemas/AccountDocumentCitation"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "document": "#/components/schemas/AccountDocumentCitation",
+                  "record": "#/components/schemas/AccountRecordCitation"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Risk"
+          },
+          "support": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AccountRecordCitation"
+                },
+                {
+                  "$ref": "#/components/schemas/AccountDocumentCitation"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "document": "#/components/schemas/AccountDocumentCitation",
+                  "record": "#/components/schemas/AccountRecordCitation"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Support"
+          },
+          "deals": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AccountRecordCitation"
+                },
+                {
+                  "$ref": "#/components/schemas/AccountDocumentCitation"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "document": "#/components/schemas/AccountDocumentCitation",
+                  "record": "#/components/schemas/AccountRecordCitation"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Deals"
+          },
+          "projects": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AccountRecordCitation"
+                },
+                {
+                  "$ref": "#/components/schemas/AccountDocumentCitation"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "document": "#/components/schemas/AccountDocumentCitation",
+                  "record": "#/components/schemas/AccountRecordCitation"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Projects"
+          },
+          "contract": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AccountRecordCitation"
+                },
+                {
+                  "$ref": "#/components/schemas/AccountDocumentCitation"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "document": "#/components/schemas/AccountDocumentCitation",
+                  "record": "#/components/schemas/AccountRecordCitation"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Contract"
+          },
+          "people": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AccountRecordCitation"
+                },
+                {
+                  "$ref": "#/components/schemas/AccountDocumentCitation"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "document": "#/components/schemas/AccountDocumentCitation",
+                  "record": "#/components/schemas/AccountRecordCitation"
+                }
+              }
+            },
+            "type": "array",
+            "title": "People"
+          },
+          "documents": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AccountRecordCitation"
+                },
+                {
+                  "$ref": "#/components/schemas/AccountDocumentCitation"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "document": "#/components/schemas/AccountDocumentCitation",
+                  "record": "#/components/schemas/AccountRecordCitation"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "timeline": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AccountRecordCitation"
+                },
+                {
+                  "$ref": "#/components/schemas/AccountDocumentCitation"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "document": "#/components/schemas/AccountDocumentCitation",
+                  "record": "#/components/schemas/AccountRecordCitation"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Timeline"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "customer",
+          "risk",
+          "support",
+          "deals",
+          "projects",
+          "contract",
+          "people",
+          "documents",
+          "timeline"
+        ],
+        "title": "AccountCitations",
+        "description": "The citations behind the customer and behind each section."
+      },
+      "AccountClosedDeal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A decimal in plain notation, as a string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "expected_close_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A date, YYYY-MM-DD"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Close Date"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "stage",
+          "amount",
+          "currency",
+          "expected_close_date",
+          "owner"
+        ],
+        "title": "AccountClosedDeal",
+        "description": "A closed deal, listed and never totalled."
+      },
+      "AccountContract": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "terms_state": {
+            "type": "string",
+            "enum": [
+              "READ",
+              "NOT_READ"
+            ],
+            "title": "Terms State"
+          },
+          "effective_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A date, YYYY-MM-DD"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Date"
+          },
+          "term_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Months"
+          },
+          "notice_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Days"
+          },
+          "first_renewal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A date, YYYY-MM-DD"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Renewal"
+          },
+          "next_renewal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A date, YYYY-MM-DD"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Renewal"
+          },
+          "notice_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A date, YYYY-MM-DD"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice By"
+          },
+          "notice_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "OPEN",
+                  "PASSED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice State"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/AccountQuote"
+            },
+            "type": "array",
+            "title": "Quotes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document_id",
+          "title",
+          "terms_state",
+          "effective_date",
+          "term_months",
+          "notice_days",
+          "first_renewal",
+          "next_renewal",
+          "notice_by",
+          "notice_state",
+          "quotes"
+        ],
+        "title": "AccountContract",
+        "description": "A contract's terms, quoted, and the dates worked out from them; or not read, all null."
+      },
+      "AccountContracts": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "RECORDED",
+              "NONE_RECORDED"
+            ],
+            "title": "State"
+          },
+          "contracts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountContract"
+            },
+            "type": "array",
+            "title": "Contracts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "contracts"
+        ],
+        "title": "AccountContracts",
+        "description": "The contract documents that name the customer."
+      },
+      "AccountCustomer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "segment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A date, YYYY-MM-DD"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "segment",
+          "industry",
+          "status",
+          "since"
+        ],
+        "title": "AccountCustomer",
+        "description": "The customer as recorded."
+      },
+      "AccountDeals": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "RECORDED",
+              "NONE_RECORDED"
+            ],
+            "title": "State"
+          },
+          "open": {
+            "items": {
+              "$ref": "#/components/schemas/AccountOpenDeal"
+            },
+            "type": "array",
+            "title": "Open"
+          },
+          "closed": {
+            "items": {
+              "$ref": "#/components/schemas/AccountClosedDeal"
+            },
+            "type": "array",
+            "title": "Closed"
+          },
+          "native_totals": {
+            "items": {
+              "$ref": "#/components/schemas/AccountTotal"
+            },
+            "type": "array",
+            "title": "Native Totals"
+          },
+          "base_total": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccountTotal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fx": {
+            "$ref": "#/components/schemas/AccountFx"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "open",
+          "closed",
+          "native_totals",
+          "base_total",
+          "fx"
+        ],
+        "title": "AccountDeals",
+        "description": "The customer's deals. base_total is null when nothing is valued or a rate is missing."
+      },
+      "AccountDocument": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "created": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A date, YYYY-MM-DD"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created"
+          },
+          "updated": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A date, YYYY-MM-DD"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated"
+          },
+          "links": {
+            "items": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Links"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "type",
+          "created",
+          "updated",
+          "links"
+        ],
+        "title": "AccountDocument",
+        "description": "A document that names the customer.\n\nlinks holds the words that tie it to the customer and their span. Like\nVS-01's citations, each is published as an opaque object."
+      },
+      "AccountDocumentCitation": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "document",
+            "title": "Kind"
+          },
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "document_id",
+          "start",
+          "end"
+        ],
+        "title": "AccountDocumentCitation",
+        "description": "The span of a document's citable text that a statement rests on."
+      },
+      "AccountDocuments": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "RECORDED",
+              "NONE_RECORDED"
+            ],
+            "title": "State"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/AccountDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "documents"
+        ],
+        "title": "AccountDocuments",
+        "description": "The documents that name the customer."
+      },
+      "AccountEntityCounts": {
+        "properties": {
+          "organizations": {
+            "type": "integer",
+            "title": "Organizations"
+          },
+          "employees": {
+            "type": "integer",
+            "title": "Employees"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "deals": {
+            "type": "integer",
+            "title": "Deals"
+          },
+          "projects": {
+            "type": "integer",
+            "title": "Projects"
+          },
+          "support_tickets": {
+            "type": "integer",
+            "title": "Support Tickets"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "organizations",
+          "employees",
+          "customers",
+          "deals",
+          "projects",
+          "support_tickets",
+          "documents"
+        ],
+        "title": "AccountEntityCounts",
+        "description": "Records in scope per canonical entity type, for the whole source system."
+      },
+      "AccountEvent": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "title": "Date",
+            "description": "A date, YYYY-MM-DD"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER_SINCE",
+              "CONTRACT_EFFECTIVE",
+              "DOCUMENT_DATED",
+              "TICKET_RAISED",
+              "TICKET_RESOLVED",
+              "PROJECT_START",
+              "PROJECT_END",
+              "DEAL_EXPECTED_CLOSE",
+              "CONTRACT_NOTICE_BY",
+              "CONTRACT_RENEWAL"
+            ],
+            "title": "Kind"
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "customers",
+              "deals",
+              "documents",
+              "projects",
+              "support_tickets"
+            ],
+            "title": "Entity"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "RECORDED",
+              "PLANNED",
+              "WORKED_OUT"
+            ],
+            "title": "Basis"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "kind",
+          "entity",
+          "id",
+          "basis"
+        ],
+        "title": "AccountEvent",
+        "description": "One dated event. basis says if its date is recorded, planned or worked out."
+      },
+      "AccountFx": {
+        "properties": {
+          "base_currency": {
+            "type": "string",
+            "title": "Base Currency"
+          },
+          "rate_set_version": {
+            "type": "string",
+            "title": "Rate Set Version"
+          },
+          "rate_as_of_date": {
+            "type": "string",
+            "title": "Rate As Of Date",
+            "description": "A date, YYYY-MM-DD"
+          },
+          "standing": {
+            "type": "string",
+            "const": "STATED_ASSUMPTION",
+            "title": "Standing"
+          },
+          "source_note": {
+            "type": "string",
+            "title": "Source Note"
+          },
+          "missing_currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Currencies"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base_currency",
+          "rate_set_version",
+          "rate_as_of_date",
+          "standing",
+          "source_note",
+          "missing_currencies"
+        ],
+        "title": "AccountFx",
+        "description": "The rate set behind the base amounts. It is a stated assumption."
+      },
+      "AccountGlance": {
+        "properties": {
+          "section": {
+            "type": "string",
+            "enum": [
+              "risk",
+              "support",
+              "deals",
+              "projects",
+              "contract",
+              "people",
+              "documents",
+              "timeline"
+            ],
+            "title": "Section"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "RECORDED",
+              "NONE_RECORDED",
+              "ASSESSED",
+              "UNASSESSED"
+            ],
+            "title": "State"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "section",
+          "state",
+          "count"
+        ],
+        "title": "AccountGlance",
+        "description": "One line for one section. count is null only for risk that was not assessed."
+      },
+      "AccountLimitationText": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "RECORDS_AS_SNAPSHOT",
+              "ABSENCE_OF_RECORD",
+              "NO_ACTUAL_CLOSE_DATE",
+              "FX_STATED_ASSUMPTION",
+              "SOURCE_STATED_PROBABILITY",
+              "BUDGET_WITHOUT_CURRENCY",
+              "CONTRACT_DATES_WORKED_OUT",
+              "DOCUMENTS_NAME_THE_CUSTOMER",
+              "DECISIONS_AS_RECORDED_NOW"
+            ],
+            "title": "Code"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "text"
+        ],
+        "title": "AccountLimitationText",
+        "description": "One limitation code of the view, with its wording."
+      },
+      "AccountNote": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "CONTRACT_TERMS_NOT_READ",
+              "DEAL_RATE_MISSING",
+              "EXPECTED_CLOSE_MISSING",
+              "INCOMPLETE_DEAL",
+              "NEGATIVE_AMOUNT",
+              "PERSON_KEY_MISSING",
+              "PERSON_KEY_UNRESOLVED",
+              "PROJECT_DATE_MISSING",
+              "STAGE_ACTIVITY_MISMATCH",
+              "TICKET_UNDATED"
+            ],
+            "title": "Code"
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "customers",
+              "deals",
+              "documents",
+              "employees",
+              "projects",
+              "support_tickets"
+            ],
+            "title": "Entity"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "entity",
+          "id",
+          "fields",
+          "key"
+        ],
+        "title": "AccountNote",
+        "description": "A data-quality note on one record."
+      },
+      "AccountOpenDeal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "OPEN_VALUED",
+              "OPEN_UNVALUED"
+            ],
+            "title": "State"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A decimal in plain notation, as a string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "probability": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A decimal in plain notation, as a string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probability"
+          },
+          "expected_close_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A date, YYYY-MM-DD"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Close Date"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "native_weighted": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A decimal in plain notation, as a string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Native Weighted"
+          },
+          "base_unweighted": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A decimal in plain notation, as a string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Unweighted"
+          },
+          "base_weighted": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A decimal in plain notation, as a string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Weighted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "state",
+          "stage",
+          "amount",
+          "currency",
+          "probability",
+          "expected_close_date",
+          "owner",
+          "native_weighted",
+          "base_unweighted",
+          "base_weighted"
+        ],
+        "title": "AccountOpenDeal",
+        "description": "An open deal. A computed amount is null when it cannot be valued or has no rate."
+      },
+      "AccountPeople": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "RECORDED",
+              "NONE_RECORDED"
+            ],
+            "title": "State"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/AccountPerson"
+            },
+            "type": "array",
+            "title": "People"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "people"
+        ],
+        "title": "AccountPeople",
+        "description": "Everyone with a role on the page, each once."
+      },
+      "AccountPerson": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/AccountRole"
+            },
+            "type": "array",
+            "title": "Roles"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "title",
+          "department",
+          "status",
+          "roles"
+        ],
+        "title": "AccountPerson",
+        "description": "One person with every role. No email address is read or stated."
+      },
+      "AccountProject": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A date, YYYY-MM-DD"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A date, YYYY-MM-DD"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "end_date_passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date Passed"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A decimal in plain notation, as a string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget"
+          },
+          "budget_currency": {
+            "type": "null",
+            "title": "Budget Currency"
+          },
+          "lead": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "is_active",
+          "start_date",
+          "end_date",
+          "end_date_passed",
+          "budget",
+          "budget_currency",
+          "lead"
+        ],
+        "title": "AccountProject",
+        "description": "A project as recorded. Its budget has no recorded currency."
+      },
+      "AccountProjects": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "RECORDED",
+              "NONE_RECORDED"
+            ],
+            "title": "State"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/AccountProject"
+            },
+            "type": "array",
+            "title": "Projects"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "projects"
+        ],
+        "title": "AccountProjects",
+        "description": "The customer's projects."
+      },
+      "AccountQuote": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "start",
+          "end"
+        ],
+        "title": "AccountQuote",
+        "description": "Exact words of a document, and where they stand in its citable text."
+      },
+      "AccountRecordCitation": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "record",
+            "title": "Kind"
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "customers",
+              "deals",
+              "documents",
+              "employees",
+              "projects",
+              "support_tickets"
+            ],
+            "title": "Entity"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "entity",
+          "id",
+          "field"
+        ],
+        "title": "AccountRecordCitation",
+        "description": "The canonical field a stated value was read from."
+      },
+      "AccountReferences": {
+        "properties": {
+          "assessment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A generated id, as a UUID string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Id"
+          },
+          "briefs": {
+            "items": {
+              "$ref": "#/components/schemas/AccountBriefReference"
+            },
+            "type": "array",
+            "title": "Briefs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "assessment_id",
+          "briefs"
+        ],
+        "title": "AccountReferences",
+        "description": "The generated ids of the stored assessment and its briefs, to open them by."
+      },
+      "AccountRisk": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ASSESSED",
+              "UNASSESSED"
+            ],
+            "title": "State"
+          },
+          "band": {
+            "type": "string",
+            "enum": [
+              "CRITICAL",
+              "ELEVATED",
+              "WATCH",
+              "NONE",
+              "UNASSESSED"
+            ],
+            "title": "Band"
+          },
+          "executive_worthy": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executive Worthy"
+          },
+          "satisfied_rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Satisfied Rules"
+          },
+          "briefs": {
+            "items": {
+              "$ref": "#/components/schemas/AccountBrief"
+            },
+            "type": "array",
+            "title": "Briefs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "band",
+          "executive_worthy",
+          "satisfied_rules",
+          "briefs"
+        ],
+        "title": "AccountRisk",
+        "description": "The stored assessment at this scope. UNASSESSED is not the same as no risk."
+      },
+      "AccountRole": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "ACCOUNT_OWNER",
+              "DEAL_OWNER",
+              "TICKET_ASSIGNEE",
+              "PROJECT_LEAD",
+              "MANAGER"
+            ],
+            "title": "Role"
+          },
+          "of": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Of"
+          },
+          "basis": {
+            "type": "string",
+            "const": "SOURCE_KEY_JOIN",
+            "title": "Basis"
+          },
+          "carrier_field": {
+            "type": "string",
+            "enum": [
+              "customers.owner_source_id",
+              "deals.owner_source_id",
+              "support_tickets.assignee_source_id",
+              "projects.owner_source_id",
+              "employees.manager_source_id"
+            ],
+            "title": "Carrier Field"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "of",
+          "basis",
+          "carrier_field"
+        ],
+        "title": "AccountRole",
+        "description": "One role, the ids it is about, and the stored column that gives it."
+      },
+      "AccountScope": {
+        "properties": {
+          "source_system": {
+            "type": "string",
+            "title": "Source System"
+          },
+          "as_of": {
+            "type": "string",
+            "title": "As Of",
+            "description": "A date, YYYY-MM-DD"
+          },
+          "layer1_fingerprint": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Layer1 Fingerprint"
+          },
+          "as_of_source": {
+            "type": "string",
+            "const": "EXPLICIT",
+            "title": "As Of Source"
+          },
+          "entity_counts": {
+            "$ref": "#/components/schemas/AccountEntityCounts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_system",
+          "as_of",
+          "layer1_fingerprint",
+          "as_of_source",
+          "entity_counts"
+        ],
+        "title": "AccountScope",
+        "description": "The scope the account was computed over. The caller always states its date."
+      },
+      "AccountSupport": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "RECORDED",
+              "NONE_RECORDED"
+            ],
+            "title": "State"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/AccountTicketCounts"
+          },
+          "policy_escalation": {
+            "type": "boolean",
+            "title": "Policy Escalation"
+          },
+          "busiest_window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccountWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tickets": {
+            "items": {
+              "$ref": "#/components/schemas/AccountTicket"
+            },
+            "type": "array",
+            "title": "Tickets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "counts",
+          "policy_escalation",
+          "busiest_window",
+          "tickets"
+        ],
+        "title": "AccountSupport",
+        "description": "The tickets that existed at as_of."
+      },
+      "AccountTicket": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "RESOLVED"
+            ],
+            "title": "State"
+          },
+          "created": {
+            "type": "string",
+            "title": "Created",
+            "description": "A date, YYYY-MM-DD"
+          },
+          "resolved": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A date, YYYY-MM-DD"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved"
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "subject",
+          "priority",
+          "category",
+          "state",
+          "created",
+          "resolved",
+          "assignee"
+        ],
+        "title": "AccountTicket",
+        "description": "A ticket as it stood at as_of. resolved is null while it is open."
+      },
+      "AccountTicketCounts": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "open_high_priority": {
+            "type": "integer",
+            "title": "Open High Priority"
+          },
+          "high_priority_total": {
+            "type": "integer",
+            "title": "High Priority Total"
+          },
+          "sla_breaches": {
+            "type": "integer",
+            "title": "Sla Breaches"
+          },
+          "open_high_priority_sla_breaches": {
+            "type": "integer",
+            "title": "Open High Priority Sla Breaches"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total",
+          "open",
+          "open_high_priority",
+          "high_priority_total",
+          "sla_breaches",
+          "open_high_priority_sla_breaches"
+        ],
+        "title": "AccountTicketCounts",
+        "description": "The tickets on the page, by VS-01's definitions."
+      },
+      "AccountTimeline": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "RECORDED",
+              "NONE_RECORDED"
+            ],
+            "title": "State"
+          },
+          "past": {
+            "items": {
+              "$ref": "#/components/schemas/AccountEvent"
+            },
+            "type": "array",
+            "title": "Past"
+          },
+          "ahead": {
+            "items": {
+              "$ref": "#/components/schemas/AccountEvent"
+            },
+            "type": "array",
+            "title": "Ahead"
+          },
+          "later_records": {
+            "type": "integer",
+            "title": "Later Records"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "past",
+          "ahead",
+          "later_records"
+        ],
+        "title": "AccountTimeline",
+        "description": "The events up to as_of, those after it, and how many later records were left out."
+      },
+      "AccountTotal": {
+        "properties": {
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "unweighted": {
+            "type": "string",
+            "title": "Unweighted",
+            "description": "A decimal in plain notation, as a string"
+          },
+          "weighted": {
+            "type": "string",
+            "title": "Weighted",
+            "description": "A decimal in plain notation, as a string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "currency",
+          "unweighted",
+          "weighted"
+        ],
+        "title": "AccountTotal",
+        "description": "The open valued deals in one currency, unweighted and weighted."
+      },
+      "AccountVersions": {
+        "properties": {
+          "rules_version": {
+            "type": "integer",
+            "title": "Rules Version"
+          },
+          "linker_version": {
+            "type": "string",
+            "title": "Linker Version"
+          },
+          "rate_set_version": {
+            "type": "string",
+            "title": "Rate Set Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rules_version",
+          "linker_version",
+          "rate_set_version"
+        ],
+        "title": "AccountVersions",
+        "description": "The versions the risk was looked up under, and the rate set's."
+      },
+      "AccountViewBody": {
+        "properties": {
+          "view_version": {
+            "type": "integer",
+            "const": 1,
+            "title": "View Version"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/AccountScope"
+          },
+          "versions": {
+            "$ref": "#/components/schemas/AccountVersions"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/AccountCustomer"
+          },
+          "glance": {
+            "items": {
+              "$ref": "#/components/schemas/AccountGlance"
+            },
+            "type": "array",
+            "title": "Glance"
+          },
+          "risk": {
+            "$ref": "#/components/schemas/AccountRisk"
+          },
+          "support": {
+            "$ref": "#/components/schemas/AccountSupport"
+          },
+          "deals": {
+            "$ref": "#/components/schemas/AccountDeals"
+          },
+          "projects": {
+            "$ref": "#/components/schemas/AccountProjects"
+          },
+          "contract": {
+            "$ref": "#/components/schemas/AccountContracts"
+          },
+          "people": {
+            "$ref": "#/components/schemas/AccountPeople"
+          },
+          "documents": {
+            "$ref": "#/components/schemas/AccountDocuments"
+          },
+          "timeline": {
+            "$ref": "#/components/schemas/AccountTimeline"
+          },
+          "data_quality": {
+            "items": {
+              "$ref": "#/components/schemas/AccountNote"
+            },
+            "type": "array",
+            "title": "Data Quality"
+          },
+          "limitations": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "RECORDS_AS_SNAPSHOT",
+                "ABSENCE_OF_RECORD",
+                "NO_ACTUAL_CLOSE_DATE",
+                "FX_STATED_ASSUMPTION",
+                "SOURCE_STATED_PROBABILITY",
+                "BUDGET_WITHOUT_CURRENCY",
+                "CONTRACT_DATES_WORKED_OUT",
+                "DOCUMENTS_NAME_THE_CUSTOMER",
+                "DECISIONS_AS_RECORDED_NOW"
+              ]
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "view_version",
+          "scope",
+          "versions",
+          "customer",
+          "glance",
+          "risk",
+          "support",
+          "deals",
+          "projects",
+          "contract",
+          "people",
+          "documents",
+          "timeline",
+          "data_quality",
+          "limitations"
+        ],
+        "title": "AccountViewBody",
+        "description": "The canonical account, exactly as it was hashed."
+      },
+      "AccountViewResponse": {
+        "properties": {
+          "account_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Account Hash"
+          },
+          "view": {
+            "$ref": "#/components/schemas/AccountViewBody"
+          },
+          "references": {
+            "$ref": "#/components/schemas/AccountReferences"
+          },
+          "limitation_texts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountLimitationText"
+            },
+            "type": "array",
+            "title": "Limitation Texts"
+          },
+          "citations": {
+            "$ref": "#/components/schemas/AccountCitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "account_hash",
+          "view",
+          "references",
+          "limitation_texts",
+          "citations"
+        ],
+        "title": "AccountViewResponse",
+        "description": "One customer's account at one date.\n\naccount_hash is the SHA-256 of the view's canonical JSON. references,\nlimitation_texts and citations stand beside the view, outside the hash."
+      },
+      "AccountWindow": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "title": "Start",
+            "description": "A date, YYYY-MM-DD"
+          },
+          "end": {
+            "type": "string",
+            "title": "End",
+            "description": "A date, YYYY-MM-DD"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "first_ticket": {
+            "type": "string",
+            "title": "First Ticket",
+            "description": "A date, YYYY-MM-DD"
+          },
+          "last_ticket": {
+            "type": "string",
+            "title": "Last Ticket",
+            "description": "A date, YYYY-MM-DD"
+          },
+          "span_days": {
+            "type": "integer",
+            "title": "Span Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "count",
+          "first_ticket",
+          "last_ticket",
+          "span_days"
+        ],
+        "title": "AccountWindow",
+        "description": "The busiest fourteen days, and the days its own tickets span."
+      },
       "AssessmentBrief": {
         "properties": {
           "id": {

@@ -16,7 +16,7 @@ import {
   seatsFor,
   type FurnitureKind,
 } from '@/domain/floorPlan';
-import { ROOMS, isLocked, rosterFor } from '@/domain/roster';
+import { ROOMS, isLocked, rosterFor, type AgentKind } from '@/domain/roster';
 import { arcPoint, arrowLabelAnchor, END_HEIGHT } from '@/world/kit/arrows';
 import { PALETTE, floorParts, groundParts, wallParts } from '@/world/kit/building';
 import { bodyFor, bulbHeight, rigFor } from '@/world/kit/characters';
@@ -75,10 +75,9 @@ describe('the building (§9.1, §9.8)', () => {
     }
   });
 
-  it('bars and padlocks the three locked doors, and not the Pipeline Room’s', () => {
+  it('bars and padlocks the two locked doors, and not the Pipeline Room’s or Account 360’s', () => {
     const padlocks = wallParts(45).filter((item) => item.color === '#d9a520');
     expect(padlocks.map((item) => [centre(item).x, centre(item).z])).toEqual([
-      [12, 15],
       [20, 15],
       [28, 15],
     ]);
@@ -137,17 +136,25 @@ describe('the bodies (§9.9)', () => {
     expect(colours('linker')).toEqual(colours('linker'));
   });
 
-  it('tells PIPELINE_AGENT apart from every other agent by its clothes and its prop', () => {
+  /** The colours that only this kind of agent has. */
+  function ownColours(kind: AgentKind): string[] {
     // The same id gives the same skin and hair, so only the role can differ.
-    const colours = (kind: (typeof roster)[number]['kind']) =>
-      new Set(rigFor('same', kind, 'stand')?.parts.map((item) => item.color));
+    const colours = (each: AgentKind) =>
+      new Set(rigFor('same', each, 'stand')?.parts.map((item) => item.color));
     const others = new Set(
-      roster
-        .filter((agent) => agent.kind !== 'pipeline')
-        .flatMap((agent) => [...colours(agent.kind)]),
+      roster.filter((agent) => agent.kind !== kind).flatMap((agent) => [...colours(agent.kind)]),
     );
+    return [...colours(kind)].filter((colour) => !others.has(colour));
+  }
+
+  it('tells PIPELINE_AGENT apart from every other agent by its clothes and its prop', () => {
     // Its shirt, its legs and its eyeshade.
-    expect([...colours('pipeline')].filter((colour) => !others.has(colour))).toHaveLength(3);
+    expect(ownColours('pipeline')).toHaveLength(3);
+  });
+
+  it('tells ACCOUNT_AGENT apart from every other agent by its clothes and its prop', () => {
+    // Its shirt and cap, its legs, its gold buttons, and the customer's file with its sheets.
+    expect(ownColours('account')).toHaveLength(5);
   });
 
   it('puts the robot’s bulb higher than a person’s', () => {
