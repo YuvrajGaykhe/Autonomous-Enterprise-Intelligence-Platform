@@ -2249,6 +2249,25 @@ The hosted site runs `main` at `c40daca`, with the Pipeline Room and Account 360
 now connected to the Vercel project, so every push to `main` publishes the site; F5's ruling 2 no longer holds.
 The hosted smoke test has two more read-only checks. `CONTEXT/DEPLOYMENT_PLAN.md` §6 holds the record.
 
+### Clean-up before VS-04: 2026-12-25
+
+**The authority.** On 2026-12-25 the owner approved `CONTEXT/CLEANUP_PLAN.md`. Its steps 5 and 7 change the
+frontend. Where this record and an earlier section differ, this record governs. The earlier text stays as it was
+written.
+
+**What it supersedes.**
+
+| Where | It said | It now reads |
+|---|---|---|
+| §7.6 | A conflict that no policy rule covers was a 500 on a POST, with an offer to retry | One more row. `POST /api/v1/risk/assessments` answers it with 409 `CONFLICT_UNRESOLVED`, and the top bar shows "The policy has no rule for `<customer>`'s conflict over `<deal>` at `<date>`, so nothing was written and another date is needed." There is no retry, because the same date would stop again. If the answer does not name the customer and the deal, it is shown as "Nothing was written." with the request id, as before |
+| "Show the API call" | The inbox, a brief and the agent panels listed only requests that succeeded | Every panel lists every request behind it, with its status, duration and request id, a refused one included |
+
+**What stands.** No route, no agent and no string of Appendix A changes. The inbox, a brief and every panel now
+ask one function, `callsBehind` in `frontend/src/api/queries.ts`, for their list. The recorded fixtures were recorded
+again: apart from ids, times and the API's description, no answer changed.
+
+**The gate.** Not finished. The results will be added here when it has run.
+
 ---
 
 ## Appendix A: fixed copy

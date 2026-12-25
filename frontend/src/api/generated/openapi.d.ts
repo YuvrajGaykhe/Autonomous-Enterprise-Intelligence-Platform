@@ -1463,9 +1463,9 @@ export interface components {
          * AssessmentRunRequest
          * @description Assess every customer in scope, or the one named, and persist the results.
          *
-         *     as_of is required and may be null, which asks for the scope's fallback
-         *     date explicitly. The run is unpinned: no expected fingerprint is taken,
-         *     and no rules, linker or policy override is accepted.
+         *     as_of is required and not before 1900-01-01. It may be null, which asks
+         *     for the scope's fallback date explicitly. The run is unpinned: no expected
+         *     fingerprint is taken, and no rules, linker or policy override is accepted.
          */
         AssessmentRunRequest: {
             /** As Of */
@@ -3982,6 +3982,15 @@ export interface operations {
                     "application/json": components["schemas"]["AssessmentRunResponse"];
                 };
             };
+            /** @description No policy rule applies to one customer's conflict, which details names (CONFLICT_UNRESOLVED); nothing is written */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Invalid request, a customer outside the assessment scope, or a null as_of the scope cannot resolve; nothing is written */
             422: {
                 headers: {
@@ -4187,7 +4196,7 @@ export interface operations {
     get_pipeline_view_api_v1_pipeline_view_get: {
         parameters: {
             query: {
-                /** @description The date the view is stated for */
+                /** @description The date the view is stated for, not before 1900-01-01 */
                 as_of: string;
                 /** @description The one source system included */
                 source_system?: string;
