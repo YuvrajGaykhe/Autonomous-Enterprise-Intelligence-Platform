@@ -9,7 +9,13 @@ import { useEffect, type ReactNode } from 'react';
 import { Link, type To } from 'react-router';
 
 import { ApiError } from '@/api/client';
-import { briefQuery, decisionsQuery, entitiesQuery, type Fetched } from '@/api/queries';
+import {
+  briefQuery,
+  callsBehind,
+  decisionsQuery,
+  entitiesQuery,
+  type Fetched,
+} from '@/api/queries';
 import type { Brief } from '@/api/risk';
 import type { Position } from '@/api/schemas/briefPayloadV1';
 import type { DecisionResponse } from '@/api/schemas/risk';
@@ -810,11 +816,7 @@ export function BriefDetail({ briefId, inboxHref }: { briefId: string; inboxHref
   const selectBrief = useSession((state) => state.selectBrief);
   useEffect(() => selectBrief(briefId), [briefId, selectBrief]);
 
-  const calls = [
-    ...(brief.data?.calls ?? []),
-    ...(decisions.data?.calls ?? []),
-    ...(customers.data?.calls ?? []),
-  ];
+  const calls = [brief, decisions, customers].flatMap(callsBehind);
   const heading = <h1 className="text-xl font-semibold">Brief</h1>;
   let body: ReactNode;
   if (brief.isPending) {

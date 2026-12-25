@@ -9,8 +9,8 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
-import { ApiError, isApiFailure } from '@/api/client';
-import { entitiesQuery, pipelineQuery } from '@/api/queries';
+import { ApiError } from '@/api/client';
+import { callsBehind, entitiesQuery, pipelineQuery } from '@/api/queries';
 import type { PipelineView, PipelineViewResponse } from '@/api/schemas/pipeline';
 import { COPY, fill } from '@/copy';
 import { shownDate } from '@/data/useInbox';
@@ -238,14 +238,10 @@ export function PipelinePanel() {
       />
     );
   }
-  // A refused request is one of the panel's requests too.
-  const calls = queries.flatMap((query) =>
-    isApiFailure(query.error) ? [query.error.call] : (query.data?.calls ?? []),
-  );
   return (
     <div className="space-y-4">
       {body}
-      <ApiXray calls={calls} />
+      <ApiXray calls={queries.flatMap(callsBehind)} />
     </div>
   );
 }

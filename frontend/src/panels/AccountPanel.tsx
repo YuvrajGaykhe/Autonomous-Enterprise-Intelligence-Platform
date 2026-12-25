@@ -10,8 +10,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useId, type ReactNode } from 'react';
 
 import { accountQuery } from '@/api/accounts';
-import { ApiError, isApiFailure } from '@/api/client';
-import { entitiesQuery } from '@/api/queries';
+import { ApiError } from '@/api/client';
+import { callsBehind, entitiesQuery } from '@/api/queries';
 import { SOURCE_SYSTEM } from '@/api/risk';
 import type { AccountViewResponse } from '@/api/schemas/accounts';
 import { COPY, fill } from '@/copy';
@@ -197,10 +197,6 @@ export function AccountPanel() {
   } else {
     body = <Loaded key={`${customerId} ${date}`} response={account.data.data} />;
   }
-  // A refused request is one of the panel's requests too.
-  const calls = [account, customers].flatMap((query) =>
-    isApiFailure(query.error) ? [query.error.call] : (query.data?.calls ?? []),
-  );
   return (
     <div className="space-y-4">
       <CustomerPicker
@@ -216,7 +212,7 @@ export function AccountPanel() {
         </div>
       )}
       {body}
-      <ApiXray calls={calls} />
+      <ApiXray calls={[account, customers].flatMap(callsBehind)} />
     </div>
   );
 }

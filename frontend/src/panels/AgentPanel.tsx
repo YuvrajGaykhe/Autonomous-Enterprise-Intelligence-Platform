@@ -25,6 +25,7 @@ import { ApiError, type ApiCall } from '@/api/client';
 import {
   assessmentQuery,
   briefQuery,
+  callsBehind,
   entityTotalQuery,
   healthQuery,
   metricsQuery,
@@ -162,7 +163,7 @@ function RunErrors({ runId }: { runId: string }) {
           </ul>
         ),
       )}
-      {query.data !== undefined && <ApiXray calls={query.data.calls} />}
+      {!query.isPending && <ApiXray calls={callsBehind(query)} />}
     </div>
   );
 }
@@ -203,11 +204,7 @@ function useConnectorBody(source: string): Body {
   const sources = useQuery(sourcesQuery());
   const health = useQuery(sourceHealthQuery(source));
   const runs = useQuery(runsQuery());
-  const calls = [
-    ...(sources.data?.calls ?? []),
-    ...(health.data?.calls ?? []),
-    ...(runs.data?.calls ?? []),
-  ];
+  const calls = [sources, health, runs].flatMap(callsBehind);
   const content = (
     <div className="space-y-4">
       <Section id="connector-capabilities" title="Capabilities">
@@ -287,12 +284,7 @@ function useMemoryBody(): Body {
   const totals = useQueries({ queries: ENTITY_TYPES.map((type) => entityTotalQuery(type)) });
   const metrics = useQuery(metricsQuery());
   const selected = useSelectedRow();
-  const calls = [
-    ...(health.data === undefined ? [] : [health.data.call]),
-    ...totals.flatMap((query) => query.data?.calls ?? []),
-    ...(metrics.data?.calls ?? []),
-    ...selected.calls,
-  ];
+  const calls = [...[health, ...totals, metrics].flatMap(callsBehind), ...selected.calls];
   const failed = totals.find((query) => query.isError);
   let recordTotals: ReactNode;
   if (failed !== undefined) {
@@ -452,7 +444,7 @@ function useBriefBody(render: (brief: Extract<Brief, { supported: true }>) => Re
     ...briefQuery(selected.status === 'ready' ? selected.row.briefId : ''),
     enabled: selected.status === 'ready',
   });
-  const calls = [...selected.calls, ...(brief.data?.calls ?? [])];
+  const calls = [...selected.calls, ...callsBehind(brief)];
   if (selected.status !== 'ready')
     return { content: <SelectionFallback state={selected} />, calls };
   const content = (
@@ -596,8 +588,8 @@ function useAssessmentBody(kind: 'signals' | 'sales' | 'support'): Body {
   });
   const calls = [
     ...selected.calls,
-    ...(assessment.data?.calls ?? []),
-    ...(kind === 'signals' ? (brief.data?.calls ?? []) : []),
+    ...callsBehind(assessment),
+    ...(kind === 'signals' ? callsBehind(brief) : []),
   ];
   if (selected.status !== 'ready')
     return { content: <SelectionFallback state={selected} />, calls };
