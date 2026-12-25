@@ -31,13 +31,14 @@ from sqlalchemy.engine import make_url
 import app.persistence.models  # noqa: F401
 from app.core.config import get_settings
 from app.core.database import Base
+from scripts import product_facts
 
 pytestmark = pytest.mark.integration
 
 REPO = Path(__file__).resolve().parents[2]
 
-#: The canonical entity tables (spec Section 6.2) and the operational
-#: tables (Section 6.3). An empty database must reach exactly these.
+#: Layer 1's tables: the canonical entity tables (spec Section 6.2) and the operational
+#: tables (Section 6.3). An empty database must reach all of them.
 CANONICAL_TABLES = (
     "organizations", "employees", "customers", "deals",
     "projects", "support_tickets", "documents",
@@ -46,18 +47,9 @@ OPERATIONAL_TABLES = (
     "ingestion_runs", "ingestion_errors", "source_records",
     "connector_configs", "ingestion_cursors",
 )
-#: Additive Layer 2 tables (plan A18). The set is EXTENDED as each milestone
-#: adds one, never weakened to a subset check: a table nobody declared here
-#: must still fail the build. Layer 1's own tables, columns, constraints and
-#: indexes are unaltered by any of them.
-LAYER2_TABLES = (
-    "document_customer_links",
-    "risk_assessments",
-    "risk_positions",
-    "risk_briefs",
-    "brief_decisions",
-)
-EXPECTED_TABLES = frozenset(CANONICAL_TABLES + OPERATIONAL_TABLES + LAYER2_TABLES)
+#: Every table an approved migration adds (scripts/product_facts.toml), Layer 1's among them. The
+#: set is exact, never a subset check: a table nobody approved must still fail the build.
+EXPECTED_TABLES = product_facts.tables()
 
 
 def _alembic_config(url: str) -> Config:
@@ -156,6 +148,7 @@ def test_an_empty_database_reaches_the_expected_schema(empty_database, migration
 
     tables = set(inspect(empty_database).get_table_names()) - {"alembic_version"}
     assert tables == EXPECTED_TABLES
+    assert tables >= {*CANONICAL_TABLES, *OPERATIONAL_TABLES}
 
 
 def test_the_migrated_schema_matches_the_orm_models(empty_database, migration_url):

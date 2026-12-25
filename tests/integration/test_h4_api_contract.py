@@ -15,12 +15,12 @@ The cross-route contract:
 2. Envelope      every failure has the one documented error shape, with a
                  stable code and a fixed message; framework text, database
                  text and connector text never reach the client.
-3. Read-only     the API publishes exactly three non-GET operations:
-                 starting an ingestion run, running a risk assessment and
-                 recording a decision on a risk brief (§0.7.12 T-M8-5).
-                 Every other route refuses every write verb with 405 and an
-                 Allow header (Section 14: Layer 1 takes no external action
-                 and exposes no source mutation).
+3. Read-only     the API publishes only the non-GET operations approved in
+                 scripts/product_facts.toml, as tests/unit/test_product_facts.py
+                 proves. Every other route refuses every write verb with 405
+                 and an Allow header, and reading every route changes no row
+                 (Section 14: Layer 1 takes no external action and exposes no
+                 source mutation).
 4. Pagination    every paginated route bounds limit and offset identically,
                  echoes them, and reports a total that does not depend on
                  the slice (Section 10).
@@ -46,6 +46,7 @@ from app.api.request_id import REQUEST_ID_HEADER
 from app.connectors.registry import build_connector
 from app.ingestion.orchestrator import IngestionRequest, run_ingestion
 from app.main import create_app
+from scripts import product_facts
 
 pytestmark = pytest.mark.integration
 
@@ -55,13 +56,9 @@ T0 = datetime(2026, 9, 16, 9, 0, tzinfo=UTC)
 
 WRITE_VERBS = ("POST", "PUT", "PATCH", "DELETE")
 
-#: The only operations the API publishes that are not a GET: spec Section 10's,
-#: and M8's two (§0.7.8, §0.7.12 T-M8-5).
-WRITE_OPERATIONS = (
-    ("POST", "/api/v1/ingestion/runs"),
-    ("POST", "/api/v1/risk/assessments"),
-    ("POST", "/api/v1/risk/briefs/{brief_id}/decision"),
-)
+#: The approved operations that are not a GET. tests/unit/test_product_facts.py proves that the
+#: API has these and no others.
+WRITE_OPERATIONS = product_facts.approved_writes()
 
 ENTITY_TYPES = ("organizations", "employees", "customers", "deals",
                 "projects", "support_tickets", "documents")
@@ -261,14 +258,8 @@ def test_every_error_code_the_api_can_return_is_declared(client, spec):
 
 
 # ---------------------------------------------------------------------------
-# 3. The API is read-only apart from its three write operations
+# 3. The API is read-only apart from its approved write operations
 # ---------------------------------------------------------------------------
-
-
-def test_the_api_publishes_exactly_one_non_get_operation(spec):
-    """Spec Section 10 and §0.7.8: only the three write operations may change server state."""
-    non_get = [(method, path) for method, path in _published(spec) if method != "GET"]
-    assert non_get == sorted(WRITE_OPERATIONS)
 
 
 @pytest.mark.parametrize("verb", WRITE_VERBS)
@@ -299,21 +290,33 @@ def test_the_ingestion_route_accepts_no_other_write_verb(client, verb):
 
 
 def test_reading_the_api_never_changes_the_database(client, e1_sessions, ingested, spec):
-    """Every GET is safe: the stored rows are identical afterwards."""
-    from sqlalchemy import func, select
+    """Every GET is safe: each answers 200, and every table holds the same rows afterwards."""
+    from sqlalchemy import select
 
-    from app.persistence.repositories.canonical import ENTITY_MODELS
+    from app.core.database import Base
 
     def snapshot():
         with e1_sessions() as session:
-            return {name: session.scalar(select(func.count()).select_from(model))
-                    for name, model in ENTITY_MODELS.items()}
+            return {table.name: sorted(map(repr, session.execute(select(table))))
+                    for table in Base.metadata.sorted_tables}
 
+    as_of = "2026-09-18"
+    run = client.post("/api/v1/risk/assessments", json={"as_of": as_of})
+    briefed = next(one for one in run.json()["items"] if one["brief_id"])
+    # One real value for each path parameter, so that every route reads what it is for.
+    real = {"run_id": str(ingested.run_id), "source": "csv_demo", "customer_id": "CUST-007",
+            "assessment_id": briefed["assessment_id"], "brief_id": briefed["brief_id"]}
     before = snapshot()
-    for method, path in _published(spec):
-        if method != "GET":
+    for path, operations in spec["paths"].items():
+        if "get" not in operations:
             continue
-        client.get(_concrete(path, run_id=str(ingested.run_id)))
+        if path.endswith("/{entity_id}"):
+            page = client.get(path.removesuffix("/{entity_id}"))
+            real["entity_id"] = page.json()["items"][0]["id"]
+        required = {one["name"]: as_of for one in operations["get"].get("parameters", [])
+                    if one["in"] == "query" and one["required"]}
+        response = client.get(path.format(**real), params=required)
+        assert response.status_code == 200, f"GET {path} was not read: {response.text}"
     assert snapshot() == before
 
 

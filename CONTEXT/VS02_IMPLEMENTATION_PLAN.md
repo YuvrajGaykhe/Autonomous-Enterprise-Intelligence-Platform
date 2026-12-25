@@ -2702,6 +2702,9 @@ had said "the scope note alone" of every empty view.)
 
 6. [R] (frozen `tests/integration/test_h4_api_contract.py`) The API's write operations stay exactly
    three.
+   - Amended on 2026-12-25, approved by the owner with the clean-up plan: they stay exactly the ones
+     approved in `scripts/product_facts.toml`, as `tests/unit/test_product_facts.py` proves. VS-02
+     adds none. On the same terms, a later slice may build its own migration on the head of §B4.
 
 ### A16. Persistence and read-time behaviour
 

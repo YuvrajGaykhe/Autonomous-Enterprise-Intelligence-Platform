@@ -176,6 +176,7 @@ class World:
                                      "risk_assessments", "risk_briefs", "brief_decisions"), 0)
         self.heads = ("070e4968a497",)
         self.current = ("070e4968a497",)
+        self.shapes = dict(vs01.OWN_TABLES)
         self.computed = PIN
         self.transactions: list[str] = []
         self.executed: list[str] = []
@@ -394,6 +395,17 @@ class StubClient:
         return self.world.request(method, path, **kwargs)
 
 
+@pytest.fixture(autouse=True)
+def page_of_the_fake_world(monkeypatch) -> None:
+    """The fake world is the product as VS-01 left it, so it is compared with the approval page
+    as VS-01 left it: a later slice's approved write or migration is not in this world."""
+    facts, ids = vs01.product_facts, [one["id"] for one in vs01.product_facts.MIGRATIONS]
+    monkeypatch.setattr(facts, "WRITES", tuple(
+        one for one in facts.WRITES if tuple(one["route"].split(" ")) in vs01.WRITES))
+    monkeypatch.setattr(facts, "MIGRATIONS",
+                        facts.MIGRATIONS[:ids.index(vs01.EXPECTED_HEAD) + 1])
+
+
 @pytest.fixture
 def world(monkeypatch) -> World:
     world = World()
@@ -401,6 +413,7 @@ def world(monkeypatch) -> World:
     monkeypatch.setattr(vs01, "row_counts", world.row_counts)
     monkeypatch.setattr(vs01, "current_heads", lambda sessions: world.current)
     monkeypatch.setattr(vs01, "script_heads", lambda: world.heads)
+    monkeypatch.setattr(vs01, "table_shapes", lambda sessions: world.shapes)
     monkeypatch.setattr(vs01, "run_assessment", world.run_assessment)
     monkeypatch.setattr(vs01, "run_ingestion", world.run_ingestion)
     monkeypatch.setattr(vs01, "build_connector", lambda source, **kwargs: object())
@@ -532,6 +545,7 @@ def test_two_worlds_with_different_uuids_print_identical_reports(monkeypatch):
         monkeypatch.setattr(vs01, "row_counts", world.row_counts)
         monkeypatch.setattr(vs01, "current_heads", lambda sessions: world.current)
         monkeypatch.setattr(vs01, "script_heads", lambda: world.heads)
+        monkeypatch.setattr(vs01, "table_shapes", lambda sessions: world.shapes)
         monkeypatch.setattr(vs01, "run_assessment", world.run_assessment)
         monkeypatch.setattr(vs01, "run_ingestion", world.run_ingestion)
         monkeypatch.setattr(vs01, "build_connector", lambda source, **kwargs: object())
@@ -564,7 +578,11 @@ def test_a27_1_posts_the_unfiltered_ingestion_twice(world):
 
 @pytest.mark.parametrize("change, message", [
     (lambda w: setattr(w, "heads", ("aaa", "bbb")), "has heads aaa, bbb, not 070e4968a497"),
+    (lambda w: setattr(w, "heads", ("8bfd73b6af60",)), "has heads 8bfd73b6af60, not 070e4968a497"),
     (lambda w: setattr(w, "current", ("8bfd73b6af60",)), "the database is at 8bfd73b6af60"),
+    (lambda w: w.shapes.update(brief_decisions="0"),
+     "a migration after 070e4968a497 changed VS-01's brief_decisions, and no approved migration"),
+    (lambda w: w.shapes.pop("risk_briefs"), "changed VS-01's risk_briefs, and no approved"),
     (lambda w: setattr(w, "current", ()), "the database is at no revision"),
     (lambda w: w.counts.update(customers=52, deals=46),
      "the database is not empty before the scenario: customers 52, deals 46"),
@@ -580,6 +598,28 @@ def test_a27_1_fails_on_the_first_state_that_differs(world, change, message):
     change(world)
 
     failed(run(world), "clean_dataset", message)
+
+
+def test_a27_1_accepts_a_later_migration_and_reports_its_head(world, monkeypatch):
+    world.heads = world.current = ("later",)
+    later = SimpleNamespace(walk_revisions=lambda base, head: [
+        SimpleNamespace(revision=one) for one in ("later", "070e4968a497", "0001")])
+    monkeypatch.setattr(vs01, "ScriptDirectory", SimpleNamespace(from_config=lambda _: later))
+
+    found = check(run(world), "clean_dataset")
+
+    assert found.outcome is Outcome.PASS and "; head later; " in found.detail, found
+
+
+@pytest.mark.parametrize("changed, outcome", [("brief_decisions", Outcome.PASS),
+                                              ("risk_briefs", Outcome.FAIL)])
+def test_a27_1_lets_a_vs01_table_change_only_where_an_approved_migration_says_so(
+        world, monkeypatch, changed, outcome):
+    later = {"id": "later", "adds": [], "changes": ["brief_decisions"]}
+    monkeypatch.setattr(vs01.product_facts, "MIGRATIONS", (*vs01.product_facts.MIGRATIONS, later))
+    world.shapes[changed] = "0"
+
+    assert check(run(world), "clean_dataset").outcome is outcome
 
 
 def test_a27_1_fails_when_the_ingestion_route_refuses(world):
@@ -1022,8 +1062,12 @@ def test_a27_9_fails_when_a_refused_statement_changes_counts(world):
 
 @pytest.mark.parametrize("path, methods, message", [
     ("/api/v1/risk/briefs/{brief_id}/execute", {"post": {}},
-     "(vi) the API publishes 4 non-GET operations"),
-    (vs01.DECISIONS, {"get": {}, "delete": {}}, "(vi) the API publishes 4 non-GET operations"),
+     "(vi) POST /api/v1/risk/briefs/{brief_id}/execute: a write that nobody has approved"),
+    (vs01.DECISIONS, {"get": {}, "delete": {}},
+     f"(vi) DELETE {vs01.DECISIONS}: a write that nobody has approved"),
+    ("/api/v1/health", {"get": {}, "head": {}},
+     "(vi) HEAD /api/v1/health: a write that nobody has approved"),
+    (vs01.DECISION, {}, "(vi) the API does not publish the three writes of 0.7.14"),
     ("/api/v1/risk/summary", {"get": {}}, "(vi) the API publishes 7 risk operations"),
 ])
 def test_a27_9_fails_when_anything_else_is_executable(world, path, methods, message):
@@ -1463,6 +1507,7 @@ OTHER_IMPORTS = {
     ("app.core.logging", "resolve_format"), ("app.core.logging", "resolve_level"),
     ("app.ingestion.orchestrator", "IngestionRequest"),
     ("app.ingestion.orchestrator", "run_ingestion"), ("app.main", "create_app"),
+    ("scripts", "product_facts"),
 }
 
 

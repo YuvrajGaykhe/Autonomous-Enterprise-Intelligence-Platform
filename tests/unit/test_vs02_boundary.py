@@ -149,7 +149,8 @@ they complete it:
                        in no other way (A19 items 5 and 6, A21.1).
     Read-only          the route neither writes nor executes, keeps nothing
                        between requests, and registers one GET. The API's
-                       write operations stay exactly three (A15 item 6).
+                       write operations stay exactly the approved ones (A15
+                       item 6), which tests/unit/test_product_facts.py proves.
     Errors             the route catches a missing rate and nothing else, by
                        the name app.fx.errors gives it (A7.5 item 4).
     Isolation          the route is the one importer of app.pipeline, and of
@@ -166,7 +167,9 @@ from pathlib import Path
 
 import pytest
 
+import app.persistence.models
 from app.normalization.config import default_config
+from scripts import product_facts
 
 pytestmark = pytest.mark.unit
 
@@ -609,11 +612,7 @@ FORBIDDEN_RELATIONSHIP_NAMES = {
     "source_key_edges", "all_edge_types", "EDGE_SPECS", "spec_for", "order_edges", "EdgeSpec",
     "Neighbourhood", "EscalationPath", "ISOLATED_ENTITIES"}
 #: Plan A21.1 item 4: every ORM model, the model registry and the declarative base.
-MODEL_NAMES = frozenset({
-    "BriefDecision", "ConnectorConfig", "Customer", "Deal", "Document", "DocumentCustomerLink",
-    "Employee", "IngestionCursor", "IngestionError", "IngestionRun", "Organization", "Project",
-    "RiskAssessment", "RiskBrief", "RiskPosition", "SourceRecord", "SupportTicket",
-    "ENTITY_MODELS", "Base"})
+MODEL_NAMES = frozenset({*app.persistence.models.__all__, "ENTITY_MODELS", "Base"})
 
 def _model_name_violations(tree: ast.Module) -> list[str]:
     """A21.1 item 4: no ORM model and no model registry is named, however it is reached."""
@@ -3082,7 +3081,12 @@ def test_the_edge_types_and_names_this_file_allows_exist_in_the_frozen_model():
 def test_the_model_names_this_file_refuses_are_every_model_there_is():
     import app.persistence.models as models
 
-    assert MODEL_NAMES == {*models.__all__, "ENTITY_MODELS", "Base"}
+    mapped = {mapper.class_.__name__ for mapper in models.Deal.registry.mappers}
+    assert MODEL_NAMES == mapped | {"ENTITY_MODELS", "Base"}
+    assert mapped >= {
+        "BriefDecision", "ConnectorConfig", "Customer", "Deal", "Document", "DocumentCustomerLink",
+        "Employee", "IngestionCursor", "IngestionError", "IngestionRun", "Organization", "Project",
+        "RiskAssessment", "RiskBrief", "RiskPosition", "SourceRecord", "SupportTicket"}
     assert QUERY_MODELS < MODEL_NAMES and QUERY_MODELS == {"Deal", "RiskAssessment", "Customer"}
     for model, columns in QUERY_COLUMNS.items():
         assert columns <= set(getattr(models, model).__table__.columns.keys()), model
@@ -3436,14 +3440,6 @@ SCHEMA_THIRD_PARTY_NAMES = {("pydantic", "BaseModel"), ("pydantic", "ConfigDict"
 SCHEMA_ALLOWED_STDLIB = {"__future__", "typing"}
 #: Plan A15 item 5: the one error code the route states for itself.
 ROUTE_ERROR_CODE = "FX_RATE_MISSING"
-#: What registers an operation that is not a GET, on any router.
-WRITE_REGISTRATIONS = {"post", "put", "patch", "delete", "api_route", "add_api_route",
-                       "add_route", "route", "websocket", "add_api_websocket_route"}
-
-
-#: The API's writes, exactly three (A15 item 6).
-WRITE_OPERATIONS = ["app/api/v1/ingestion.py: post ''", "app/api/v1/risk.py: post '/assessments'",
-                    "app/api/v1/risk.py: post '/briefs/{brief_id}/decision'"]
 
 
 def _route_first_party_violations(tree: ast.Module) -> list[str]:
@@ -3634,19 +3630,6 @@ SCHEMA_RULES: tuple[Rule, ...] = (
     *_API_SHARED, _schema_first_party_violations, _schema_library_violations,
     _schema_declaration_violations, _schema_float_violations,
 )
-
-
-def _write_operations(sources: dict[str, str]) -> list[str]:
-    """Every registration under app/api/ that can write, as `path: method first-argument`. One
-    that writes out methods=["GET"], as entities.py does, cannot."""
-    return sorted(f"{path}: {node.func.attr} "
-                  f"{ast.unparse(node.args[0]) if node.args else ''}".rstrip()
-                  for path, source in sources.items() if path.startswith("app/api/")
-                  for node in ast.walk(ast.parse(source))
-                  if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                  and node.func.attr in WRITE_REGISTRATIONS
-                  and "router" in _dotted(node.func.value).lower()
-                  and "methods=['GET']" not in map(ast.unparse, node.keywords))
 
 
 def _code_users(sources: dict[str, str]) -> list[str]:
@@ -3923,14 +3906,6 @@ SCHEMA_FORBIDDEN_EDITS: list[tuple[str, Rule, str]] = [
      _execution_violations, _appended(SCHEMAS, "ROWS = session.execute(None)\n")),
 ]
 
-#: SD-5: a VS-02 write, or a fourth write of any kind, in an edited copy of a real file.
-FORBIDDEN_WRITE_ROUTES = [
-    (ROUTE, '@router.post("/view")\ndef build():\n    return None\n'),
-    ("app/api/v1/risk.py", '@router.post("/pipeline")\ndef build():\n    return None\n'),
-    ("app/api/v1/router.py", '@api_router.put("/pipeline/view")\ndef build():\n    return None\n'),
-    ("app/api/v1/metrics.py", '@router.delete("/pipeline")\ndef drop():\n    return None\n'),
-    ("app/api/v1/router.py", 'api_router.add_api_route("/pipeline/run", None, methods=["POST"])\n'),
-]
 #: The missing-rate code stated anywhere but in the enum and the route.
 FORBIDDEN_CODE_USERS = [
     (P_SERVICE, 'CODE = "FX_RATE_MISSING"\n'),
@@ -3956,16 +3931,6 @@ FORBIDDEN_API_IMPORTERS = [
                                                         *SCHEMA_FORBIDDEN_EDITS)])
 def test_every_api_rule_catches_a_forbidden_edit_to_a_copy_of_the_real_source(label, rule, source):
     assert rule(ast.parse(source)), label
-
-
-@pytest.mark.parametrize(("path", "addition"), FORBIDDEN_WRITE_ROUTES,
-                         ids=[f"{path}: {addition.splitlines()[0]}"
-                              for path, addition in FORBIDDEN_WRITE_ROUTES])
-def test_the_write_scan_catches_a_fourth_write_operation(path, addition):
-    edited = {**CODE_SOURCES, path: CODE_SOURCES[path] + "\n" + addition}
-    [added] = set(_write_operations(edited)) - set(_write_operations(CODE_SOURCES))
-
-    assert added.split(":")[0] == path
 
 
 @pytest.mark.parametrize(("path", "addition"), FORBIDDEN_CODE_USERS,
@@ -4043,8 +4008,8 @@ def test_the_route_does_read_one_snapshot_call_the_service_once_and_catch_one_er
 
 def test_vs02_m4_builds_one_route_one_module_of_models_and_one_error_code():
     """Plan A15, B6. M3's assertion that none of them existed yet, now that all of them do:
-    exactly these files, one registration, one code after the others, and still no fourth
-    write. The acceptance command is VS02-M5's, and from M5 it exists."""
+    exactly these files, one registration, one code after VS-01's, and no write. The
+    acceptance command is VS02-M5's, and from M5 it exists."""
     from app.api.errors import ErrorCode
 
     api = APP_DIR / "api"
@@ -4056,9 +4021,11 @@ def test_vs02_m4_builds_one_route_one_module_of_models_and_one_error_code():
     assert router.count("from app.api.v1.pipeline import router as pipeline_router\n") == 1
     assert router.count("api_router.include_router(pipeline_router)\n") == 1
     assert router.count("pipeline") == 3, "one import and one registration, and nothing else"
-    assert [code.value for code in ErrorCode][-1] == ROUTE_ERROR_CODE
+    codes = [code.value for code in ErrorCode]
+    assert codes[codes.index("DECISION_CONFLICT") + 1] == ROUTE_ERROR_CODE
     assert _code_users(CODE_SOURCES) == ["app/api/errors.py", ROUTE]
-    assert _write_operations(CODE_SOURCES) == WRITE_OPERATIONS
+    assert not [one for one in product_facts.write_registrations(CODE_SOURCES)
+                if one.startswith(ROUTE)]
     assert (REPO / "scripts" / "vs02_acceptance.py").is_file()
 
 

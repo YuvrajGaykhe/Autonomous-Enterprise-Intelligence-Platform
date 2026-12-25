@@ -5579,6 +5579,18 @@ and committed, at `ACCEPTANCE_AS_OF = 2026-09-18` over the clean full-dataset pa
 | `A27.10` | `regression` | Only under `--with-tests`. The full suite exits 0 with 0 failed and 0 skipped, and `app/` coverage is 100%. `ruff check app/ tests/ scripts/` reports 69, `mypy app/` reports 9, and the secret scan reports 0. The migration history has one head, `070e4968a497`. Without `--with-tests`, the check is `SKIPPED` and names the option. The ruff and mypy counts are the pre-existing baseline finding counts, measured with the pinned versions (§0.8.8). They are a no-regression gate, not a statement that those findings are acceptable in general. M9 adds none and fixes none | "N passed; coverage 100%; ruff 0.16.7: 69; mypy 2.3.1: 9; secret scan 0; head 070e4968a497" | the first measurement that differs |
 | `A28.citations` | `hand_citations` | Always `OPERATOR`, because the command cannot judge meaning. The detail names DOC-003's and DOC-009's cited spans, each as `[start, end)` of the document's citable text, with its phrase. These are the values A27.6 captured when it proved that both resolve. The check reads nothing itself, so A27.8's later snapshot change cannot affect it. The README says exactly what the reviewer checks (§0.8.11) | — | — |
 
+**Amended on 2026-12-25, approved by the owner with the clean-up plan.** The approved writes, error
+codes and migrations are listed on one page, `scripts/product_facts.toml`, and
+`tests/unit/test_product_facts.py` refuses anything it does not list. The table above changes in
+three places:
+- **A27.1 and A27.10, the head:** one head, which is `070e4968a497` or a later migration built on
+  it. A27.1 then also proves that the five tables VS-01 added are as it built them, unless an
+  approved migration says that it changes them.
+- **A27.9 (vi):** the API publishes the three writes of §0.7.14, no other write that the page does
+  not list, and still exactly the six risk operations.
+- **What is given up:** this command, run on its own, no longer stops at a later migration that
+  nobody approved. The test suite still does.
+
 **Execution order (R-M9-2, DIRECTED).** A27.1, A27.1b, A27.2, A27.3, A27.4, A27.5, A27.6, A27.9,
 A27.8, A27.7, A27.10, A28.citations. The report prints them in this order.
 - **A27.9 is evaluated before A27.8's determinism check and its snapshot mutation.** Once A27.8
