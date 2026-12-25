@@ -171,6 +171,7 @@ One commit for each step, in this order: 1, 2, 7, 4, 6, 3, 5, 8, 9. Steps 4, 6 a
 - **`tests/unit/test_m8_api_schemas.py` in step 5.** The plan names this file under step 3 only. Its exact list of answers gained `409`.
 - **Four new cases in step 4 have a test of their own.** They were first added to VS-02's named test 24, whose number of cases VS-02's command checks. That command did not change.
 - **Step 8 also covers the new reader of step 6,** so a later slice's rules file needs no second edit.
+- **One check removed after step 6** (`ea11db1`). In `app/decisions/policy.py` it could no longer be reached, which the coverage run showed.
 
 ### Given up, or left as it was
 
@@ -181,4 +182,20 @@ One commit for each step, in this order: 1, 2, 7, 4, 6, 3, 5, 8, 9. Steps 4, 6 a
 
 ### The gate, 2026-12-25
 
-Not finished. The results will be added here when the whole gate has run.
+Measured on Linux at `ed37fe3`.
+
+| Check | Result |
+|---|---|
+| Whole backend suite | 11,531 passed, 0 failed, 0 skipped: 9,436 unit, 185 contract, 1,720 integration, 190 end-to-end. `app/` coverage 100% over 9,320 statements |
+| `verify-vs01 --with-tests` | 11 passed, 0 failed, 0 skipped, 1 operator step |
+| `verify-vs02 --with-tests` | 17 passed, 0 failed, 0 skipped |
+| `verify-vs03 --with-tests` | 14 passed, 0 failed, 0 skipped |
+| VS-01's three brief hashes, and the golden brief | Unchanged |
+| ruff, mypy, secret scan | 69 and 9, both unchanged; 0 findings |
+| Frontend types, lint, format | 0 errors, 0 warnings |
+| Frontend unit, component and contract tests | 906 passed, 1 failed. See below |
+| Browser tests | 123 passed. The ten Linux reference pictures, made from the code before the clean-up, all match |
+| First load | 209.9 KB of 250 KB; account panel 8.5 KB of 50 KB; office 253.9 KB of 900 KB |
+
+- **The one failed test.** `frontend/tests/unit/account.test.ts` states a brief's id from the previous recording, so any new recording breaks it. The file is not listed in this plan, so the edit waits for the owner. With it, all 907 tests pass in a copy, and `src/api/**` and `src/domain/**` are at 100%.
+- **The network.** Two connector tests need an address that never answers. This machine's network refuses it at once, so a local stand-in swallowed the traffic to that one address during the three commands.

@@ -2266,7 +2266,13 @@ written.
 ask one function, `callsBehind` in `frontend/src/api/queries.ts`, for their list. The recorded fixtures were recorded
 again: apart from ids, times and the API's description, no answer changed.
 
-**The gate.** Not finished. The results will be added here when it has run.
+**The gate, 2026-12-25.** Types, ESLint and Prettier: 0 errors, 0 warnings. Vitest: 906 passed and 1 failed, a test
+in `tests/unit/account.test.ts` that states an id from the previous recording; its edit waits for the owner.
+Playwright: 123 passed, and the ten Linux reference screenshots made from the code before the clean-up all match.
+Initial JavaScript 209.9 KB of 250 KB gzip; account panel 8.5 KB of 50 KB; world chunk 253.9 KB of 900 KB.
+
+**Not measured, and open for the owner's Mac.** The ten macOS reference screenshots and the office frame rate, as
+after VS-03's M4.
 
 ---
 
