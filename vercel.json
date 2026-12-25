@@ -13,7 +13,7 @@
       "functions": {
         "app/main.py": {
           "regions": ["sin1"],
-          "excludeFiles": "{tests/**,data/fixtures/**,data/quarantine/**,CONTEXT/**,frontend/**}"
+          "excludeFiles": "{tests/**,data/fixtures/**,data/quarantine/**,CONTEXT/**,SRS/**,frontend/**}"
         }
       }
     }
