@@ -474,15 +474,12 @@ def _documents(raw: object, loc: str) -> tuple[str, ...]:
 # ---------------------------------------------------------------------------
 
 
-def _exact_keys(data: object, loc: str, expected: frozenset[str]) -> dict[str, object]:
-    """A mapping with exactly the expected keys: a missing one and an unknown one are both named."""
-    if not isinstance(data, dict):
-        raise DecisionConfigError(f"{loc}: expected a mapping")
+def _exact_keys(data: Mapping[object, object], loc: str, expected: frozenset[str]) -> None:
+    """Exactly the expected keys: a missing one and an unknown one are both named."""
     missing = sorted(expected - set(map(str, data)))
     unknown = sorted(set(map(str, data)) - expected)
     if missing or unknown:
         raise DecisionConfigError(f"{loc}: missing keys {missing}, unknown keys {unknown}")
-    return data
 
 
 def _named(loc: str, identifier: object) -> str:
