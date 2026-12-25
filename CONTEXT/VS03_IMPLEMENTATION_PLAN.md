@@ -1,9 +1,9 @@
 # VS-03 — Executive Account 360 — plan
 
 **Version:** v1, 2026-12-24
-**Status:** APPROVED by the owner on 2026-12-24, with D1 to D4 as recommended and §6's edits. M1 is
-approved (§7.1), and so are M2 (§7.2) and M3 (§7.3), which closes the backend. M4 is built and waits for
-the owner's approval (§7.4). Appendix A holds the contract.
+**Status:** COMPLETE, and closed on 2026-12-25 (§7.5). The owner approved the plan on 2026-12-24, with D1 to
+D4 as recommended and §6's edits, and then each milestone: M1 (§7.1), M2 (§7.2), M3 (§7.3) and M4 (§7.4).
+Appendix A holds the contract.
 **Baseline:** `main` at `4dc5d72` (VS-02 closed, pipeline screen merged)
 **Brief:** `AI_CEO_POST_LAYER1_STRATEGY.md` §10.3. Where this plan goes further, §10 asks.
 
@@ -250,6 +250,35 @@ ruff 69 and mypy 9, unchanged; the secret scan at 0; one migration head, `070e49
   integration, 190 end-to-end), 0 failed, 0 skipped; ruff 69, mypy 9; secret scan 0; head `070e4968a497`.
 - **Open for the owner's Mac:** the ten reference screenshots, which M4 changes again, and the office's frame
   rate. The specification's §19 holds the full record.
+
+### 7.5 Closure (2026-12-25)
+
+- **The owner approved M4 on 2026-12-25.** VS-03 is complete and this plan is closed. The closing commit,
+  `docs: close the VS-03 plan`, changes this file and appends §21 to `CONTEXT/AI_CEO_PROJECT_CONTEXT.md`, and
+  nothing else.
+- **All nine items of §9 hold on the tree committed as `fb845ac`.** One run there of
+  `make verify-vs03 ARGS="--with-tests"` exited 0: 14 passed, 0 failed, 0 skipped. It includes V3.14, the full
+  test suite, which M3's recorded run left out. The context document's §21.2 holds the report.
+
+| §9 item | Proved by |
+|---|---|
+| 1 | V3.2 and V3.3 |
+| 2 | V3.4 |
+| 3 | V3.5 |
+| 4 | V3.6 |
+| 5 | V3.7 |
+| 6 | V3.8 |
+| 7 | V3.9 |
+| 8 | V3.11 and V3.13 |
+| 9 | `frontend/tests/e2e/account.spec.ts`, in M4's browser run (§7.4) |
+
+- **How it was measured:** in the cloud container of §7.1. It was given an address that never answers, which
+  the four connector lines named there need, so this one run covers all of `app/`. The Docker image was not
+  rebuilt, and `make verify-layer1` was not run.
+- **Open, each for the owner:**
+  - the ten macOS reference screenshots and the office's frame rate, on the owner's Mac (§7.4);
+  - merging to `main`, and deployment. The hosted site serves neither VS-02's route nor this one;
+  - the acceptance commands of VS-01 and VS-02 with a database name of exactly 63 characters (§7.3).
 
 ## 8. The screen (M4)
 

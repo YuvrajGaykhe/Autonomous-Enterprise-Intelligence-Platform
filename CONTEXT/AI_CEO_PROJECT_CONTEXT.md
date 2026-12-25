@@ -1012,3 +1012,97 @@ function and the route are not targets. The full record is the plan's §0.18.
   - Nothing is deployed. The hosted site does not serve the pipeline route.
 - **Limitations.** The plan's §A29 and the README's VS-02 section list them.
 - **Next.** VS-03 has not started.
+
+---
+
+## 21. Phase Record — VS-03 (Executive Account 360)
+
+**Scope.** VS-03 is the third Layer 2 vertical slice, and the first that is built from earlier ones.
+It answers what the CEO needs to know about one customer before an executive review, on one page,
+for one source system at one date:
+
+- eight sections, each of which cites its records or states that none is recorded: risk, support,
+  deals, projects, contract, people, documents and timeline;
+- VS-01's band, rules and briefs as they are stored, and VS-02's deal measures and exchange rates,
+  so that the page agrees with both;
+- the contract's next renewal and last day for notice, worked out from its own words and labelled as
+  worked out;
+- nine stated limitations.
+
+It ends at one read-only route, `GET /api/v1/accounts/{customer_id}`, and at the screen that shows
+it: the Account 360 room, with `ACCOUNT_AGENT`. It stores nothing, adds no table and no migration, and
+uses no model or prompt.
+
+`CONTEXT/VS03_IMPLEMENTATION_PLAN.md` is the authoritative specification and record.
+
+### 21.1 Milestones
+
+| Milestone | Commit | What it adds | Tests at its gate (unit / contract / integration / e2e) |
+|---|---|---|---|
+| M1 | `6b297e7` | `app/accounts/`, its queries, and the edge `project_owned_by` | 10371 (8489 / 185 / 1603 / 94) |
+| M2 | `b199cc0` | The route and its response types | 10993 (9058 / 185 / 1656 / 94) |
+| M3 | `cc290a4` | `make verify-vs03`, the end-to-end scenario, the mutation audit and the tests it asked for, the README section | 11226 (9161 / 185 / 1690 / 190) |
+| M4 | `fb845ac` | The screen: the room, the agent and the account panel | 11227 (9162 / 185 / 1690 / 190); frontend: 886 unit and component, 123 browser |
+
+The plan is `ce524a0`. Each milestone's commit also holds its own revision of the plan.
+
+### 21.2 Acceptance result — the run of record
+
+One run of `make verify-vs03 ARGS="--with-tests"` on 2026-12-25, on the tree committed as `fb845ac`.
+It exited 0:
+
+```
+verify-vs03: V3.1  clean_dataset         PASS    sqlalchemy 2.0.59; head 070e4968a497; organizations 1, employees 24, customers 50, deals 44, projects 22, support_tickets 80, documents 12; 233 fetched, 0 rejected: SUCCESS then NOOP
+verify-vs03: V3.2  unassessed_accounts   PASS    50 accounts answered 200 before any assessment, each with risk UNASSESSED and a null count; the other 7 sections and their citations are what they are after it
+verify-vs03: V3.3  all_accounts          PASS    50 accounts of 8 sections in order over snapshot 1d891b0b, each ASSESSED; with records: support 35, deals 28, projects 16, contract 2, people 50, documents 3, timeline 50; every row is cited, every other section states NONE_RECORDED, and the glance agrees
+verify-vs03: V3.4  meridian_textiles     PASS    CUST-007 Meridian Textiles at 2026-09-18: CRITICAL by 6 rules, brief e93c29cf PENDING; 5 tickets in 9 days, 4 open, 3 of them high priority; DEAL-001 negotiation USD 5,361.44 (INR 455,722.40), 90%, expected 2027-03-05; projects NONE_RECORDED; DOC-006 effective 2023-03-08, 36 months, renews 2027-03-08, notice by 2026-12-08 (81 days, OPEN); 7 people; DOC-005, DOC-006, DOC-009; renewal 3 days after the expected close
+verify-vs03: V3.5  empty_accounts        PASS    8 customers without a deal, project or ticket (CUST-002, CUST-013, CUST-016, CUST-017, CUST-022, CUST-027, CUST-030, CUST-034): support, deals, projects, contract, documents each state NONE_RECORDED with a count of 0; each page still names the account owner and dates the customer
+verify-vs03: V3.6  determinism           PASS    2 requests for each of 50 customers returned the same bytes; sha256 of each served view's canonical JSON is its account_hash, 9b563cf1 for CUST-007
+verify-vs03: V3.7  citations             PASS    2965 record citations and 19 document spans over 50 accounts resolve through 6 entity routes to the value or the exact words the page states; no stated value is uncited
+verify-vs03: V3.8  same_numbers          PASS    50 customers: 5 support counts, the busiest window's count and the escalation state equal the signals VS-01 stored for each, and the ticket total equals the served tickets; bands (CRITICAL 1, NONE 47, WATCH 2), rules and 3 briefs equal the stored assessments; 30 open deals and 23 customers' totals equal VS-02's view
+verify-vs03: V3.9  isolation             PASS    44 deals, 22 projects, 80 tickets and 7 document ids over 50 pages are each their own customer's by the entity routes (a document belongs to the customers its text names); EMP-007 owns DOC-006 and DOC-007, and DOC-007 is on CUST-021's page and not on CUST-007's
+verify-vs03: V3.10 refusals              PASS    an unknown customer 404 CUSTOMER_NOT_FOUND; no date 422 INVALID_REQUEST; a date before 1900 422 INVALID_REQUEST; a blank source system 422 INVALID_REQUEST
+verify-vs03: V3.11 read_only             PASS    since before the first account request the row counts of 17 tables changed only by the assessment run's document_customer_links 11, risk_assessments 50, risk_briefs 3, risk_positions 15
+verify-vs03: V3.12 named_tests           PASS    6 passed: a missing rate removes the INR amounts only; a decision changes the hash; another process gives the same hash; another source system is never mixed in
+verify-vs03: V3.13 earlier_slices        PASS    scripts/vs01_acceptance.py exited 0: 10 passed, 0 failed, 1 skipped, 1 operator; scripts/vs02_acceptance.py exited 0: 15 passed, 0 failed, 2 skipped
+verify-vs03: V3.14 regression            PASS    11227 passed, 0 failed, 0 skipped; coverage 100% over 9328 statements, 0 missed; ruff 0.16.7: 69; mypy 2.3.1: 9; secret scan 0; head 070e4968a497
+verify-vs03: 14 passed, 0 failed, 0 skipped
+```
+
+The screen is proved by the browser tests: 123 passed, 0 failed, 0 skipped, with no serious
+accessibility finding. They include `frontend/tests/e2e/account.spec.ts`, which proves item 9 of the
+plan's §9.
+
+### 21.3 Mutation result
+
+- **The backend.** 712 faults over nine targets, from three lists fixed before their first run. The
+  tests of M1 and M2 caught 616, the tests that M3 added caught 84, and 12 are proved to change
+  nothing. No fault went unexplained, and none exposed a defect. The response types had 1284 faults of
+  their own in M2.
+- **The screen.** 117 faults. The tests caught 113. One more is caught by an assertion added for it,
+  one sat in code that did nothing and was removed, and two change nothing that a reader can see.
+
+The full record is the plan's §7.3 and §7.4.
+
+### 21.4 Closure state
+
+- **VS-03 is COMPLETE, and its plan is closed** by `docs: close the VS-03 plan`, which changes only the
+  plan and this section. All nine items of the plan's §9 hold.
+- **VS-01 and VS-02 are unharmed.** Their acceptance commands exit 0 (V3.13 above), and VS-01's three
+  payload hashes are unchanged. The one migration head is still `070e4968a497`.
+- **What §20.4 left open about the frontend is done.** Its API fixtures were recorded again
+  (`0fe3ed0`). VS-02 has its screen (`26a36e1`, `5651962`), merged at `4dc5d72`; the record is
+  `CONTEXT/FRONTEND_SPECIFICATION.md` §19.
+- **Where the evidence was measured.** In a Linux cloud container, as in §20.4. The Docker image was
+  not rebuilt, and `make verify-layer1` was not run.
+- **Open.**
+  - The ten macOS reference screenshots must be recorded again on the owner's Mac, and until then
+    `npm run e2e` fails there. The office's frame rate is to be measured there too.
+  - VS-03 is not merged to `main` yet, and neither VS-02 nor VS-03 is deployed: on 2026-12-25 the hosted
+    site answered `404` to both routes.
+  - `make verify-vs01` and `make verify-vs02` would recreate the configured database itself if its name
+    were exactly 63 characters long (the plan's §7.3).
+- **Limitations.** The plan's Appendix A5 and the README's VS-03 section list them.
+- **Older text.** §12 and §17 still describe the state on 2026-09-21, when VS-01 was in progress. §19 to
+  §21 are later and take precedence.
+- **Next.** VS-04 has not started.
