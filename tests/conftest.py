@@ -10,7 +10,8 @@ truncates every table before each test.
 
 It lives at the tests/ root so tests/integration and tests/e2e run against
 the same database harness; the guard refuses any database name that does
-not end in "_test".
+not end in "_test", and a run stops before any test when the configured name
+is so long that PostgreSQL would cut the names derived from it.
 """
 
 from __future__ import annotations
@@ -32,14 +33,32 @@ from app.core.config import get_settings
 from app.core.database import Base
 
 REPO = Path(__file__).resolve().parents[1]
-_TEST_DATABASE = re.compile(r"[a-z][a-z0-9_]*_test")
+#: PostgreSQL cuts a name at 63 bytes without an error, so a longer one could be the configured
+#: database itself.
+_TEST_DATABASE = re.compile(r"[a-z][a-z0-9_]{0,57}_test")
+_LONGEST_CONFIGURED_NAME = 58
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _refuse_a_name_postgresql_would_cut() -> None:
+    """Stop the run before any test. The migration tests derive longer names of their own, which
+    _TEST_DATABASE never sees, so the configured name is checked once for every suite.
+
+    The refusal does not repeat the name: a mistyped URL can put its password there.
+    """
+    database = make_url(get_settings().effective_database_url).database or ""
+    if len(database.encode()) > _LONGEST_CONFIGURED_NAME:
+        pytest.exit(f"the configured database's name is longer than {_LONGEST_CONFIGURED_NAME} "
+                    "bytes, so PostgreSQL would cut the test databases' names and a test could "
+                    "drop the configured database itself", returncode=2)
 
 
 def _test_database_url() -> str:
     url = make_url(get_settings().effective_database_url)
     name = f"{url.database}_test"
     if not _TEST_DATABASE.fullmatch(name):
-        raise RuntimeError(f"refusing to use non-test database {name!r}")
+        raise RuntimeError(f"refusing to use non-test database {name!r}: its name must match "
+                           f"{_TEST_DATABASE.pattern}")
     return url.set(database=name).render_as_string(hide_password=False)
 
 

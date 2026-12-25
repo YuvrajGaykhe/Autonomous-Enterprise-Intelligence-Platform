@@ -2009,6 +2009,8 @@ def test_the_acceptance_database_is_the_configured_name_plus_vs02(configured, ex
     ("ai_ceo_vs02_test", "ai_ceo_vs02"),
     ("ai_ceo_vs01", "ai_ceo"),
     ("ai_ceo", "ai_ceo"),
+    ("a" * 59 + "_vs02", "a" * 59),
+    ("a" * 63 + "_vs02", "a" * 63),
     (None, None),
 ])
 def test_the_guard_refuses_every_name_it_does_not_admit(name, configured):
@@ -2020,10 +2022,21 @@ def test_the_guard_admits_a_derived_name():
     assert vs02.check_acceptance_name("ai_ceo_layer1_vs02", "ai_ceo_layer1") == "ai_ceo_layer1_vs02"
 
 
+def test_the_longest_name_the_guard_admits_is_one_postgresql_keeps_whole():
+    """PostgreSQL cuts a name to 63 characters, so a longer one names another database."""
+    configured = "a" * 58
+
+    name = vs02.acceptance_url(f"postgresql://localhost/{configured}").database
+
+    assert (name, len(name)) == (f"{configured}_vs02", 63)
+
+
 @pytest.mark.parametrize("configured_url", [
     "postgresql://user:pw@localhost:5432",
     "postgresql://user:pw@localhost:5432/Upper",
     "postgresql://user:pw@localhost:5432/with-dash",
+    "postgresql://user:pw@localhost:5432/" + "a" * 59,
+    "postgresql://user:pw@localhost:5432/" + "a" * 63,
 ])
 def test_a_configured_database_the_guard_refuses_exits_two(configured_url, monkeypatch, capsys):
     Refuse(monkeypatch, *ENVIRONMENT_STEPS)
@@ -2043,6 +2056,7 @@ MALFORMED = [
     (f"{SECRET}://user:{SECRET}@host/db", "does not name a PostgreSQL database"),
     (f"postgresql+{SECRET}://user:{SECRET}@host/db", "cannot be loaded (NoSuchModuleError)"),
     (f"postgresql:///user:{SECRET}@host/db", "refusing acceptance database"),
+    (f"postgresql://localhost/{SECRET.ljust(59, 'a')}", "refusing acceptance database"),
 ]
 
 
