@@ -324,8 +324,9 @@ Do not embed Neo4j schema, graph logic, or LLM framework configuration anywhere 
 Release state, checked on 2026-12-25: `origin/main` holds all of A1–I2, including the I-phase
 commits (`99f4f75..945e0bb`), so the Layer 1 task map is closed. It also holds the post-Layer-1
 strategy, M0, VS-01, the frontend's phases F0–F6, the SRS draft, VS-02, the pipeline screen and
-VS-03. VS-03 (`ce524a0` to `d85da49`) was merged on 2026-12-25, after §21.4 was written. Neither
-VS-02 nor VS-03 is deployed: the hosted site answers `404` to both routes.
+VS-03. VS-03 (`ce524a0` to `d85da49`) was merged on 2026-12-25, after §21.4 was written. The
+hosted site runs VS-01, VS-02 and VS-03 since the same day (`CONTEXT/DEPLOYMENT_PLAN.md` §6), and
+every push to `main` publishes it.
 
 Layer 1 itself remains frozen. The slices add their own packages, configuration, tables and routes.
 They extend four shared modules, by addition only (the error codes, the router, the response schemas
