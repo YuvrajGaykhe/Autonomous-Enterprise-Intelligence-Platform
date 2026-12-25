@@ -1736,9 +1736,10 @@ amounts and not from the rounded shares.
 
 ## Frontend and demo
 
-AI CEO HQ is the web frontend in `frontend/`: a pixel-art 3D office whose agents are the VS-01
-components, the CEO's inbox of briefs, and a plain Classic view of the same data. It reads and
-writes only through the routes under `/api/v1` and changes no backend code. Its specification is
+AI CEO HQ is the web frontend in `frontend/`: a pixel-art 3D office whose agents are the
+components of VS-01, VS-02 (`PIPELINE_AGENT`) and VS-03 (`ACCOUNT_AGENT`), the CEO's inbox of
+briefs, and a plain Classic view of the same data. It reads and writes only through the routes
+under `/api/v1` and changes no backend code. Its specification is
 `CONTEXT/FRONTEND_SPECIFICATION.md`, and `frontend/README.md` lists its npm commands.
 
 ### Running it locally

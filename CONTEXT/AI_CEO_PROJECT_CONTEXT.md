@@ -1,6 +1,6 @@
 # AI CEO — Project Context Document
 **Group 11 | Final Year Project | B.E. Computer Engineering, SPPU**
-**Last updated: 2026-09-21 | Maintained by: Yuvraj Gaykhe**
+**Last updated: 2026-12-25 | Maintained by: Yuvraj Gaykhe**
 
 > **Purpose**: This file is the single source of truth for all confirmed project understanding, design decisions, and task state. Read this file at the start of any new session before asking questions or writing code.
 
@@ -43,8 +43,8 @@ Human Sign-off + Action   ← Layer 5 (future)
 end-to-end **vertical slices** rather than as horizontal layer phases — see
 `CONTEXT/AI_CEO_POST_LAYER1_STRATEGY.md` for the rationale, the data-feasibility verdict and
 the full slice roadmap, and `CONTEXT/VS01_IMPLEMENTATION_PLAN.md` for the first slice. The
-five-stage diagram above remains the destination; slices are how it is reached. Nothing in
-those two documents is implemented.
+five-stage diagram above remains the destination; slices are how it is reached. VS-01, VS-02
+and VS-03 are complete (Sections 19 to 21); VS-04 has not started.
 
 ---
 
@@ -320,17 +320,22 @@ Do not embed Neo4j schema, graph logic, or LLM framework configuration anywhere 
 
 **Total: 26 tasks across 9 phases. All 26 are complete; the task map defines no task after I2.**
 
-Release state: `origin/main` is `945e0bb`. All of A1–I2 is pushed, including the I-phase commits
-(`99f4f75..945e0bb`). The Layer 1 task map is closed. Local `main` carries unpushed commits ahead
-of it: the post-Layer-1 strategy, the VS-01 plan and the M0 reports, which touch no code, **and
-the VS-01 milestones M1, M2 and M3, which do**. Layer 1 itself remains frozen — those milestones
-add packages under `app/intelligence/` and `app/relationships/` and change no Layer 1 module,
-migration, route or dataset row.
+Release state, checked on 2026-12-25: `origin/main` is `4dc5d72`. It holds all of A1–I2, including
+the I-phase commits (`99f4f75..945e0bb`), so the Layer 1 task map is closed. It also holds the
+post-Layer-1 strategy, M0, VS-01, the frontend's phases F0–F6, the SRS draft, VS-02 and the
+pipeline screen.
+**VS-03 is complete but not merged**: its six commits, `ce524a0` to `d85da49`, are pushed on
+`claude/relaxed-knuth-8ft6ld`. Neither VS-02 nor VS-03 is deployed: the hosted site answers `404`
+to both routes.
 
-**M0 (Layer 2 pre-flight) completed 2026-09-19** — see Section 18. VS-01 is **in progress**:
-M1, M2 and M3 are complete and the next unit of work is **milestone M4**.
-`CONTEXT/VS01_IMPLEMENTATION_PLAN.md` carries the per-milestone status table, and it is the
-single authority for which milestone is done — this section does not restate it.
+Layer 1 itself remains frozen. The slices add their own packages, configuration, tables and routes.
+They extend four shared modules, by addition only (the error codes, the router, the response schemas
+and the model registry), and change no canonical table, existing migration or dataset row.
+
+**M0 (Layer 2 pre-flight) completed 2026-09-19** — see Section 18. **VS-01, VS-02 and VS-03 are
+complete** — see Sections 19, 20 and 21; §21.4 lists what is still open. The next slice is VS-04,
+which has not started. Each slice's plan in `CONTEXT/` records its milestones, and it is the single
+authority for which milestone is done — this section does not restate it.
 
 ---
 
@@ -515,7 +520,7 @@ identity. The D1–D2, E1–E2, F1–F2, G1–G2 and H1–H5 regression groups a
 
 ---
 
-## 17. Post-Layer-1 Strategy (VS-01 in progress; VS-02 onward PLANNED)
+## 17. Post-Layer-1 Strategy (VS-01 to VS-03 COMPLETE; VS-04 onward not started)
 
 **Decided 2026-09-18** after a repository and dataset audit, a strategy grilling, a second
 grilling of VS-01, and a third adversarial review that rebuilt the VS-01 plan as v2. The full
@@ -524,17 +529,20 @@ bindings that apply to all future work.
 
 | Document | Contents | Status |
 |---|---|---|
-| `CONTEXT/AI_CEO_POST_LAYER1_STRATEGY.md` | Vertical-slice rationale; measured Layer 1 capability; data-feasibility verdict; graph / RAG / ML / agent / governance strategy; VS-01–VS-08 roadmap; deferred-infrastructure triggers; future data requirements; grilling record | PLANNED / PROPOSED |
-| `CONTEXT/VS01_IMPLEMENTATION_PLAN.md` | **v2.3.** Section 0 records the sixteen defects the adversarial review found, and §0.1–§0.2 the M2/M4 boundary and the M3 closure; specification A1–A31; milestones M1–M9 with objective, before/change/after, tests, acceptance and non-goals | IN PROGRESS — M1–M3 complete; see its status table |
+| `CONTEXT/AI_CEO_POST_LAYER1_STRATEGY.md` | Vertical-slice rationale; measured Layer 1 capability; data-feasibility verdict; graph / RAG / ML / agent / governance strategy; VS-01–VS-08 roadmap; deferred-infrastructure triggers; future data requirements; grilling record | PLANNED / PROPOSED from VS-04 onward. Its labels for VS-01 to VS-03 were last updated on 2026-09-21 and are out of date; see Sections 19 to 21 |
+| `CONTEXT/VS01_IMPLEMENTATION_PLAN.md` | **v2.14.** Section 0 records the sixteen defects the adversarial review found, and §0.1–§0.8 the M2/M4 boundary, the M3 closure and the decisions for M4 to M9; specification A1–A31; milestones M1–M9 with objective, before/change/after, tests, acceptance and non-goals | COMPLETE — see Section 19 |
+| `CONTEXT/VS02_IMPLEMENTATION_PLAN.md` | **v2.2.** Section 0 records the takeover audit, the owner's decisions, the mutation audit and the closure; Part A the specification; Part B the governance and milestones M0–M5; the appendices the expected figures | COMPLETE — see Section 20 |
+| `CONTEXT/VS03_IMPLEMENTATION_PLAN.md` | **v1.** What the page shows and its honesty rules; milestones M1–M4 with their records; the completion criteria (§9); the owner's decisions D1–D4; the account contract (Appendix A) | COMPLETE — see Section 21 |
 | `CONTEXT/M0_BASELINE_REPORT.md` | The measured Layer 2 pre-flight baseline and findings F1–F8 | COMPLETE — see Section 18 |
 | `CONTEXT/M0_CLOSURE_REPORT.md` | F1 root cause, the F2 fingerprint decision, F3–F9 verification, corrections and M1 entry conditions | COMPLETE — see Section 18 |
 
 ### 17.1 Slice sequence
 
-VS-01 Customer Risk & Executive Escalation (**in progress**) → VS-02 Revenue & Pipeline Intelligence
-(introduces FX normalization) → VS-03 Executive Account 360 → VS-04 Cross-Functional CEO
-Decision → VS-05 Enterprise Copilot. Then, **FUTURE / CONDITIONAL**: VS-06 Longitudinal
-Analytical Projection → VS-07 Churn Modelling → VS-08 Revenue Forecasting.
+VS-01 Customer Risk & Executive Escalation (**complete**) → VS-02 Revenue & Pipeline Intelligence
+(**complete**; introduced FX normalization) → VS-03 Executive Account 360 (**complete**) → VS-04
+Cross-Functional CEO Decision (**next**, not started) → VS-05 Enterprise Copilot. Then,
+**FUTURE / CONDITIONAL**: VS-06 Longitudinal Analytical Projection → VS-07 Churn Modelling →
+VS-08 Revenue Forecasting.
 
 VS-01 owns **conflict detection, a versioned conflict policy and recorded dissent**. VS-04
 therefore extends an existing mechanism (three or more functions, cyclic conflicts, model-
@@ -1103,6 +1111,4 @@ The full record is the plan's §7.3 and §7.4.
   - `make verify-vs01` and `make verify-vs02` would recreate the configured database itself if its name
     were exactly 63 characters long (the plan's §7.3).
 - **Limitations.** The plan's Appendix A5 and the README's VS-03 section list them.
-- **Older text.** §12 and §17 still describe the state on 2026-09-21, when VS-01 was in progress. §19 to
-  §21 are later and take precedence.
 - **Next.** VS-04 has not started.
