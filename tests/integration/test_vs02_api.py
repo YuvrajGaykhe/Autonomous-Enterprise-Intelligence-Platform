@@ -221,6 +221,7 @@ def test_24_a_source_system_with_no_row_answers_200_and_the_empty_view(assessed,
 
 @pytest.mark.parametrize("as_of", ["1900-01-01", "2100-01-01"])
 def test_24_a_date_before_or_after_all_data_is_permitted(assessed, as_of):
+    """Plan A6 item 5. 1900-01-01 is the first date a request may state."""
     response = client_for(assessed).get(VIEW, params={"as_of": as_of})
 
     assert response.status_code == 200
@@ -263,6 +264,25 @@ def test_24_a_refused_request_answers_422_before_anything_is_read(
     and a configuration file that would fail step 2 is not reached. The
     control is the same client's valid request, whose statements are seen.
     """
+    assert_refused_unread(assessed, monkeypatch, tmp_path, params, located)
+
+
+@pytest.mark.parametrize(("params", "located"), [
+    ({"as_of": "1899-12-31"}, "as_of"),
+    ({"as_of": "0001-01-01"}, "as_of"),
+    ({**AT, "source_system": " \t"}, "source_system"),
+    ({**AT, "source_system": f"{CANARY}\x00"}, "source_system"),
+], ids=["before 1900", "first day of the calendar", "blank system", "system with NUL"])
+def test_a_value_every_route_refuses_is_refused_here_in_the_same_way(
+        assessed, monkeypatch, tmp_path, params, located):
+    """
+    The rules of 2026-12-25 (app/api/v1/stated.py). They came after the plan's
+    named tests, whose number the acceptance command checks, so they have none.
+    """
+    assert_refused_unread(assessed, monkeypatch, tmp_path, params, located)
+
+
+def assert_refused_unread(assessed, monkeypatch, tmp_path, params, located) -> None:
     client = client_for(assessed)
 
     with refused_file(monkeypatch, tmp_path, "fx_rates.yaml"), statements(assessed) as seen:

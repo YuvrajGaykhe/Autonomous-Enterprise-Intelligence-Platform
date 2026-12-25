@@ -17,8 +17,8 @@ is ever served with it.
 
 from __future__ import annotations
 
-from datetime import date
 from http import HTTPStatus
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session, sessionmaker
@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.api.dependencies import get_sessions, read_snapshot
 from app.api.errors import ApiError, ErrorCode, ErrorResponse
 from app.api.v1.pipeline_schemas import PipelineViewResponse
+from app.api.v1.stated import AsOf, SourceSystem
 from app.fx.errors import FxRateMissingError
 from app.pipeline.service import pipeline_view
 
@@ -50,9 +51,10 @@ SYSTEM_FAILURE_RESPONSE = {
                HTTPStatus.INTERNAL_SERVER_ERROR.value: SYSTEM_FAILURE_RESPONSE},
 )
 def get_pipeline_view(
-    as_of: date = Query(description="The date the view is stated for"),
-    source_system: str = Query("csv_demo", min_length=1, max_length=100,
-                               description="The one source system included"),
+    as_of: Annotated[AsOf, Query(description="The date the view is stated for, "
+                                             "not before 1900-01-01")],
+    source_system: Annotated[SourceSystem,
+                             Query(description="The one source system included")] = "csv_demo",
     sessions: sessionmaker[Session] = Depends(get_sessions),
 ) -> PipelineViewResponse:
     """The open pipeline: totals, partitions, concentration, deals, limitations and citations."""

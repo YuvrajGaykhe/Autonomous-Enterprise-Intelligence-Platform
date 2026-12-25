@@ -6971,6 +6971,14 @@ reported empty. `as_of` in the future → permitted, recency decays. Invalid rul
 Stale `payload_hash` on a decision → conflict error. Concurrent identical assessments → unique
 constraint makes the second a read.
 
+**Amended 2026-12-25, approved by the owner with the clean-up plan.** "`as_of` before all data"
+now begins at 1900-01-01. `POST /risk/assessments` refuses an earlier date with
+`422 INVALID_REQUEST`, because the signals look back from `as_of` and fail near the calendar's first
+day, and because a mistyped year such as 1026 stored a set of assessments. §0.7.8's request fields
+are narrowed in the same way, with the same answer: `source_system` and `customer_source_id` hold at
+least one visible character, and neither they nor `actor` or `note` holds a null character. A
+refused request stores nothing.
+
 **Three source-key states, two of which produce a note, and the two never collapse.** A NULL carrier key
 is a *missing* relationship: the source named no customer. A non-NULL key that E1 could not
 resolve within the scope is an *unresolved* one: the source named a customer Layer 1 could not

@@ -286,6 +286,37 @@ def test_an_invalid_assessment_body_is_422_invalid_request(e1_sessions, client, 
     assert counts(e1_sessions) == before
 
 
+@pytest.mark.parametrize(("stated", "located"), [
+    ({"as_of": "0001-01-01"}, "as_of"),
+    ({"as_of": "1026-09-18"}, "as_of"),
+    ({"as_of": "1899-12-31"}, "as_of"),
+    ({"source_system": " \t"}, "source_system"),
+    ({"source_system": "csv_demo\x00"}, "source_system"),
+    ({"customer_source_id": " \t"}, "customer_source_id"),
+    ({"customer_source_id": "CUST-007\x00"}, "customer_source_id"),
+], ids=["first day of the calendar", "mistyped year", "before 1900", "blank system",
+        "system with NUL", "blank customer", "customer with NUL"])
+def test_a_date_before_1900_and_an_unusable_name_are_422_and_write_nothing(
+        demo, client, stated, located):
+    """Over the full dataset, where a run for a mistyped year would store 50 assessments."""
+    before = counts(demo)
+
+    response = client.post(ASSESSMENTS, json={"as_of": "2026-09-18", **stated})
+
+    assert response.status_code == 422, response.text
+    (detail,) = response.json()["error"]["details"]
+    assert_error(response, 422, "INVALID_REQUEST", "request validation failed", [detail])
+    assert detail["loc"] == ["body", located]
+    assert counts(demo) == before
+
+
+def test_the_first_date_admitted_is_assessed(demo, client):
+    response = client.post(ASSESSMENTS, json={"as_of": "1900-01-01"})
+
+    assert (response.status_code, len(response.json()["items"])) == (201, 50)
+    assert {item["band"] for item in listing(client, as_of="1900-01-01")["items"]} == {"NONE"}
+
+
 def test_an_unresolvable_conflict_is_500_and_nothing_the_run_wrote_is_durable(demo, client):
     """M6's DEAL-037 edit: M4's links are derived first, and the rollback removes them too."""
     with demo.begin() as session:
@@ -641,6 +672,7 @@ def test_a_failure_after_the_insert_rolls_the_decision_back(
     {"decision": "PENDING"}, {"payload_hash": MERIDIAN_HASH.upper()}, {"actor": ""},
     {"decided_at": "2026-09-26T09:30:00Z"}, {"status": "APPROVED"},
     {"note": "n" * 2001}, {"supersedes_id": "not-a-uuid"},
+    {"actor": "ceo@example.invalid\x00"}, {"note": "rejected\x00"},
 ])
 def test_an_invalid_decision_body_is_422_and_writes_nothing(demo, client, meridian_brief,
                                                             changes):

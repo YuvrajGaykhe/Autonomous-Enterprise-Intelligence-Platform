@@ -3217,7 +3217,7 @@ def test_nothing_under_app_persistence_imports_either_package():
 #: Plan A22.4's row for the route, exhaustive. Of app.fx it is the errors
 #: module alone, and app.pipeline is the whole package.
 ROUTE_ALLOWED_FIRST_PARTY = ("app.api.dependencies", "app.api.errors", "app.api.v1.pipeline_schemas",
-                             "app.pipeline", "app.fx.errors")
+                             "app.api.v1.stated", "app.pipeline", "app.fx.errors")
 #: A22.4's names, applied to the route: every first-party name it takes, each
 #: from the module that defines it.
 ROUTE_FIRST_PARTY_NAMES = {
@@ -3225,6 +3225,7 @@ ROUTE_FIRST_PARTY_NAMES = {
     ("app.api.errors", "ApiError"), ("app.api.errors", "ErrorCode"),
     ("app.api.errors", "ErrorResponse"),
     ("app.api.v1.pipeline_schemas", "PipelineViewResponse"),
+    ("app.api.v1.stated", "AsOf"), ("app.api.v1.stated", "SourceSystem"),
     ("app.fx.errors", "FxRateMissingError"),
     ("app.pipeline.service", "pipeline_view"),
 }
@@ -3235,7 +3236,7 @@ ROUTE_THIRD_PARTY_NAMES = {
 }
 #: The standard library, closed by module and not by package: http is the
 #: status codes, and http.client would be an outbound client.
-ROUTE_ALLOWED_STDLIB = {"__future__", "datetime", "http"}
+ROUTE_ALLOWED_STDLIB = {"__future__", "http", "typing"}
 SCHEMA_THIRD_PARTY_NAMES = {("pydantic", "BaseModel"), ("pydantic", "ConfigDict"),
                             ("pydantic", "Field")}
 SCHEMA_ALLOWED_STDLIB = {"__future__", "typing"}
@@ -3637,8 +3638,7 @@ ROUTE_FORBIDDEN_EDITS: list[tuple[str, Rule, str]] = [
     # A19, A20 and the shared rows
     ("the date defaults to today",
      _clock_violations,
-     _replaced(ROUTE, 'as_of: date = Query(description', 'as_of: date = Query(date.today(), '
-                                                         'description')),
+     _replaced(ROUTE, 'not before 1900-01-01")],', 'not before 1900-01-01")] = date.today(),')),
     ("the response is timed", _clock_violations, _appended(ROUTE, "from time import monotonic\n")),
     ("the view is given an id", _randomness_violations, _appended(ROUTE, "import uuid\n")),
     ("the source system comes from the environment",

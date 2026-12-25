@@ -166,7 +166,8 @@ ruff 69 and mypy 9, unchanged; the secret scan at 0; one migration head, `070e49
   A missing exchange rate is a 200 without the INR amounts.
 - **Found by the tests and fixed:** a date near the calendar's first day and a blank `source_system` were a
   500. The route now refuses both, and every date before 1900. VS-02's route has the second fault too; it
-  is frozen, so it stays.
+  is frozen, so it stays. (Amended on 2026-12-25, approved by the owner with the clean-up plan: VS-02's
+  route and VS-01's assessment run now refuse both, and every date before 1900, by the same rules.)
 - **Two frozen tests beyond §6,** `test_g2_secret_canary.py` and `test_vs02_api.py`, were approved by the
   owner during M2.
 - **Gate:** 10993 tests (9058 unit, 185 contract, 1656 integration, 94 end-to-end), 0 failed, 0 skipped;

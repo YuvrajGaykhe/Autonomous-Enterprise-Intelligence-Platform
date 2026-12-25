@@ -17,27 +17,20 @@ generic 500, and no part of an account is ever served with it.
 
 from __future__ import annotations
 
-from datetime import date
 from http import HTTPStatus
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query
-from pydantic import Field
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.accounts.service import account_view
 from app.api.dependencies import get_sessions, read_snapshot
 from app.api.errors import ApiError, ErrorCode, ErrorResponse
 from app.api.v1.accounts_schemas import AccountViewResponse
+from app.api.v1.stated import AsOf, SourceId, SourceSystem
 from app.relationships import UnknownCustomerError
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
-
-#: At least one visible character, because a scope refuses a blank name, and no NUL, because
-#: PostgreSQL text cannot hold one.
-STATED = r"^[^\x00]*[^\x00-\x20\s][^\x00]*$"
-#: VS-01's signals look back from as_of, which fails near the calendar's first day.
-AsOf = Annotated[date, Field(ge=date(1900, 1, 1))]
 
 CUSTOMER_NOT_FOUND_RESPONSE = {
     "model": ErrorResponse,
@@ -57,12 +50,11 @@ SYSTEM_FAILURE_RESPONSE = {
                HTTPStatus.INTERNAL_SERVER_ERROR.value: SYSTEM_FAILURE_RESPONSE},
 )
 def get_account(
-    customer_id: Annotated[str, Path(max_length=255, pattern=STATED,
-                                     description="The customer's id in the source system")],
+    customer_id: Annotated[SourceId, Path(description="The customer's id in the source system")],
     as_of: Annotated[AsOf, Query(description="The date the account is stated for, "
                                              "not before 1900-01-01")],
-    source_system: str = Query("csv_demo", min_length=1, max_length=100, pattern=STATED,
-                               description="The one source system included"),
+    source_system: Annotated[SourceSystem,
+                             Query(description="The one source system included")] = "csv_demo",
     sessions: sessionmaker[Session] = Depends(get_sessions),
 ) -> AccountViewResponse:
     """One customer's risk, support, deals, projects, contract, people, documents and timeline."""
