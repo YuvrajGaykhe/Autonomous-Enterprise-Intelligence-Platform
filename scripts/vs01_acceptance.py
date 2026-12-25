@@ -121,9 +121,10 @@ PYPROJECT = PROJECT_ROOT / "pyproject.toml"
 UNRESOLVED_TICKET_DIR = PROJECT_ROOT / "tests" / "fixtures" / "vs01" / "unresolved_ticket"
 UNRESOLVED_TICKET_ENTITIES = ("support_tickets",)
 
-#: The acceptance database is <configured database>_vs01 (§0.8.4, A5).
+#: The acceptance database is <configured database>_vs01 (§0.8.4, A5). PostgreSQL cuts a name at 63
+#: characters without an error, so a longer one could be the configured database itself.
 ACCEPTANCE_SUFFIX = "_vs01"
-ACCEPTANCE_DATABASE = re.compile(r"[a-z][a-z0-9_]*_vs01")
+ACCEPTANCE_DATABASE = re.compile(r"[a-z][a-z0-9_]{0,57}_vs01")
 MAINTENANCE_DATABASE = "postgres"
 LOOPBACK = "127.0.0.1"
 
@@ -555,7 +556,7 @@ def check_acceptance_name(name: str | None, configured: str | None) -> str:
     if (name is None or not ACCEPTANCE_DATABASE.fullmatch(name) or name == configured
             or name.endswith("_test")):
         raise EnvironmentRefused(f"refusing acceptance database {name!r}: its name must match "
-                                 f"[a-z][a-z0-9_]*{ACCEPTANCE_SUFFIX}, differ from the configured "
+                                 f"{ACCEPTANCE_DATABASE.pattern}, differ from the configured "
                                  f"database and not end in _test")
     return name
 
