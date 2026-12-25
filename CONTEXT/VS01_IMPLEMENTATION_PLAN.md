@@ -2690,7 +2690,7 @@ conflicts:
 | 7 | `because_documents` a non-empty list of document ids — non-empty strings with no surrounding whitespace — none repeated; held ascending |
 | 8 | `rationale` a non-empty string, held stripped |
 | 9 | **No two rules share an unordered `between` pair**, whatever their `when` — two candidate rules for one conflict are ambiguous by construction |
-| 10 | **A YAML mapping that repeats a key is refused** — an authored strengthening over `load_risk_rules`: `yaml.safe_load` keeps the last duplicate silently, so a repeated `resolve_to` would flip the winner unseen, and that is exactly §A25 test 3's lever |
+| 10 | **A YAML mapping that repeats a key is refused** — an authored strengthening over `load_risk_rules`: `yaml.safe_load` keeps the last duplicate silently, so a repeated `resolve_to` would flip the winner unseen, and that is exactly §A25 test 3's lever. **Amended on 2026-12-25, approved by the owner with the clean-up plan:** the rule now holds for every Layer 2 rules file, `load_risk_rules`' included. `app/intelligence/rules_file.py` reads them all and makes the check; no loader reads YAML for itself. A date that cannot exist, bytes that are not UTF-8 and a list that holds itself are refused with the loader's own error too |
 | 11 | Nothing partial: the loader returns a complete `ConflictPolicy` or raises |
 
 **`scope` is removed** from §A15's example. D-M6-B10 fixes every rule's scope to one object

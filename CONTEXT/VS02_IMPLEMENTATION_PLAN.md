@@ -1741,6 +1741,12 @@ rates:
 
 1. The loader follows `app/intelligence/config.py`'s discipline: `yaml.safe_load` only; unknown or
    missing keys are refused; a broken file is refused with the broken key named (plan §A23).
+   - Amended on 2026-12-25, approved by the owner with the clean-up plan. `yaml.safe_load` only
+     becomes: the safe loader only, checked for repeated settings first. The loader no longer
+     imports `yaml`. It reads through `read_rules` of `app/intelligence/rules_file.py`, as all four
+     Layer 2 loaders do, which composes the document with the safe loader, refuses a key stated
+     twice in one mapping, and only then loads it. The pipeline rules file (§A22.3) is read the
+     same way.
 2. A rate must be a YAML **string** or integer. A YAML float is refused, because a binary float is
    not the number the author wrote.
 3. **Loading is lazy.** The file is read on first use by a VS-02 code path and cached for the

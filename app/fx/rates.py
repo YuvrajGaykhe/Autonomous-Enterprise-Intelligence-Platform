@@ -42,10 +42,9 @@ from decimal import MAX_EMAX, MIN_EMIN, Context, Decimal, localcontext
 from pathlib import Path
 from types import MappingProxyType
 
-import yaml
-
 from app.fx.errors import FxConfigError
 from app.intelligence.contract import canonical_json, decimal_text
+from app.intelligence.rules_file import read_rules
 from app.normalization.config import default_config
 
 DEFAULT_RATE_SET_PATH = (
@@ -111,15 +110,7 @@ def load_rate_set(path: str | Path) -> RateSet:
     """Load and validate a rate-set file."""
     path = Path(path)
     where = str(path)
-    if not path.is_file():
-        raise FxConfigError(f"FX rate set file not found: {path}")
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (yaml.YAMLError, ValueError) as exc:
-        # ValueError is what a date that cannot exist (2026-02-30) and bytes
-        # that are not UTF-8 raise: neither is a yaml.YAMLError.
-        raise FxConfigError(f"{where}: invalid YAML: {exc}") from exc
-    data = _exact_keys(data, where)
+    data = read_rules(path, what="FX rate set", keys=_KEYS, error=FxConfigError)
     version = data["version"]
     if isinstance(version, bool) or not isinstance(version, int) or version != FORMAT_VERSION:
         raise FxConfigError(f"{where}: unsupported version {version!r}")
@@ -193,17 +184,6 @@ def _currency(value: object, loc: str) -> str:
     if not isinstance(value, str) or value not in default_config().currency_codes:
         raise FxConfigError(f"{loc}: {value!r} is not a configured ISO 4217 code")
     return value
-
-
-def _exact_keys(data: object, loc: str) -> dict[str, object]:
-    """The file's mapping, after checking it has exactly the authored keys."""
-    if not isinstance(data, dict):
-        raise FxConfigError(f"{loc}: expected a mapping")
-    missing = sorted(_KEYS - set(map(str, data)))
-    unknown = sorted(set(map(str, data)) - _KEYS)
-    if missing or unknown:
-        raise FxConfigError(f"{loc}: missing keys {missing}, unknown keys {unknown}")
-    return data
 
 
 def _bounded_text(value: object, loc: str, longest: int) -> str:

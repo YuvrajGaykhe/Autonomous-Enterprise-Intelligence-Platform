@@ -40,10 +40,9 @@ from dataclasses import dataclass
 from decimal import MAX_EMAX, MIN_EMIN, Context, Decimal, localcontext
 from pathlib import Path
 
-import yaml
-
 from app.fx.convert import ARITHMETIC_PRECISION, BASE_QUANTUM, ROUNDING_MODE
 from app.intelligence.contract import canonical_json, decimal_text
+from app.intelligence.rules_file import read_rules
 from app.normalization.config import default_config
 from app.pipeline.aggregation import CONCENTRATION_TOP_N, CUMULATIVE_POINTS, PERIOD_HORIZON
 from app.pipeline.errors import PipelineConfigError
@@ -103,14 +102,7 @@ def load_pipeline_rules(path: str | Path) -> PipelineRules:
     """Load and validate a pipeline rules file."""
     path = Path(path)
     where = str(path)
-    if not path.is_file():
-        raise PipelineConfigError(f"Pipeline rules file not found: {path}")
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (yaml.YAMLError, ValueError) as exc:
-        # ValueError is what bytes that are not UTF-8 raise: not a yaml.YAMLError.
-        raise PipelineConfigError(f"{where}: invalid YAML: {exc}") from exc
-    data = _exact_keys(data, where)
+    data = read_rules(path, what="Pipeline rules", keys=_KEYS, error=PipelineConfigError)
     version = data["version"]
     if isinstance(version, bool) or not isinstance(version, int) or version != FORMAT_VERSION:
         raise PipelineConfigError(f"{where}: unsupported version {version!r}")
@@ -129,17 +121,6 @@ def _closed_stages(raw: object, loc: str) -> frozenset[str]:
         if not isinstance(stage, str) or stage not in stages:
             raise PipelineConfigError(f"{loc}[{index}]: {stage!r} is not a Layer 1 stage value")
     return frozenset(raw)
-
-
-def _exact_keys(data: object, loc: str) -> dict[str, object]:
-    """The file's mapping, after checking it has exactly the authored keys."""
-    if not isinstance(data, dict):
-        raise PipelineConfigError(f"{loc}: expected a mapping")
-    missing = sorted(_KEYS - set(map(str, data)))
-    unknown = sorted(set(map(str, data)) - _KEYS)
-    if missing or unknown:
-        raise PipelineConfigError(f"{loc}: missing keys {missing}, unknown keys {unknown}")
-    return data
 
 
 def _positive_int(value: object, loc: str) -> int:
