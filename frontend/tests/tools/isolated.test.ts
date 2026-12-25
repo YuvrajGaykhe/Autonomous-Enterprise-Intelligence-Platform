@@ -77,6 +77,21 @@ describe('the isolated database names', () => {
     expect(() => isolatedUrl('not a url', DEV_SUFFIX)).toThrow(EnvironmentRefused);
   });
 
+  it.each([
+    [DEV_SUFFIX, 54],
+    [E2E_SUFFIX, 50],
+  ] as const)('with %s are at most the 63 characters PostgreSQL keeps', async (suffix, longest) => {
+    const configured = (length: number) => `postgresql://u:p@127.0.0.1:1/${'a'.repeat(length)}`;
+    expect(databaseOf(isolatedUrl(configured(longest), suffix))).toHaveLength(63);
+    for (const length of [longest + 1, 63]) {
+      expect(() => isolatedUrl(configured(length), suffix)).toThrow(/at most 63 characters/);
+      const name = 'a'.repeat(length);
+      await expect(recreateDatabase(configured(length) + suffix, name)).rejects.toThrow(
+        /at most 63 characters/,
+      );
+    }
+  });
+
   it('are refused before any connection when the guard does not admit them', async () => {
     await expect(recreateDatabase(CONFIGURED, 'ai_ceo_layer1')).rejects.toThrow(
       /refusing database "ai_ceo_layer1"/,

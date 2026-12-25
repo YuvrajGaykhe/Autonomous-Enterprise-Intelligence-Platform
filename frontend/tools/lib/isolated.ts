@@ -41,6 +41,8 @@ const CONNECT_TIMEOUT_MS = 5_000;
 const HEALTH_TIMEOUT_MS = 60_000;
 const ISOLATED_NAME = /^[a-z][a-z0-9_]*_frontend(?:_e2e)?$/;
 const CONFIGURED_NAME = /^[a-z][a-z0-9_]*$/;
+/** PostgreSQL cuts a longer name without an error, so it could be the configured database itself. */
+const MAX_NAME_LENGTH = 63;
 
 type Suffix = typeof DEV_SUFFIX | typeof E2E_SUFFIX;
 
@@ -51,11 +53,11 @@ export class EnvironmentRefused extends Error {
 
 /** Refuse any isolated database name the guard does not admit. */
 export function checkIsolatedName(name: string, configured: string): string {
-  if (!ISOLATED_NAME.test(name) || name === configured) {
+  if (!ISOLATED_NAME.test(name) || name.length > MAX_NAME_LENGTH || name === configured) {
     throw new EnvironmentRefused(
       `refusing database ${JSON.stringify(name)}: an isolated frontend database must match ` +
-        `[a-z][a-z0-9_]*_frontend or [a-z][a-z0-9_]*_frontend_e2e and differ from the configured ` +
-        `database`,
+        `[a-z][a-z0-9_]*_frontend or [a-z][a-z0-9_]*_frontend_e2e, have at most ` +
+        `${MAX_NAME_LENGTH} characters and differ from the configured database`,
     );
   }
   return name;

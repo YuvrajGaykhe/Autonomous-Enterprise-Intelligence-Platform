@@ -161,9 +161,10 @@ GOLDEN = PROJECT_ROOT / "tests" / "golden" / "vs01_cust007_brief.txt"
 RATE_SET_FILE = PROJECT_ROOT / "config" / "intelligence" / "fx_rates.yaml"
 PYPROJECT = PROJECT_ROOT / "pyproject.toml"
 
-#: The acceptance database is <configured database>_vs02 (§A27 item 1).
+#: The acceptance database is <configured database>_vs02 (§A27 item 1). PostgreSQL cuts a name at 63
+#: characters without an error, so a longer one could be the configured database itself.
 ACCEPTANCE_SUFFIX = "_vs02"
-ACCEPTANCE_DATABASE = re.compile(r"[a-z][a-z0-9_]*_vs02")
+ACCEPTANCE_DATABASE = re.compile(r"[a-z][a-z0-9_]{0,57}_vs02")
 MAINTENANCE_DATABASE = "postgres"
 LOOPBACK = "127.0.0.1"
 
@@ -751,7 +752,7 @@ def check_acceptance_name(name: str | None, configured: str | None) -> str:
     if (name is None or not ACCEPTANCE_DATABASE.fullmatch(name) or name == configured
             or name.endswith("_test")):
         raise EnvironmentRefused("refusing acceptance database: its name must match "
-                                 f"[a-z][a-z0-9_]*{ACCEPTANCE_SUFFIX}, differ from the configured "
+                                 f"{ACCEPTANCE_DATABASE.pattern}, differ from the configured "
                                  f"database and not end in _test")
     return name
 
