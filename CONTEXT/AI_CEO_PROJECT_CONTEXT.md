@@ -30,13 +30,13 @@ Four recurring cross-functional gaps:
 ```
 CRM / ERP / HRMS Systems
         ↓
-  Connector Layer          ← THIS IS LAYER 1 (current scope)
+  Connector Layer          ← Layer 1 (complete, frozen)
         ↓
-Enterprise Twin + Knowledge Graph   ← Layer 2 (future)
+Enterprise Twin + Knowledge Graph   ← Layer 2 (in part: relationship model in PostgreSQL)
         ↓
-Multi-Agent AI (14 specialized agents + CEO Agent)   ← Layer 3/4 (future)
+Multi-Agent AI (14 specialized agents + CEO Agent)   ← Layer 3/4 (in part: two analysts and a reconciler)
         ↓
-Human Sign-off + Action   ← Layer 5 (future)
+Human Sign-off + Action   ← Layer 5 (in part: sign-off is recorded, nothing acts)
 ```
 
 **IMPORTANT**: Layer 1 is complete and **frozen**. Everything after Layer 1 is built as
@@ -44,7 +44,8 @@ end-to-end **vertical slices** rather than as horizontal layer phases — see
 `CONTEXT/AI_CEO_POST_LAYER1_STRATEGY.md` for the rationale, the data-feasibility verdict and
 the full slice roadmap, and `CONTEXT/VS01_IMPLEMENTATION_PLAN.md` for the first slice. The
 five-stage diagram above remains the destination; slices are how it is reached. VS-01, VS-02
-and VS-03 are complete (Sections 19 to 21); VS-04 has not started.
+and VS-03 are complete (Sections 19 to 21); VS-04 has not started. "In part" marks what these
+slices have built. It is all deterministic: there is no graph database, language model or executor.
 
 ---
 
@@ -592,8 +593,10 @@ Established by reading the code and data on 2026-09-18, not by reading earlier d
    validated against a held-out baseline. The VS-06 → VS-07/VS-08 route can satisfy that
    honestly, but only on synthetic data with the framing in strategy §6.6. Whether that framing
    is acceptable is a decision for the project guide and should be raised early.
-2. **Frontend scope.** The proposal promises a React copilot interface; no slice before VS-05
-   has been shown to need a UI beyond OpenAPI.
+2. **Frontend scope** — decided on 2026-09-28, when the owner approved a React frontend before
+   VS-05. AI CEO HQ (`CONTEXT/FRONTEND_SPECIFICATION.md`) has closed phases F0–F6 and has screens for
+   VS-01, VS-02 and VS-03. The copilot interface that the proposal promises is not built; it belongs
+   to VS-05. Phase F7 (industry-readiness) has not started and needs its own backend milestones first.
 3. **Language-model provider** for VS-04/VS-05 — deferred by design.
 4. **Authentication timing** — not needed for VS-01–VS-05, required before any executor.
 
