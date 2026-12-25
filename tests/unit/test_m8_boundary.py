@@ -1606,13 +1606,15 @@ def test_approval_logs_through_log_event_only():
 
 
 def test_only_the_risk_route_imports_approval():
-    """No M1-M7 module, repository, model, script or migration imports it: only risk.py."""
+    """No M1-M7 module, repository, model, script or migration imports it: only risk.py, and
+    from VS-03 M1 the account service, which reads a brief's decision status (VS03 plan §6).
+    That it never names record_decision is asserted in test_vs03_boundary.py."""
     paths = [path for directory in ("app", "scripts", "migrations", "docker")
              for path in sorted((REPO / directory).rglob("*.py"))]
 
     assert paths
     assert {entry.split(":", 1)[0] for entry in _approval_importers(paths)} == {
-        "app/api/v1/risk.py"}
+        "app/api/v1/risk.py", "app/accounts/service.py"}
 
 
 @pytest.mark.parametrize("source", [

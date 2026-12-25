@@ -137,9 +137,11 @@ describe('Run assessment in the office: a show (§9.6, AC-F-2)', () => {
     ])
       expect(agent(id).state).toBe('WORKING');
     expect(agent('csv_demo').cue).toBeUndefined();
-    // PIPELINE_AGENT has no part in an assessment: it stays idle in the Break Area.
-    expect(agent('pipeline').cue).toBeUndefined();
-    expect(agent('pipeline').state).toBe('IDLE');
+    // PIPELINE_AGENT and ACCOUNT_AGENT have no part in it: they stay idle in the Break Area.
+    for (const id of ['pipeline', 'account']) {
+      expect(agent(id).cue).toBeUndefined();
+      expect(agent(id).state).toBe('IDLE');
+    }
     expect(agent('ceo').state).toBe('WAITING');
     expect(banner()).toBeNull();
 
@@ -172,8 +174,10 @@ describe('Run assessment in the office: a show (§9.6, AC-F-2)', () => {
 
     const seen = new Map<string, Set<string>>();
     for (let step = 0; step < 200 && useDirector.getState().show !== null; step += 1) {
-      expect(agent('pipeline').cue).toBeUndefined();
-      expect(agent('pipeline').state).toBe('IDLE');
+      for (const id of ['pipeline', 'account']) {
+        expect(agent(id).cue).toBeUndefined();
+        expect(agent(id).state).toBe('IDLE');
+      }
       for (const world of props().agents)
         if (world.cue?.caption != null)
           seen.set(world.agent.id, (seen.get(world.agent.id) ?? new Set()).add(world.cue.caption));

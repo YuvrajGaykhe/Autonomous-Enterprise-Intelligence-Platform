@@ -7,7 +7,7 @@
  * it, and the WebGL probe is controlled by the test. The e2e tests draw the real world.
  */
 
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,9 +16,11 @@ import { queryKeys } from '@/api/queries';
 import type { PipelineViewResponse } from '@/api/schemas/pipeline';
 import { COPY, fill, ROLE_LINES } from '@/copy';
 import { startLive } from '@/data/shows';
-import { CEREMONY_MS } from '@/domain/hiring';
+import { CEREMONY_MS, HIRED } from '@/domain/hiring';
+import { NEW_HIRES } from '@/domain/roster';
+import { hiredKey } from '@/lib/storage';
 import { HIGHLIGHT_MS } from '@/office/OfficePage';
-import { PIPELINE_CAPTION } from '@/office/useOfficeModel';
+import { ACCOUNT_CAPTION, PIPELINE_CAPTION } from '@/office/useOfficeModel';
 import type { WorldProps } from '@/office/worldTypes';
 import { useCamera } from '@/state/camera';
 import { useDirector } from '@/state/director';
@@ -35,6 +37,8 @@ const stub = vi.hoisted(() => ({
   webgl: true,
   fail: false,
   props: null as WorldProps | null,
+  /** Who cheers under a "NEW HIRE!" sign, each time that changed from one render to the next. */
+  welcomes: [] as string[],
 }));
 
 vi.mock('@/lib/webgl', () => ({ canCreateWebGL: () => stub.webgl }));
@@ -44,6 +48,9 @@ vi.mock('@/world/Office', async () => {
   return {
     default: (props: WorldProps) => {
       stub.props = props;
+      const welcomed = props.agents.filter((world) => world.welcome).map((world) => world.agent.id);
+      if (welcomed.join(' ') !== (stub.welcomes.at(-1) ?? ''))
+        stub.welcomes.push(welcomed.join(' '));
       if (stub.fail) throw new Error('WebGL could not start');
       return createElement('div', { 'data-testid': 'world' });
     },
@@ -54,6 +61,7 @@ beforeEach(() => {
   stub.webgl = true;
   stub.fail = false;
   stub.props = null;
+  stub.welcomes = [];
 });
 
 afterEach(() => {
@@ -101,13 +109,17 @@ describe('the office at / (D-F-6, §9.2)', () => {
     expect(links[0]).toHaveAttribute('href', '/?as_of=2026-09-18&inbox=1');
     expect(within(directory()).getByText(COPY.aboutAgents)).toBeInTheDocument();
     await within(directory()).findByText('REST_MOCK_AGENT');
-    expect(within(directory()).getAllByRole('link')).toHaveLength(13);
+    expect(within(directory()).getAllByRole('link')).toHaveLength(14);
+    expect(within(directory()).getByRole('link', { name: /^ACCOUNT_AGENT/ })).toHaveAttribute(
+      'href',
+      '/?as_of=2026-09-18&agent=account',
+    );
   });
 
   it("hands the world every agent's state, from the requests behind its panel", async () => {
     await openOffice();
 
-    await waitFor(() => expect(props().agents).toHaveLength(12));
+    await waitFor(() => expect(props().agents).toHaveLength(13));
     await waitFor(() =>
       expect(
         Object.fromEntries(props().agents.map((world) => [world.agent.id, world.detail])),
@@ -123,6 +135,7 @@ describe('the office at / (D-F-6, §9.2)', () => {
         reconciler: 'Idle',
         'brief-writer': 'Idle',
         pipeline: 'Idle',
+        account: 'Idle',
         ceo: '3 briefs await your decision',
       }),
     );
@@ -331,6 +344,138 @@ describe("PIPELINE_AGENT's state (§9.4)", () => {
   });
 });
 
+describe("ACCOUNT_AGENT's state (§9.4, VS-03 plan §8)", () => {
+  const account = () => props().agents.find((world) => world.agent.id === 'account');
+  const panel = '/?as_of=2026-09-18&agent=account';
+
+  /** List the customers whose account is asked for, answering as recorded. */
+  function watchAccounts() {
+    const asked: unknown[] = [];
+    server.use(
+      http.get('*/api/v1/accounts/:id', ({ params }) => {
+        asked.push(params['id']);
+        return undefined;
+      }),
+    );
+    return asked;
+  }
+
+  it('is idle until a customer is chosen, and the office itself asks for no account', async () => {
+    const asked = watchAccounts();
+    // A customer left in the address opens no account while its panel is closed.
+    const { client } = await openOffice('/?as_of=2026-09-18&customer=CUST-007');
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(account()).toMatchObject({ state: 'IDLE', bubble: null, detail: 'Idle' });
+    expect(account()?.cue).toBeUndefined();
+
+    act(() => props().onOpenAgent('linker'));
+    await screen.findByRole('dialog', { name: 'LINKER_AGENT' });
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(asked).toEqual([]);
+    expect(client.getQueryCache().findAll({ queryKey: queryKeys.accounts })).toEqual([]);
+  });
+
+  it('is idle in its open panel with no customer, and under Auto with no date', async () => {
+    const asked = watchAccounts();
+    const { client, unmount } = await openOffice(panel);
+    await screen.findByText(COPY.accountChoose);
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(account()).toMatchObject({ state: 'IDLE', bubble: null, detail: 'Idle' });
+    unmount();
+
+    const auto = await openOffice('/?as_of=auto&agent=account&customer=CUST-007');
+    await screen.findByRole('combobox', { name: 'Customer' });
+    await waitFor(() => expect(auto.client.isFetching()).toBe(0));
+    expect(account()).toMatchObject({ state: 'IDLE', bubble: null, detail: 'Idle' });
+    expect(asked).toEqual([]);
+  });
+
+  it('works at its desk only while its panel reads an account, then is idle', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((done) => {
+      release = done;
+    });
+    const asked: unknown[] = [];
+    server.use(
+      http.get('*/api/v1/accounts/:id', async ({ params }) => {
+        asked.push(params['id']);
+        await gate;
+        return undefined;
+      }),
+    );
+    await openOffice(`${panel}&customer=CUST-007`);
+
+    // Everything else has loaded; its own request is still in flight.
+    await waitFor(() =>
+      expect(
+        props()
+          .agents.filter((world) => world.state === 'WORKING')
+          .map((world) => world.agent.id),
+      ).toEqual(['account']),
+    );
+    expect(account()).toMatchObject({
+      detail: `Working: ${ACCOUNT_CAPTION}`,
+      cue: { place: { kind: 'desk' }, caption: ACCOUNT_CAPTION, arriveBy: null },
+    });
+    release();
+    await waitFor(() =>
+      expect(account()).toMatchObject({ state: 'IDLE', bubble: null, detail: 'Idle' }),
+    );
+    expect(account()?.cue).toBeUndefined();
+    expect(await screen.findByRole('region', { name: 'At a glance' })).toBeInTheDocument();
+    // The panel's one request: the office watched it and sent none of its own.
+    expect(asked).toEqual(['CUST-007']);
+  });
+
+  it('works again for the next customer, and while the same account is read again', async () => {
+    const { client } = await openOffice(`${panel}&customer=CUST-007`);
+    await screen.findByRole('region', { name: 'At a glance' });
+    expect(account()?.state).toBe('IDLE');
+    server.use(http.get('*/api/v1/accounts/:id', hang));
+
+    act(() => void client.invalidateQueries({ queryKey: queryKeys.accounts }));
+    await waitFor(() => expect(account()?.state).toBe('WORKING'));
+    act(() => void client.cancelQueries({ queryKey: queryKeys.accounts }));
+    await waitFor(() => expect(account()?.state).toBe('IDLE'));
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Customer' }), 'CUST-015');
+    await waitFor(() => expect(account()?.state).toBe('WORKING'));
+  });
+
+  it('is in ERROR with the reason while its panel shows an account that could not be read', async () => {
+    const { client } = await openOffice(`${panel}&customer=CUST-999`);
+
+    await waitFor(() => expect(account()).toMatchObject({ state: 'ERROR', bubble: null }));
+    expect(account()?.detail).toContain('CUSTOMER_NOT_FOUND');
+    expect(account()?.cue).toBeUndefined();
+    const entry = screen.getByRole('link', { name: /ACCOUNT_AGENT/, hidden: true });
+    expect(entry.querySelector('[data-bulb="error"]')).toHaveTextContent('!');
+    await waitFor(() =>
+      expect(props().agents.find((world) => world.agent.id === 'linker')?.detail).toBe('Idle'),
+    );
+
+    // Closed, the failure is still in the cache, but it is no longer the agent's state.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(account()).toMatchObject({ state: 'IDLE', detail: 'Idle' }));
+    const failed = queryKeys.account('CUST-999', '2026-09-18');
+    expect(client.getQueryState(failed)?.status).toBe('error');
+  });
+
+  it('leaves the failure behind when the reader chooses another customer', async () => {
+    const { client } = await openOffice(`${panel}&customer=CUST-999`);
+    await waitFor(() => expect(account()?.state).toBe('ERROR'));
+
+    const picker = screen.getByRole('combobox', { name: 'Customer' });
+    await within(picker).findByRole('option', { name: /CUST-007/ });
+    await userEvent.selectOptions(picker, 'CUST-007');
+
+    await screen.findByRole('region', { name: 'At a glance' });
+    expect(account()).toMatchObject({ state: 'IDLE', detail: 'Idle' });
+    const failed = queryKeys.account('CUST-999', '2026-09-18');
+    expect(client.getQueryState(failed)?.status).toBe('error');
+  });
+});
+
 describe("PIPELINE_AGENT's wall screen (pipeline screen plan §4)", () => {
   it("shows the view's own totals and counts, and mirrors them with both notices whole", async () => {
     await openOffice('/?as_of=2026-09-18');
@@ -478,15 +623,165 @@ describe('the "NEW HIRE!" ceremony (§9.13, D-F-4)', () => {
       act(() => props().onReady());
       act(() => useTour.setState({ open: false }));
       await userEvent.keyboard('{Escape}');
-      await waitFor(() => expect(welcome()).not.toBeNull());
-      // Leaving the office ends it, and it does not start again on the way back.
+      await waitFor(() => expect(welcome()).toHaveTextContent('PIPELINE_AGENT'));
+      // Leaving the office ends it, and it does not start again on the way back: the next one does.
       unmount();
+      expect(useHiring.getState()).toMatchObject({ playing: false, agentId: 'account' });
+      const back = await openOffice('/?as_of=2026-09-18&inbox=1');
+      act(() => props().onReady());
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(welcome()).toHaveTextContent('ACCOUNT_AGENT'));
+      // Met on this page load, though nothing remembers it: PIPELINE_AGENT waits for no second turn.
+      expect(pipeline()?.cue).toBeUndefined();
+      back.unmount();
       expect(useHiring.getState()).toMatchObject({ playing: false, agentId: null });
       await openOffice('/?as_of=2026-09-18&inbox=1');
       expect(useHiring.getState().agentId).toBeNull();
+      expect(stub.welcomes).toEqual(['pipeline', '', 'account', '']);
     } finally {
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe('two new hires in one browser (§9.13)', () => {
+  const hire = (id: string) => props().agents.find((world) => world.agent.id === id);
+  const banner = () => screen.queryByRole('status', { name: 'New hire', hidden: true });
+  const met = () => NEW_HIRES.filter((id) => window.localStorage.getItem(hiredKey(id)) === HIRED);
+  /** Idle at its desk until its turn comes. */
+  const WAITING = {
+    state: 'IDLE',
+    detail: 'Idle, at the desk',
+    cue: { place: { kind: 'desk' }, cheer: false, caption: null },
+  };
+
+  beforeEach(() => {
+    for (const id of NEW_HIRES) window.localStorage.removeItem(hiredKey(id));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The office with its data loaded, before the world's first frame. */
+  async function arrive(path = '/?as_of=2026-09-18') {
+    const view = await openOffice(path);
+    await waitFor(() => expect(props().pipelineScreen.kind).toBe('ready'));
+    return view;
+  }
+
+  it('welcomes each once, the older first, while the other waits at its desk', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { unmount } = await arrive();
+    expect(hire('pipeline')).toMatchObject(WAITING);
+    expect(hire('account')).toMatchObject(WAITING);
+    expect(banner()).toBeNull();
+
+    act(() => props().onReady());
+    expect(banner()).toHaveTextContent('NEW HIRE! PIPELINE_AGENT joins the Pipeline Room');
+    expect(hire('pipeline')).toMatchObject({ state: 'IDLE', welcome: true, cue: { cheer: true } });
+    expect(hire('account')).toMatchObject(WAITING);
+    expect(met()).toEqual(['pipeline']);
+
+    act(() => {
+      vi.advanceTimersByTime(CEREMONY_MS);
+    });
+    expect(banner()).toHaveTextContent('NEW HIRE! ACCOUNT_AGENT joins Account 360');
+    expect(hire('account')).toMatchObject({ state: 'IDLE', welcome: true, cue: { cheer: true } });
+    expect(hire('pipeline')?.cue).toBeUndefined();
+    expect(met()).toEqual(['pipeline', 'account']);
+
+    act(() => {
+      vi.advanceTimersByTime(CEREMONY_MS);
+    });
+    expect(banner()).toBeNull();
+    expect(hire('account')?.cue).toBeUndefined();
+
+    unmount();
+    await arrive();
+    act(() => props().onReady());
+    expect(banner()).toBeNull();
+    // In every frame drawn, one welcome at most: they never overlapped, and neither came back.
+    expect(stub.welcomes).toEqual(['pipeline', '', 'account', '']);
+  });
+
+  it.each([
+    ['pipeline', 'account', 'ACCOUNT_AGENT joins Account 360'],
+    ['account', 'pipeline', 'PIPELINE_AGENT joins the Pipeline Room'],
+  ])('has met %s, so it welcomes %s only', async (known, unmet, words) => {
+    window.localStorage.setItem(hiredKey(known), HIRED);
+    await arrive();
+    expect(hire(known)?.cue).toBeUndefined();
+    expect(hire(unmet)).toMatchObject(WAITING);
+
+    act(() => props().onReady());
+    expect(banner()).toHaveTextContent(`NEW HIRE! ${words}`);
+    await userEvent.click(screen.getByRole('button', { name: 'Close the welcome' }));
+    expect(banner()).toBeNull();
+    expect(stub.welcomes).toEqual([unmet, '']);
+  });
+
+  it('goes on to the second when the first banner is closed', async () => {
+    await arrive();
+    act(() => props().onReady());
+    await userEvent.click(screen.getByRole('button', { name: 'Close the welcome' }));
+    expect(banner()).toHaveTextContent('ACCOUNT_AGENT');
+    await userEvent.click(screen.getByRole('button', { name: 'Close the welcome' }));
+    expect(banner()).toBeNull();
+    expect(stub.welcomes).toEqual(['pipeline', '', 'account', '']);
+  });
+
+  it.each([
+    {
+      what: 'a panel',
+      begin: () => props().onOpenAgent('memory'),
+      finish: () => void fireEvent.click(screen.getByRole('button', { name: 'Close' })),
+    },
+    {
+      what: 'the tour',
+      begin: () => useTour.getState().start(),
+      finish: () => useTour.getState().close(),
+    },
+    {
+      what: 'a show',
+      begin: () => void startLive('assessment', ['memory']),
+      finish: () => useDirector.getState().end(),
+    },
+  ])('ends the first at once for $what, and still gives the second its turn', async (step) => {
+    await arrive();
+    act(() => props().onReady());
+    expect(banner()).toHaveTextContent('PIPELINE_AGENT');
+
+    act(step.begin);
+    expect(banner()).toBeNull();
+    expect(met()).toEqual(['pipeline']);
+    expect(hire('pipeline')?.cue).toBeUndefined();
+    expect(hire('account')).toMatchObject(WAITING);
+
+    act(step.finish);
+    await waitFor(() => expect(banner()).toHaveTextContent('ACCOUNT_AGENT'));
+    expect(met()).toEqual(['pipeline', 'account']);
+    expect(stub.welcomes).toEqual(['pipeline', '', 'account']);
+  });
+
+  it('skips both with still and under reduced motion, and has met neither', async () => {
+    const { unmount } = await arrive('/?as_of=2026-09-18&still=1');
+    act(() => props().onReady());
+    expect(banner()).toBeNull();
+    expect(props().agents.some((world) => world.cue !== undefined)).toBe(false);
+    unmount();
+
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      // A wide window whose reader asks for reduced motion.
+      matches: true,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    await arrive();
+    expect(props().reducedMotion).toBe(true);
+    act(() => props().onReady());
+    expect(banner()).toBeNull();
+    expect(props().agents.some((world) => world.cue !== undefined)).toBe(false);
+    expect(met()).toEqual([]);
+    expect(stub.welcomes).toEqual([]);
   });
 });
 
@@ -545,10 +840,11 @@ describe('panels as drawers (§8.3, §10)', () => {
     expect(within(inbox).getByText(ROLE_LINES.ceo)).toBeInTheDocument();
     const rows = await within(inbox).findAllByTestId('inbox-row');
     expect(rows).toHaveLength(3);
-    expect(rows[0]).toHaveAttribute('href', `/brief/${briefId(0)}?as_of=2026-09-18`);
+    const open = within(rows[0] as HTMLElement).getByRole('link', { name: /^Open the brief on / });
+    expect(open).toHaveAttribute('href', `/brief/${briefId(0)}?as_of=2026-09-18`);
     expect(props().openAgentId).toBe('ceo');
 
-    await userEvent.click(rows[0] as HTMLElement);
+    await userEvent.click(open);
 
     expect(router.state.location.pathname).toBe(`/brief/${briefId(0)}`);
     const overlay = await screen.findByRole('dialog', { name: 'Brief' });

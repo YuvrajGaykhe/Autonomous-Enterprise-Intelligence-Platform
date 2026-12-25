@@ -1,15 +1,17 @@
 /**
  * The office's model (spec §9.2–§9.6, §8.7): each agent's state from the requests behind its
  * panel, SIGNALS_AGENT's board, the CEO's tray and corkboard. TanStack Query shares these requests
- * with the panels, so opening a panel reads what the office already loaded.
+ * with the panels, so opening a panel reads what the office already loaded. ACCOUNT_AGENT's request
+ * is the exception: its panel makes it, for the customer chosen there, and the office only watches.
  *
  * While a show plays (F4), its frame overrides the states of the agents it moves: WORKING, HANDOFF
  * or DONE, with the step's caption, where to be and when; the tray follows the deliveries; the
  * arrows are the show's. An agent the show leaves idle keeps its own state (WAITING, ERROR, the
  * loading bubble).
  *
- * Outside a show every agent is idle, in the Break Area, with two exceptions. PIPELINE_AGENT works
- * at its desk while its own request is in flight. A new hire waits at its desk to be welcomed.
+ * Outside a show every agent is idle, in the Break Area, with two exceptions. PIPELINE_AGENT and
+ * ACCOUNT_AGENT work at their desks while their own requests are in flight. A new hire waits at its
+ * desk to be welcomed.
  */
 
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -36,6 +38,7 @@ import { newcomer, ownWork, type Arrow, type Directive } from '@/domain/director
 import { useDirector } from '@/state/director';
 import { useSession } from '@/state/session';
 
+import { useAccountRequest } from './useAccountRequest';
 import type {
   AgentCue,
   BoardState,
@@ -47,8 +50,10 @@ import type {
 
 /** PIPELINE_AGENT's caption while its request is in flight. It states no value: none exists yet. */
 export const PIPELINE_CAPTION = 'READING PIPELINE…';
+/** ACCOUNT_AGENT's caption while its panel's request is in flight. It states no value either. */
+export const ACCOUNT_CAPTION = 'READING ACCOUNT…';
 
-/** The new agent the office welcomes (§9.13); null when there is none, or it is skipped. */
+/** An agent this browser has not met (§9.13). */
 export interface Newcomer {
   agentId: string;
   /** Its ceremony is playing; until then it waits at its desk. */
@@ -109,7 +114,7 @@ export function cueDetail(directive: Directive, fallback: string): string {
   }
 }
 
-export function useOfficeModel(newHire: Newcomer | null = null): OfficeModel {
+export function useOfficeModel(newHires: readonly Newcomer[] = []): OfficeModel {
   const { roster } = useRoster();
   const [asOf] = useAsOf();
   const [snapshotParam] = useSnapshotParam();
@@ -136,6 +141,8 @@ export function useOfficeModel(newHire: Newcomer | null = null): OfficeModel {
     ...pipelineQuery(pipelineDate ?? ''),
     enabled: pipelineDate !== null,
   });
+  // With no customer chosen there is no account to read, so its agent is idle.
+  const account = useAccountRequest();
 
   const connectorStates = new Map(
     sourceHealth.map((query, index) => [
@@ -169,6 +176,10 @@ export function useOfficeModel(newHire: Newcomer | null = null): OfficeModel {
         return onSelection(assessment);
       case 'pipeline':
         return pipelineDate === null ? { kind: 'ready' } : fromQuery(pipeline);
+      case 'account':
+        return account.error === null
+          ? { kind: 'ready' }
+          : { kind: 'failed', reason: failureLine(account.error) };
       case 'ceo':
         if (inbox.status === 'loading') return { kind: 'loading' };
         if (inbox.status === 'error') return { kind: 'failed', reason: failureLine(inbox.error) };
@@ -182,12 +193,15 @@ export function useOfficeModel(newHire: Newcomer | null = null): OfficeModel {
   const show = useDirector((state) => state.show);
   const frame = useDirector((state) => state.frame);
   const stamp = useDirector((state) => state.stamp);
+  const hired = (agent: Agent) => newHires.find(({ agentId }) => agentId === agent.id);
   /** What asks for an agent: a show first, then its own request, then its welcome. */
   const directiveFor = (agent: Agent): Directive | undefined => {
     const shown = show === null ? undefined : frame?.directives.get(agent.id);
     if (shown !== undefined) return shown;
     if (agent.kind === 'pipeline' && pipeline.isFetching) return ownWork(PIPELINE_CAPTION);
-    return newHire?.agentId === agent.id ? newcomer(newHire.welcomed) : undefined;
+    if (agent.kind === 'account' && account.reading) return ownWork(ACCOUNT_CAPTION);
+    const newHire = hired(agent);
+    return newHire === undefined ? undefined : newcomer(newHire.welcomed);
   };
   const agents = roster.map((agent): WorldAgent => {
     const status = officeStatus(readiness(agent));
@@ -203,8 +217,7 @@ export function useOfficeModel(newHire: Newcomer | null = null): OfficeModel {
           ? null
           : show.startedAt + directive.arriveBy * 1000,
     };
-    const welcome =
-      newHire?.agentId === agent.id && newHire.welcomed ? { welcome: true as const } : {};
+    const welcome = hired(agent)?.welcomed === true ? { welcome: true as const } : {};
     return directive.state === 'IDLE'
       ? { agent, ...status, ...welcome, detail: cueDetail(directive, status.detail), cue }
       : {

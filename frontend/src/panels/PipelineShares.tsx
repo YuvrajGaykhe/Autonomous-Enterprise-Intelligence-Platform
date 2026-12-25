@@ -4,7 +4,7 @@
  * so a percentage never stands beside one.
  */
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import type { PipelineView } from '@/api/schemas/pipeline';
 import { formatMoneyPadded } from '@/domain/money';
@@ -22,7 +22,7 @@ import { formatProbability, formatShare, shareWidth } from '@/domain/share';
 
 import { Section, mono } from './BriefDetail';
 import { RecordLink } from './evidence';
-import { Labelled, ScrollTable } from './PipelineTables';
+import { CustomerName, Labelled, ScrollTable } from './PipelineTables';
 
 const segment =
   'rounded px-2.5 py-0.5 text-sm font-medium hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground';
@@ -34,7 +34,15 @@ const MEASURES: readonly { measure: Measure; label: string }[] = [
 
 type Block = PipelineView['concentration']['by_customer'][Measure];
 
-function Holders({ title, block, names }: { title: string; block: Block; names: Names }) {
+function Holders({
+  title,
+  block,
+  nameOf,
+}: {
+  title: string;
+  block: Block;
+  nameOf: (key: string) => ReactNode;
+}) {
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-semibold">{title}</h3>
@@ -54,7 +62,7 @@ function Holders({ title, block, names }: { title: string; block: Block; names: 
               <li key={holder.key} className="space-y-1 text-sm">
                 <p className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <span className="min-w-0">
-                    {labelFor(holder.key, names)}{' '}
+                    {nameOf(holder.key)}{' '}
                     <span className={`${mono} text-muted-foreground`}>{holder.key}</span>
                   </span>
                   <span className={mono}>
@@ -109,14 +117,30 @@ export function ConcentrationSection({
           </button>
         ))}
       </div>
-      <Holders title="By customer" block={byCustomer[measure]} names={customers} />
-      <Holders title="By owner" block={byOwner[measure]} names={employees} />
+      <Holders
+        title="By customer"
+        block={byCustomer[measure]}
+        nameOf={(key) => <CustomerName id={key} customers={customers} />}
+      />
+      <Holders
+        title="By owner"
+        block={byOwner[measure]}
+        nameOf={(key) => labelFor(key, employees)}
+      />
     </Section>
   );
 }
 
 function PartyCell({ party }: { party: Party }) {
   return <Labelled label={party.label} id={party.id} />;
+}
+
+/** The customer a deal is for. The name of one that is in Layer 1 opens its account. */
+function CustomerCell({ deal, customers }: { deal: OpenDeal; customers: Names }) {
+  const { id, label } = dealCustomer(deal, customers);
+  const name =
+    deal.customer === null ? label : <CustomerName id={deal.customer} customers={customers} />;
+  return <Labelled label={name} id={id} />;
 }
 
 function baseAmount(deal: OpenDeal, currency: string): string {
@@ -162,7 +186,7 @@ export function OpenDealsSection({
             <span key="d" className="whitespace-nowrap">
               <RecordLink entity="deals" id={deal.id} sourceSystem={view.scope.source_system} />
             </span>,
-            <PartyCell key="c" party={dealCustomer(deal, customers)} />,
+            <CustomerCell key="c" deal={deal} customers={customers} />,
             <PartyCell key="o" party={dealOwner(deal, employees)} />,
             deal.stage ?? 'None stated',
             statedAmount(deal),

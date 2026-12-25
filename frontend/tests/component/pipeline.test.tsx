@@ -15,7 +15,7 @@ import { AUTO_UNRESOLVED } from '@/panels/CeoInbox';
 import { useSession } from '@/state/session';
 
 import { hang, refuse } from '../support/api';
-import { recordedBody } from '../support/fixtures';
+import { recordedBody, recordedEntities } from '../support/fixtures';
 import { renderRoute } from '../support/render';
 import { server } from '../support/server';
 
@@ -384,6 +384,93 @@ describe('the open deals', () => {
         'Open deals with no value, left out of these totals: 1.',
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe("a customer's name opens the account (VS-03 plan §8)", () => {
+  const accountLinks = (part: HTMLElement) =>
+    within(part).queryAllByRole('link', { name: /^Open the account of / });
+  const listOf = (name: string) => within(region('Concentration')).getByRole('list', { name });
+
+  it('from each place that names a customer, in this view and at this date', async () => {
+    const { router } = await openLoaded();
+
+    const account = (customer: string) =>
+      `/classic/agents/account?as_of=${ASSESSED}&customer=${customer}`;
+    for (const section of [region('At-risk customers with open deals'), region('Open deals')]) {
+      const link = within(section).getByRole('link', {
+        name: 'Open the account of Meridian Textiles',
+      });
+      expect(link).toHaveTextContent(/^Meridian Textiles$/);
+      expect(link).toHaveAttribute('href', account('CUST-007'));
+    }
+    expect(
+      accountLinks(listOf('By customer')).map((link) => [
+        link.textContent,
+        link.getAttribute('href'),
+      ]),
+    ).toEqual([
+      ['Cedarline Motors', account('CUST-042')],
+      ['Unity Pharma', account('CUST-015')],
+      ['Quantix Health', account('CUST-037')],
+      ['Trident Energy', account('CUST-010')],
+      ['Bluepeak Pharma', account('CUST-049')],
+    ]);
+
+    await userEvent.click(accountLinks(listOf('By customer'))[0] as HTMLElement);
+    expect(router.state.location.pathname).toBe('/classic/agents/account');
+    expect(router.state.location.search).toBe(`?as_of=${ASSESSED}&customer=CUST-042`);
+  });
+
+  it('for every customer listed, and for no owner', async () => {
+    await openLoaded();
+
+    expect(accountLinks(region('At-risk customers with open deals'))).toHaveLength(2);
+    expect(accountLinks(region('Open deals'))).toHaveLength(30);
+    expect(within(listOf('By owner')).queryByRole('link')).toBeNull();
+    expect(within(region('Breakdowns')).queryByRole('link')).toBeNull();
+  });
+
+  it('while the id beside it still opens the record', async () => {
+    await openLoaded();
+
+    const atRisk = region('At-risk customers with open deals');
+    await userEvent.click(within(atRisk).getByRole('button', { name: 'CUST-007' }));
+    const dialog = await screen.findByRole('dialog', { name: 'customers CUST-007' });
+    expect(await within(dialog).findByText('Meridian Textiles')).toBeInTheDocument();
+  });
+
+  it('never for a bucket that is no customer, or for a customer not in Layer 1', async () => {
+    const { items, ...page } = recordedEntities<{ items: { source_id: string }[] }>('customers');
+    server.use(
+      http.get('*/api/v1/entities/customers', () =>
+        HttpResponse.json({
+          ...page,
+          items: items.filter((customer) => customer.source_id !== 'CUST-036'),
+        }),
+      ),
+    );
+    serveChanged((view) => {
+      const [holder] = view.concentration.by_customer.unweighted.top;
+      Object.assign(holder ?? {}, { key: 'UNLINKED', pseudo: true });
+      Object.assign(view.open_deals[0] ?? {}, { customer: null });
+    });
+    await openLoaded();
+
+    expect(accountLinks(listOf('By customer'))).toHaveLength(4);
+    expect(holders('By customer')[0]).toMatch(/^No customer in Layer 1 UNLINKED/);
+
+    expect(rowsOf('30 open deals')[0]?.[1]).toBe('Not in Layer 1CUST-007');
+    expect(
+      within(region('Open deals')).queryByRole('link', {
+        name: 'Open the account of Meridian Textiles',
+      }),
+    ).toBeNull();
+
+    const atRisk = region('At-risk customers with open deals');
+    expect(rowsOf('Customers at WATCH or above')[1]?.[0]).toBe('Name not in Layer 1CUST-036');
+    expect(accountLinks(atRisk)).toHaveLength(1);
+    expect(within(atRisk).getByRole('button', { name: 'CUST-036' })).toBeInTheDocument();
   });
 });
 

@@ -11,6 +11,7 @@ import { resolve } from 'node:path';
 
 import { expect, type Page } from '@playwright/test';
 
+import { FIXED_AGENTS } from '../../src/domain/roster';
 import { TOUR_SEEN } from '../../src/domain/tour';
 import { STORAGE_KEYS } from '../../src/lib/storage';
 
@@ -121,20 +122,10 @@ test.describe('phones get Classic view (§14 F6)', () => {
     expect(scripts.filter((script) => !initial.has(script))).toEqual([]);
   });
 
-  test('every Classic page fits the phone, with no sideways scroll, and passes axe', async ({
-    page,
-  }) => {
-    const paths = [
-      '/classic',
-      '/classic/inbox',
-      ...['CUST-007', 'CUST-025', 'CUST-036'].map((id) => `/classic/briefs/${briefs[id] ?? ''}`),
-      ...['csv_demo', 'odoo_mock', 'memory', 'linker', 'signals', 'sales', 'support'].map(
-        (id) => `/classic/agents/${id}`,
-      ),
-      ...['reconciler', 'brief-writer', 'pipeline', 'ceo'].map((id) => `/classic/agents/${id}`),
-    ];
-    for (const path of paths) {
-      await page.goto(`${baseUrl()}${path}?as_of=2026-09-18`);
+  /** One Classic page. A brief's id is known only at run time, so the path is asked for then. */
+  const fitsThePhone = (name: string, pathOf: () => string) =>
+    test(`${name} fits the phone, with no sideways scroll, and passes axe`, async ({ page }) => {
+      await page.goto(`${baseUrl()}${pathOf()}?as_of=2026-09-18`);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await page.waitForLoadState('networkidle');
       // Every "Show the API call" open, so its table is measured too.
@@ -145,10 +136,23 @@ test.describe('phones get Classic view (§14 F6)', () => {
         scroll: document.documentElement.scrollWidth,
         client: document.documentElement.clientWidth,
       }));
-      expect(widths.scroll, path).toBeLessThanOrEqual(widths.client);
+      expect(widths.scroll).toBeLessThanOrEqual(widths.client);
       await expectAccessible(page);
-    }
-  });
+    });
+
+  fitsThePhone('the overview', () => '/classic');
+  fitsThePhone('the inbox', () => '/classic/inbox');
+  for (const customer of ['CUST-007', 'CUST-025', 'CUST-036']) {
+    fitsThePhone(`the brief on ${customer}`, () => {
+      const id = briefs[customer];
+      if (id === undefined) throw new Error(`${customer} has no brief`);
+      return `/classic/briefs/${id}`;
+    });
+  }
+  // The roster's own agents, so a new one is never forgotten, and one connector of each kind.
+  for (const agentId of ['csv_demo', 'odoo_mock', ...FIXED_AGENTS.map((agent) => agent.id)]) {
+    fitsThePhone(`the page of ${agentId}`, () => `/classic/agents/${agentId}`);
+  }
 
   test('the inbox on a phone', async ({ page }) => {
     await page.goto(`${baseUrl()}/classic/inbox?as_of=2026-09-18`);

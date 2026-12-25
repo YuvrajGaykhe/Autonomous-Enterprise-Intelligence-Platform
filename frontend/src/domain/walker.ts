@@ -65,6 +65,17 @@ export function headingOf(dx: number, dz: number): number {
   return Math.atan2(dx, dz);
 }
 
+/**
+ * Without a walk (reduced motion, `still`): at its goal at once, turned the way the goal faces. Both
+ * together, because `still` may draw no second frame.
+ */
+export function placeAt(mover: Mover, goal: { x: number; z: number; facing: number }): void {
+  mover.x = goal.x;
+  mover.z = goal.z;
+  mover.facing = goal.facing;
+  mover.next = mover.path.length;
+}
+
 /** Walk `distance` along the path, turning towards the way it goes. Returns the distance walked. */
 export function advance(mover: Mover, distance: number, seconds: number): number {
   let left = distance;

@@ -7,6 +7,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import {
   Bot,
   BriefcaseBusiness,
+  Building2,
   Calculator,
   ChartNoAxesColumn,
   Crown,
@@ -17,7 +18,7 @@ import {
   Search,
   type LucideIcon,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Suspense, lazy, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { ApiError, type ApiCall } from '@/api/client';
@@ -62,6 +63,11 @@ import { DocumentSpanLink, EvidenceList, RecordLink, RecordLinks } from './evide
 import { PipelinePanel } from './PipelinePanel';
 import { RunIngestion } from './RunIngestion';
 
+/** Downloaded when it is first opened, so the first load stays within its budget (VS-03 plan §8). */
+const AccountPanel = lazy(async () => ({
+  default: (await import('./AccountPanel')).AccountPanel,
+}));
+
 const AVATARS: Record<AgentKind, LucideIcon> = {
   connector: HardHat,
   memory: Bot,
@@ -72,6 +78,7 @@ const AVATARS: Record<AgentKind, LucideIcon> = {
   reconciler: Gavel,
   briefWriter: FileText,
   pipeline: ChartNoAxesColumn,
+  account: Building2,
   ceo: Crown,
 };
 
@@ -763,6 +770,12 @@ function Content({ agent }: { agent: Agent }) {
       return <BriefWriterBody />;
     case 'pipeline':
       return <PipelinePanel />;
+    case 'account':
+      return (
+        <Suspense fallback={<LoadingState label="the account panel" lines={6} />}>
+          <AccountPanel />
+        </Suspense>
+      );
     case 'ceo':
       return <CeoBody />;
   }

@@ -3,6 +3,9 @@
  * board, the seeds and the performance record.
  */
 
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { LOOKS, combine, officeStatus, type AgentState } from '@/domain/agentLook';
@@ -49,7 +52,7 @@ import { hashString, pick, seededRandom } from '@/domain/seed';
 import { footprintBox } from '@/domain/walkGrid';
 import type { AssessmentDetail } from '@/api/schemas/risk';
 
-import { loadExchanges, recordedBody } from '../support/fixtures';
+import { FRONTEND_ROOT, loadExchanges, recordedBody } from '../support/fixtures';
 
 const sources = recordedBody<{ sources: { source: string }[] }>(
   'sources.json',
@@ -104,6 +107,16 @@ describe('the floor plan (§9.1)', () => {
     ]);
   });
 
+  it('opens Account 360 to the Debate Table only', () => {
+    const doors = doorLinks('inner').filter((link) => link.includes('account-360'));
+    expect(doors).toEqual([['debate-table', 'account-360']]);
+    const north = WALL_LINES.find((line) => line.axis === 'x' && line.at === 15 && line.from === 8);
+    expect(north && wallSegments(north)).toEqual([
+      [8, 12 - DOOR_WIDTH / 2],
+      [12 + DOOR_WIDTH / 2, 16],
+    ]);
+  });
+
   it('cuts a door-wide gap for each open door and none for a closed one', () => {
     const inner = WALL_LINES.find((line) => line.kind === 'inner' && line.doors.length === 4);
     const locked = WALL_LINES.find((line) => line.kind === 'locked' && line.doors.length > 0);
@@ -114,8 +127,8 @@ describe('the floor plan (§9.1)', () => {
       [19.5 + DOOR_WIDTH / 2, 28 - DOOR_WIDTH / 2],
       [28 + DOOR_WIDTH / 2, 32],
     ]);
-    expect(locked?.doors).toEqual([12, 20, 28]);
-    expect(locked && wallSegments(locked)).toEqual([[8, 32]]);
+    expect(locked?.doors).toEqual([20, 28]);
+    expect(locked && wallSegments(locked)).toEqual([[16, 32]]);
   });
 
   it('stands the two outer walls behind the camera tall at each yaw', () => {
@@ -183,6 +196,57 @@ describe('the floor plan (§9.1)', () => {
     expect(FURNITURE.filter((item) => item.kind === 'pipelineScreen')).toHaveLength(1);
   });
 
+  it('furnishes Account 360 for reading customers’ files, with no wall screen', () => {
+    expect(
+      FURNITURE.filter((item) => item.room === 'account-360').map((item) => item.kind),
+    ).toEqual([
+      'chair',
+      'desk',
+      'monitor',
+      'customerFiles',
+      'cardCatalogue',
+      'lamp',
+      'bookshelf',
+      'armchair',
+      'armchair',
+      'coffeeTable',
+      'plant',
+    ]);
+  });
+
+  it('stands each piece in Account 360 whole inside the room, off the others and the doorway', () => {
+    const room = ROOM_RECTS['account-360'];
+    const inside = [room.x, room.z, room.x + room.width, room.z + room.depth] as const;
+    const doorway = [12 - DOOR_WIDTH / 2, 15, 12 + DOOR_WIDTH / 2, 16.2] as const;
+    const pieces = FURNITURE.filter((item) => item.room === 'account-360').flatMap((item) => {
+      const box = footprintBox(item);
+      return box === null ? [] : [{ name: `${item.kind} at ${item.x}, ${item.z}`, box }];
+    });
+    const meet = (a: readonly number[], b: readonly number[]) =>
+      a[0]! < b[2]! && a[2]! > b[0]! && a[1]! < b[3]! && a[3]! > b[1]!;
+    expect(pieces).toHaveLength(9);
+    pieces.forEach(({ name, box }, index) => {
+      expect(box[0], name).toBeGreaterThan(inside[0]);
+      expect(box[1], name).toBeGreaterThan(inside[1]);
+      expect(box[2], name).toBeLessThan(inside[2]);
+      expect(box[3], name).toBeLessThan(inside[3]);
+      expect(meet(box, doorway), `${name} in the doorway`).toBe(false);
+      for (const other of pieces.slice(index + 1))
+        expect(meet(box, other.box), `${name} on ${other.name}`).toBe(false);
+    });
+  });
+
+  it('sets ACCOUNT_AGENT’s desk, screen and files in front of its seat', () => {
+    const seat = seatsFor(roster).get('account')!;
+    const ahead = [Math.sin(seat.facing), Math.cos(seat.facing)] as const;
+    for (const kind of ['desk', 'monitor', 'customerFiles'] as const) {
+      const item = FURNITURE.find((each) => each.room === 'account-360' && each.kind === kind)!;
+      const [dx, dz] = [item.x - seat.x, item.z - seat.z];
+      expect(dx * ahead[0] + dz * ahead[1], kind).toBeGreaterThan(0.5);
+      expect(Math.abs(dx * ahead[1] - dz * ahead[0]), kind).toBeLessThan(0.6);
+    }
+  });
+
   it('stands every open room’s sign clear of the furniture', () => {
     for (const room of ROOMS.filter((item) => !isLocked(item))) {
       const [x, z] = ROOM_LABEL_POINTS[room.id];
@@ -193,6 +257,21 @@ describe('the floor plan (§9.1)', () => {
         expect(x > x0 && x < x1 && z > z0 && z < z1, `${room.id} on ${item.kind}`).toBe(false);
       }
     }
+  });
+});
+
+describe('the account panel’s own chunk (VS-03 plan §8)', () => {
+  it('stays apart: neither the office nor its world reads an account or its schema', () => {
+    const files = ['src/office', 'src/world', 'src/data'].flatMap((folder) =>
+      readdirSync(resolve(FRONTEND_ROOT, folder), { recursive: true, encoding: 'utf8' })
+        .filter((name) => /\.tsx?$/.test(name))
+        .map((name) => `${folder}/${name}`),
+    );
+    expect(files).toContain('src/office/useAccountRequest.ts');
+    const readers = files.filter((file) =>
+      /api\/(?:schemas\/)?accounts['"]/.test(readFileSync(resolve(FRONTEND_ROOT, file), 'utf8')),
+    );
+    expect(readers).toEqual([]);
   });
 });
 

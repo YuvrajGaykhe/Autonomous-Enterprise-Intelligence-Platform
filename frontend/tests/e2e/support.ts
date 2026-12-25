@@ -33,15 +33,21 @@ async function remember(page: Page, entries: readonly (readonly [string, string]
   }, entries);
 }
 
+/** This browser has met these agents (§9.13): the office welcomes only the others. */
+export async function meet(page: Page, agentIds: readonly string[]): Promise<void> {
+  await remember(
+    page,
+    agentIds.map((agentId) => [hiredKey(agentId), HIRED] as const),
+  );
+}
+
 export const test = base.extend<{ tourSeen: boolean; staffMet: boolean }>({
   tourSeen: [true, { option: true }],
   staffMet: [true, { option: true }],
   // Playwright's fixture callback, named so that the React hooks rule does not take it for `use`.
   page: async ({ page, tourSeen, staffMet }, provide) => {
-    await remember(page, [
-      ...(tourSeen ? [[STORAGE_KEYS.tour, TOUR_SEEN] as const] : []),
-      ...(staffMet ? NEW_HIRES.map((agentId) => [hiredKey(agentId), HIRED] as const) : []),
-    ]);
+    if (tourSeen) await remember(page, [[STORAGE_KEYS.tour, TOUR_SEEN]]);
+    if (staffMet) await meet(page, NEW_HIRES);
     await provide(page);
   },
 });

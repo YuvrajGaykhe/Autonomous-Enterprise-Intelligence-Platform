@@ -40,7 +40,7 @@ import { EmptyState, LoadingArt, LoadingState } from '@/states/states';
 import { ROLE_LINES } from '@/copy';
 
 import { CameraControls, CONTROLS_HELP, useCameraKeys, useViewportPointer } from './CameraControls';
-import { NewHireBanner, useNewHire } from './NewHire';
+import { NewHireBanner, useNewHires } from './NewHire';
 import { OfficeDialog } from './OfficeDialog';
 import { OfficeText } from './OfficeText';
 import { ReplayBanner } from './ReplayBanner';
@@ -93,12 +93,12 @@ function Office() {
   const perf = flag(params.get('perf'));
   const reducedMotion = useReducedMotion();
   const [ready, setReady] = useState(false);
-  const newHire = useNewHire({
+  const newHires = useNewHires({
     ready,
     panelOpen: target.kind !== 'home',
     skip: still || reducedMotion,
   });
-  const model = useOfficeModel(newHire);
+  const model = useOfficeModel(newHires);
   const quarterTurns = useCamera((state) => state.quarterTurns);
   const zoomIndex = useCamera((state) => state.zoomIndex);
   const sound = usePreferences((state) => state.sound);
@@ -142,6 +142,7 @@ function Office() {
 
   const agentId = target.kind === 'agent' ? target.agentId : null;
   const agent = agentId === null ? null : agentById(roster, agentId);
+  const welcomed = newHires.find((hire) => hire.welcomed);
 
   return (
     <div
@@ -205,7 +206,7 @@ function Office() {
         </div>
         <ReplayBanner banner={model.banner} />
         <NewHireBanner
-          agent={newHire?.welcomed === true ? agentById(roster, newHire.agentId) : null}
+          agent={welcomed === undefined ? null : agentById(roster, welcomed.agentId)}
         />
         <CameraControls />
       </div>

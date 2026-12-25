@@ -5,6 +5,7 @@
 
 import { useLocation } from 'react-router';
 
+import { ACCOUNT_AGENT_ID } from '@/domain/roster';
 import { addressOf, viewOf, type Address, type ViewName } from '@/domain/views';
 
 export interface ViewLinks {
@@ -13,6 +14,8 @@ export interface ViewLinks {
   inbox: () => Address;
   brief: (briefId: string) => Address;
   agent: (agentId: string) => Address;
+  /** ACCOUNT_AGENT's panel on one customer, by the customer's source id. */
+  account: (customerId: string) => Address;
 }
 
 export function useViewLinks(): ViewLinks {
@@ -24,5 +27,7 @@ export function useViewLinks(): ViewLinks {
     inbox: () => addressOf(view, { kind: 'inbox' }, search),
     brief: (briefId) => addressOf(view, { kind: 'brief', briefId }, search),
     agent: (agentId) => addressOf(view, { kind: 'agent', agentId }, search),
+    account: (customerId) =>
+      addressOf(view, { kind: 'agent', agentId: ACCOUNT_AGENT_ID, customerId }, search),
   };
 }

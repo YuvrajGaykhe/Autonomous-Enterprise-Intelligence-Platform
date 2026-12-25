@@ -142,10 +142,12 @@ def test_document_owned_by_is_absent_by_name():
 
 
 def test_the_edge_inventory_is_exactly_the_seven_the_plan_models():
-    """Not a superset and not a subset: an eighth edge is a scope change."""
+    """Not a superset and not a subset: a further edge is a scope change. VS-03 made one: its
+    plan's D3, approved 2026-12-24, adds project_owned_by as the eighth (VS03 plan §6)."""
     assert {str(edge_type) for edge_type in EDGE_SPECS} == {
         "customer_has_ticket", "customer_has_deal", "customer_has_project",
-        "customer_owned_by", "ticket_assigned_to", "employee_reports_to", "deal_owned_by"}
+        "customer_owned_by", "ticket_assigned_to", "employee_reports_to", "deal_owned_by",
+        "project_owned_by"}
 
 
 def test_deal_owned_by_is_modelled_and_is_a_source_key_join():

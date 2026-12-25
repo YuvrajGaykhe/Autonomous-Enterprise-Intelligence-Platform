@@ -755,7 +755,13 @@ def stable(value: object) -> object:
 
 
 def every_other_get(client: TestClient) -> dict[str, tuple[int, object]]:
-    """The status and the body of every published GET route but this one, by path."""
+    """
+    The status and the body of every published GET route but this one, by path.
+
+    The account route is left out as well: it states the same amounts, so by design it
+    reads the same two files. tests/integration/test_vs03_api.py holds it to a 500 that
+    reveals nothing when either is refused (VS03 plan §6).
+    """
     def first(path: str, name: str = "id") -> str:
         return client.get(path).json()["items"][0][name]
 
@@ -768,7 +774,7 @@ def every_other_get(client: TestClient) -> dict[str, tuple[int, object]]:
     }
     answers = {}
     for template, operations in client.app.openapi()["paths"].items():
-        if "get" not in operations or template == VIEW:
+        if "get" not in operations or template in (VIEW, "/api/v1/accounts/{customer_id}"):
             continue
         name = re.search(r"\{(\w+)\}", template)
         if name is None:

@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
 import type { components } from '@/api/generated/openapi';
+import type { accountViewResponse } from '@/api/schemas/accounts';
 import type { entityPages } from '@/api/schemas/entities';
 import type {
   errorListResponse,
@@ -109,11 +110,15 @@ const checks = {
     Out<typeof pipelineViewResponse>,
     Schemas['PipelineViewResponse']
   >,
+  account: true satisfies Assignable<
+    Out<typeof accountViewResponse>,
+    Schemas['AccountViewResponse']
+  >,
 };
 
 describe('the Zod schemas against the generated OpenAPI types', () => {
   it('type-check as assignable for every route the frontend calls', () => {
     expect(Object.values(checks).every(Boolean)).toBe(true);
-    expect(Object.keys(checks)).toHaveLength(24);
+    expect(Object.keys(checks)).toHaveLength(25);
   });
 });

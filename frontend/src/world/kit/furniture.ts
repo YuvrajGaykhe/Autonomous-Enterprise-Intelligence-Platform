@@ -293,6 +293,48 @@ function ledger(): Part[] {
   ];
 }
 
+/** A card catalogue: rows of small drawers with brass pulls, one left open on its cards. */
+function cardCatalogue(): Part[] {
+  const parts = [
+    box(WOOD.deep, [1.9, 0.1, 0.4], [0, 0.05, 0]),
+    box(WOOD.deep, [2, 1.05, 0.44], [0, 0.625, -0.02]),
+    box(WOOD.dark, [2.06, 0.07, 0.5], [0, 1.185, 0]),
+  ];
+  for (let row = 0; row < 3; row += 1)
+    for (let column = 0; column < 4; column += 1) {
+      const [x, y] = [-0.735 + column * 0.49, 0.29 + row * 0.34];
+      const pulled = row === 1 && column === 2 ? 0.2 : 0;
+      parts.push(
+        box(WOOD.light, [0.44, 0.29, 0.02], [x, y, 0.21 + pulled]),
+        box('#f2efe6', [0.18, 0.08, 0.01], [x, y + 0.05, 0.225 + pulled]),
+        box('#d4a24c', [0.1, 0.04, 0.03], [x, y - 0.06, 0.235 + pulled]),
+      );
+      if (pulled > 0)
+        parts.push(
+          box(WOOD.mid, [0.4, 0.2, pulled], [x, y - 0.04, 0.2 + pulled / 2]),
+          box('#f2efe6', [0.34, 0.2, pulled - 0.04], [x, y + 0.02, 0.2 + pulled / 2]),
+        );
+    }
+  return parts;
+}
+
+const FILE_TABS = ['#b8423a', '#3e6fb0', '#e0b43a', '#4f9a5b', '#7d4fa6'] as const;
+
+/** Customer files in a desk rack, one pulled up. None is labelled: the panel names the customer. */
+function customerFiles(): Part[] {
+  return [
+    box(WOOD.dark, [0.34, 0.06, 0.3], [0, 0.78, 0]),
+    ...FILE_TABS.flatMap((tab, file) => {
+      const x = -0.13 + file * 0.065;
+      const lift = file === 3 ? 0.12 : 0;
+      return [
+        box('#e9c27e', [0.035, 0.24, 0.28], [x, 0.92 + lift, 0]),
+        box(tab, [0.037, 0.05, 0.09], [x, 1.05 + lift, 0.09 - (file % 3) * 0.09]),
+      ];
+    }),
+  ];
+}
+
 function lamp(): Part[] {
   return [
     part('cylinder', METAL.dark, [0.3, 0.04, 0.3], [0, 0.02, 0]),
@@ -439,6 +481,7 @@ const KINDS: Readonly<
   pallet,
   bookshelf,
   filingCabinet,
+  cardCatalogue,
   plant,
   roundTable,
   sofa,
@@ -453,6 +496,7 @@ const KINDS: Readonly<
   typewriter,
   abacus,
   ledger,
+  customerFiles,
   magnifierStand,
   whiteboard,
   coveredCrate,
