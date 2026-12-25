@@ -19,11 +19,13 @@ import ast
 import asyncio
 import copy
 import importlib.util
+import os
 import re
 import subprocess
 import sys
 import types
 import uuid
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,6 +33,7 @@ from typing import Any
 
 import httpx
 import pytest
+from fastapi import FastAPI
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError, OperationalError
 
@@ -1313,11 +1316,14 @@ def test_a_passing_run_sends_exactly_the_three_writes_and_only_relative_paths(wo
     assert all(path.startswith("/") for _, path, _ in world.calls)
 
 
-def test_the_client_is_built_as_httpx_client_on_the_served_base_url():
+def test_the_client_keeps_no_connection_and_reads_no_proxy_from_the_environment():
     (call,) = _calls(SOURCE_TREE, "httpx.Client")
+    (use,) = _calls(SOURCE_TREE, "loopback_client")
 
     assert {keyword.arg: ast.unparse(keyword.value) for keyword in call.keywords} == {
-        "base_url": "base_url", "timeout": "args.timeout"}
+        "base_url": "base_url", "timeout": "timeout", "trust_env": "False",
+        "limits": "httpx.Limits(max_keepalive_connections=0)"}
+    assert [ast.unparse(argument) for argument in use.args] == ["base_url", "args.timeout"]
 
 
 # ---------------------------------------------------------------------------
@@ -1787,6 +1793,51 @@ def test_a_configured_database_the_guard_refuses_exits_two(configured_url, monke
     assert "refusing acceptance database" in capsys.readouterr().err
 
 
+SECRET = "hunter2"
+#: What cannot be a PostgreSQL URL, and what is said of it.
+MALFORMED = [
+    (f"not a url {SECRET}", "is not valid (ArgumentError)"),
+    (f"postgresql://user:{SECRET}@host:port/db", "is not valid (ValueError)"),
+    (f"postgresql://user@host:{SECRET}/db", "is not valid (ValueError)"),
+    (f"mysql://user:{SECRET}@host/db", "does not name a PostgreSQL database"),
+    (f"{SECRET}://user:{SECRET}@host/db", "does not name a PostgreSQL database"),
+    (f"postgresql+{SECRET}://user:{SECRET}@host/db", "cannot be loaded (NoSuchModuleError)"),
+    (f"postgresql:///user:{SECRET}@host/db", "refusing acceptance database"),
+    (f"postgresql://localhost/{SECRET.ljust(59, 'a')}", "refusing acceptance database"),
+]
+
+
+@pytest.mark.parametrize("configured_url, message", MALFORMED)
+def test_a_malformed_url_exits_two_and_is_never_repeated(configured_url, message, monkeypatch,
+                                                         capsys):
+    Refuse(monkeypatch, *ENVIRONMENT_STEPS)
+    monkeypatch.setattr(vs01, "get_settings", lambda: SimpleNamespace(
+        app_log_level="INFO", log_format="json", effective_database_url=configured_url))
+
+    assert vs01.main([]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert message in captured.err and len(captured.err.splitlines()) == 1
+    assert SECRET not in captured.err
+
+
+@pytest.mark.parametrize("environment, message", [
+    ({"DATABASE_URL": MALFORMED[0][0]}, "is not valid (ArgumentError)"),
+    ({"DATABASE_URL": MALFORMED[2][0]}, "is not valid (ValueError)"),
+    ({"DATABASE_URL": MALFORMED[3][0]}, "does not name a PostgreSQL database"),
+    ({"DATABASE_URL": "", "POSTGRES_PORT": SECRET}, "the settings are invalid (ValidationError)"),
+])
+def test_the_command_itself_exits_two_where_importing_the_application_would_raise(environment,
+                                                                                  message):
+    """app.main builds an engine when it is imported, before main() can refuse anything."""
+    completed = subprocess.run([sys.executable, str(SCRIPT)], cwd=REPO, text=True, check=False,
+                               capture_output=True, env={**os.environ, **environment})
+
+    assert (completed.returncode, completed.stdout) == (2, "")
+    assert message in completed.stderr and len(completed.stderr.splitlines()) == 1
+    assert SECRET not in completed.stderr
+
+
 # -- Isolation (R-M9-1) -----------------------------------------------------
 
 
@@ -1849,7 +1900,7 @@ class Environment:
         yield "http://127.0.0.1:49152"
 
     @contextmanager
-    def client(self, *, base_url, timeout):
+    def client(self, *, base_url, timeout, trust_env, limits):
         self.events.append(("client", base_url))
         yield SimpleNamespace(base_url=base_url)
 
@@ -1969,6 +2020,60 @@ def test_serving_answers_on_the_loopback_socket_and_stops_afterwards():
 
     with pytest.raises(httpx.ConnectError), httpx.Client(base_url=base_url, timeout=1) as client:
         client.get("/")
+
+
+def _failing_app() -> FastAPI:
+    application = FastAPI()
+
+    @application.get("/fails")
+    def fails() -> None:
+        raise RuntimeError("unhandled")
+
+    @application.get("/works")
+    def works() -> str:
+        return "served"
+
+    return application
+
+
+def test_requests_after_an_unhandled_error_are_answered_every_time():
+    """The server drops the connection of a request that raised. A client that pooled it fails
+    the request after it, by timing; this one opens a connection for each request."""
+    with vs01.serving(_failing_app(), 10) as base_url, \
+            vs01.loopback_client(base_url, 5) as client:
+        answers = [client.get(path).status_code for _ in range(40)
+                   for path in ("/fails", "/works")]
+
+    assert answers == [500, 200] * 40
+
+
+def test_a_configured_proxy_never_sees_a_request(monkeypatch):
+    with contextmanager(_refusing_proxy)() as proxy:
+        for name in ("HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
+            monkeypatch.setenv(name, proxy)
+        for name in ("NO_PROXY", "no_proxy"):
+            monkeypatch.delenv(name, raising=False)
+        with vs01.serving(_failing_app(), 10) as base_url:
+            with httpx.Client(base_url=base_url, timeout=5) as control:
+                assert control.get("/works").status_code == 502, "the control must be proxied"
+            with vs01.loopback_client(base_url, 5) as client:
+                assert client.get("/works").status_code == 200
+
+
+def _refusing_proxy() -> Iterator[str]:
+    """A proxy that answers 502 to everything, so a proxied request is recognised."""
+    async def refuse(scope, receive, send):
+        if scope["type"] == "lifespan":
+            await receive()
+            await send({"type": "lifespan.startup.complete"})
+            await receive()
+            await send({"type": "lifespan.shutdown.complete"})
+            return
+        await send({"type": "http.response.start", "status": 502, "headers": []})
+        await send({"type": "http.response.body", "body": b""})
+
+    with vs01.serving(refuse, 10) as base_url:
+        yield base_url
 
 
 def test_a_server_that_does_not_start_within_the_timeout_is_refused():

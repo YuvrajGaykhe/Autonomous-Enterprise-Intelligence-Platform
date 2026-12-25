@@ -99,6 +99,35 @@ from app.core.logging import configured_logging, resolve_format, resolve_level  
 from app.decisions.assessment import run_assessment  # noqa: E402
 from app.ingestion.orchestrator import IngestionRequest, run_ingestion  # noqa: E402
 from app.intelligence import FingerprintMismatchError, default_risk_rules  # noqa: E402
+
+
+def database_settings_problem() -> str | None:
+    """Why the configured database cannot be used, without repeating any part of its URL."""
+    where = "check DATABASE_URL or POSTGRES_*"
+    try:
+        configured = get_settings().effective_database_url
+    except ValueError as exc:
+        return f"the settings are invalid ({type(exc).__name__})"
+    try:
+        url = make_url(configured)
+    except (SQLAlchemyError, ValueError) as exc:
+        return f"the configured database URL is not valid ({type(exc).__name__}); {where}"
+    if url.get_backend_name() != "postgresql":
+        return f"the configured database URL does not name a PostgreSQL database; {where}"
+    try:
+        url.get_dialect().import_dbapi()
+    except (SQLAlchemyError, ImportError) as exc:
+        return (f"the driver the configured database URL names cannot be loaded "
+                f"({type(exc).__name__}); {where}")
+    return None
+
+
+# app.main builds its default engine when it is imported, so settings no engine
+# can be built from must be refused before that import, and not by a traceback.
+if __name__ == "__main__" and (_problem := database_settings_problem()) is not None:
+    print(f"vs01_acceptance: {_problem}", file=sys.stderr)
+    sys.exit(2)
+
 from app.main import create_app  # noqa: E402
 
 __all__ = ["Check", "Outcome", "Report", "Scenario", "main", "parse_args", "run_scenario"]
@@ -552,10 +581,13 @@ def check_environment(with_tests: bool, declared: Mapping[str, str] | None = Non
 
 
 def check_acceptance_name(name: str | None, configured: str | None) -> str:
-    """Refuse any acceptance database name the guard does not admit (§0.8.4)."""
+    """Refuse any acceptance database name the guard does not admit.
+
+    The refusal does not repeat the name: a mistyped URL can put its password there.
+    """
     if (name is None or not ACCEPTANCE_DATABASE.fullmatch(name) or name == configured
             or name.endswith("_test")):
-        raise EnvironmentRefused(f"refusing acceptance database {name!r}: its name must match "
+        raise EnvironmentRefused("refusing acceptance database: its name must match "
                                  f"{ACCEPTANCE_DATABASE.pattern}, differ from the configured "
                                  f"database and not end in _test")
     return name
@@ -676,6 +708,18 @@ def serving(application: Any, timeout: float) -> Iterator[str]:
         server.should_exit = True
         thread.join(timeout)
         sock.close()
+
+
+def loopback_client(base_url: str, timeout: float) -> httpx.Client:
+    """The client of the served application.
+
+    It keeps no connection open between requests. The server closes the
+    connection of a request that ended in an unhandled error, and a client that
+    reused it would fail a later, unrelated request, or not, by timing. It takes
+    nothing from the environment, so a configured proxy never sees a request.
+    """
+    return httpx.Client(base_url=base_url, timeout=timeout, trust_env=False,
+                        limits=httpx.Limits(max_keepalive_connections=0))
 
 
 # ---------------------------------------------------------------------------
@@ -1339,6 +1383,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.timeout <= 0:
         print("vs01_acceptance: --timeout must be greater than zero", file=sys.stderr)
         return 2
+    problem = database_settings_problem()
+    if problem is not None:
+        print(f"vs01_acceptance: {problem}", file=sys.stderr)
+        return 2
     settings = get_settings()
     try:
         resolve_level(settings.app_log_level)
@@ -1359,7 +1407,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         with (configured_logging(settings.app_log_level, settings.log_format),
               serving(build_app(sessions), args.timeout) as base_url,
-              httpx.Client(base_url=base_url, timeout=args.timeout) as client):
+              loopback_client(base_url, args.timeout) as client):
             report = run_scenario(client, sessions, with_tests=args.with_tests,
                                   report_line=lambda check: print(check, flush=True))
     except EnvironmentRefused as exc:
