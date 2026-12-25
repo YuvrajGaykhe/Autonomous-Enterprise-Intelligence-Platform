@@ -320,13 +320,11 @@ Do not embed Neo4j schema, graph logic, or LLM framework configuration anywhere 
 
 **Total: 26 tasks across 9 phases. All 26 are complete; the task map defines no task after I2.**
 
-Release state, checked on 2026-12-25: `origin/main` is `4dc5d72`. It holds all of A1–I2, including
-the I-phase commits (`99f4f75..945e0bb`), so the Layer 1 task map is closed. It also holds the
-post-Layer-1 strategy, M0, VS-01, the frontend's phases F0–F6, the SRS draft, VS-02 and the
-pipeline screen.
-**VS-03 is complete but not merged**: its six commits, `ce524a0` to `d85da49`, are pushed on
-`claude/relaxed-knuth-8ft6ld`. Neither VS-02 nor VS-03 is deployed: the hosted site answers `404`
-to both routes.
+Release state, checked on 2026-12-25: `origin/main` holds all of A1–I2, including the I-phase
+commits (`99f4f75..945e0bb`), so the Layer 1 task map is closed. It also holds the post-Layer-1
+strategy, M0, VS-01, the frontend's phases F0–F6, the SRS draft, VS-02, the pipeline screen and
+VS-03. VS-03 (`ce524a0` to `d85da49`) was merged on 2026-12-25, after §21.4 was written. Neither
+VS-02 nor VS-03 is deployed: the hosted site answers `404` to both routes.
 
 Layer 1 itself remains frozen. The slices add their own packages, configuration, tables and routes.
 They extend four shared modules, by addition only (the error codes, the router, the response schemas
