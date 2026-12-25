@@ -1,11 +1,11 @@
 [
   {
     "method": "GET",
-    "path": "/api/v1/risk/briefs/c1cabba7-8082-4e8f-918f-2147e429a8bd",
+    "path": "/api/v1/risk/briefs/0d442cb1-2146-4ba3-849e-46767680dbdf",
     "status": 200,
     "body": {
-      "id": "c1cabba7-8082-4e8f-918f-2147e429a8bd",
-      "assessment_id": "5cf61999-5fa6-4c7f-bdd8-6ba1c842601b",
+      "id": "0d442cb1-2146-4ba3-849e-46767680dbdf",
+      "assessment_id": "b320b847-1f6c-42a7-ac31-367b216291c8",
       "status": "DRAFT",
       "decision_status": "PENDING",
       "policy_version": 1,
@@ -2263,11 +2263,11 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/risk/briefs/347f5c21-eb01-4378-a92f-1f88a7761652",
+    "path": "/api/v1/risk/briefs/ffb8580a-e9f4-480b-97f3-f292c66309d9",
     "status": 200,
     "body": {
-      "id": "347f5c21-eb01-4378-a92f-1f88a7761652",
-      "assessment_id": "f3548967-020d-409a-b363-ea333c675fa6",
+      "id": "ffb8580a-e9f4-480b-97f3-f292c66309d9",
+      "assessment_id": "c87fd0d6-0c17-47f0-8e24-69d5a19699d4",
       "status": "DRAFT",
       "decision_status": "PENDING",
       "policy_version": 1,
@@ -2816,11 +2816,11 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/risk/briefs/59ce1371-1ae2-4cbe-a886-b0cda17d498f",
+    "path": "/api/v1/risk/briefs/e4481cba-cffc-45b7-add6-bc64055014ce",
     "status": 200,
     "body": {
-      "id": "59ce1371-1ae2-4cbe-a886-b0cda17d498f",
-      "assessment_id": "69f672ec-0940-4607-9b73-36ba2a3fa917",
+      "id": "e4481cba-cffc-45b7-add6-bc64055014ce",
+      "assessment_id": "22671ee4-e8d1-4271-b3bd-45a1c2f84639",
       "status": "DRAFT",
       "decision_status": "PENDING",
       "policy_version": 1,
@@ -3233,11 +3233,11 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/risk/briefs/9c235fde-4bee-4baf-be89-32082516fe2d",
+    "path": "/api/v1/risk/briefs/d8350ab5-3b53-4627-98a0-9ddc65ecb958",
     "status": 200,
     "body": {
-      "id": "9c235fde-4bee-4baf-be89-32082516fe2d",
-      "assessment_id": "9d38aca8-d7c2-4b3b-9d81-5cf2cfe5f1b7",
+      "id": "d8350ab5-3b53-4627-98a0-9ddc65ecb958",
+      "assessment_id": "dd2f9470-153a-4173-8de0-560febbcc26f",
       "status": "DRAFT",
       "decision_status": "PENDING",
       "policy_version": 1,
@@ -5305,11 +5305,11 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/risk/briefs/11ac0947-d7cc-411e-9738-413a2ace290d",
+    "path": "/api/v1/risk/briefs/9e26708b-1af2-4fa4-ba90-ef3e40540e5f",
     "status": 200,
     "body": {
-      "id": "11ac0947-d7cc-411e-9738-413a2ace290d",
-      "assessment_id": "3d4a4604-030d-4ebb-8bcb-3c7936f955bb",
+      "id": "9e26708b-1af2-4fa4-ba90-ef3e40540e5f",
+      "assessment_id": "df805225-5db5-45d9-8e94-a4e42b8ad47f",
       "status": "DRAFT",
       "decision_status": "PENDING",
       "policy_version": 1,
@@ -5858,11 +5858,11 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/risk/briefs/92331983-94f5-4c0f-8bae-8ecf39a1062b",
+    "path": "/api/v1/risk/briefs/3f97bb4e-2e70-4ff8-a99f-806db4850da2",
     "status": 200,
     "body": {
-      "id": "92331983-94f5-4c0f-8bae-8ecf39a1062b",
-      "assessment_id": "830e1e83-cb83-4aa0-87df-825a630fc04f",
+      "id": "3f97bb4e-2e70-4ff8-a99f-806db4850da2",
+      "assessment_id": "d2901880-a7a0-4540-aee3-4037441ec851",
       "status": "DRAFT",
       "decision_status": "PENDING",
       "policy_version": 1,
@@ -6275,11 +6275,11 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/risk/briefs/6ec8a164-c2fe-46c0-893e-afa809fdfc15",
+    "path": "/api/v1/risk/briefs/5e4f2a11-248e-40a3-bb80-2a480a731abb",
     "status": 200,
     "body": {
-      "id": "6ec8a164-c2fe-46c0-893e-afa809fdfc15",
-      "assessment_id": "7dc9a844-41ac-4143-840a-47b641454e79",
+      "id": "5e4f2a11-248e-40a3-bb80-2a480a731abb",
+      "assessment_id": "42999ecc-43ce-4d02-bb82-491a97fe9f42",
       "status": "DRAFT",
       "decision_status": "PENDING",
       "policy_version": 1,
