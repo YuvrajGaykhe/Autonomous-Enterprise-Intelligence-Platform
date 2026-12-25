@@ -65,6 +65,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import pytest
+from slice_grants import later_importers
 
 import app.persistence.models  # noqa: F401 -- registers every mapper for ORM_MODELS
 from app.core.database import Base
@@ -225,8 +226,8 @@ OUTBOUND_MODULES = ("httpx", "requests", "aiohttp", "urllib3", "urllib.request",
 #:   normalization pipeline and app.core.config's settings model.
 #: - pydantic_settings: app.core.config's Settings, from which app.core.database
 #:   reads the database URL.
-#: - yaml: the configuration that M1 (app.intelligence.config), M6
-#:   (app.decisions.policy) and Layer 1's normalization load, with safe_load only.
+#: - yaml: the configuration that app.intelligence.rules_file reads for M1 and M6, and
+#:   that Layer 1's normalization loads, with the safe loader only.
 THIRD_PARTY_EXEMPTIONS = frozenset({"sqlalchemy", "pydantic", "pydantic_settings", "yaml"})
 
 
@@ -1632,7 +1633,8 @@ def test_only_the_risk_route_imports_approval():
              for path in sorted((REPO / directory).rglob("*.py"))]
 
     assert paths
-    assert {entry.split(":", 1)[0] for entry in _approval_importers(paths)} == {
+    later = later_importers("app.decisions.approval")
+    assert {entry.split(":", 1)[0] for entry in _approval_importers(paths)} - later == {
         "app/api/v1/risk.py", "app/accounts/service.py"}
 
 

@@ -42,6 +42,7 @@ from functools import cache
 from pathlib import Path
 
 import pytest
+from slice_grants import later_importers
 
 from app.relationships import EDGE_SPECS, ISOLATED_ENTITIES
 
@@ -465,7 +466,8 @@ def _isolation_violations(sources: dict[str, str]) -> list[str]:
     the package. Of the package, the route takes service.py alone."""
     found = [path for module in ("app.accounts", QUERIES_MODULE)
              for path in _importers(sources, module)
-             if not path.startswith("app/accounts/") and (path, module) != (ROUTE, "app.accounts")]
+             if not path.startswith("app/accounts/") and (path, module) != (ROUTE, "app.accounts")
+             and not (module == "app.accounts" and path in later_importers(module))]
     found += [f"{ROUTE}: {module}.{name}" for module, name, _ in _imports(_tree(sources[ROUTE]))
               if any(_within(one, ("app.accounts",)) for one in _absolute(ROUTE, module, name))
               and not _within(module, ("app.accounts.service",))]

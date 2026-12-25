@@ -31,6 +31,7 @@ import importlib
 from pathlib import Path
 
 import pytest
+from slice_grants import later_importers
 
 from app.core.database import Base
 
@@ -222,8 +223,9 @@ def test_nothing_outside_the_package_imports_it():
             if any(module.startswith("app.decisions") for module in _imported_modules(tree)):
                 importers.append(path.relative_to(REPO).as_posix())
 
-    assert importers == ["app/accounts/service.py", "app/api/v1/risk.py",
-                         "scripts/vs01_acceptance.py"]
+    later = later_importers("app.decisions")
+    assert [path for path in importers if path not in later] == [
+        "app/accounts/service.py", "app/api/v1/risk.py", "scripts/vs01_acceptance.py"]
 
 
 def test_the_importer_scan_would_catch_an_upstream_import():

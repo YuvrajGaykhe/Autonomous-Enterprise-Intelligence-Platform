@@ -166,6 +166,7 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 import pytest
+from slice_grants import later_importers
 
 import app.persistence.models
 from app.normalization.config import default_config
@@ -699,7 +700,9 @@ def _absolute(path: str, module: str, name: str | None) -> list[str]:
 
 
 def _outside_importers(sources: dict[str, str]) -> list[str]:
-    return [entry for entry in _fx_importers(sources) if not entry.startswith(FX_IMPORTERS)]
+    later = later_importers("app.fx")
+    return [entry for entry in _fx_importers(sources)
+            if not entry.startswith(FX_IMPORTERS) and entry.split(":")[0] not in later]
 
 
 # ---------------------------------------------------------------------------
@@ -1317,7 +1320,8 @@ def test_only_the_fx_package_imports_app_fx():
 
     assert importers, "the scan found no importer, so it would pass if app.fx were unused"
     assert _outside_importers(CODE_SOURCES) == []
-    assert {path for path in importers if not path.startswith("app/fx/")} == {
+    assert {path for path in importers if not path.startswith("app/fx/")} - later_importers(
+            "app.fx") == {
         P_AGGREGATION, P_CONFIG, P_MEASURES, P_SERVICE, P_VIEW, ROUTE, ACCEPTANCE, *ACCOUNT_FX}
     assert {"app/main.py", "app/intelligence/money.py", "scripts/vs01_acceptance.py",
             "migrations/env.py"} <= CODE_SOURCES.keys(), "the scan must read what it clears"
@@ -1911,8 +1915,9 @@ def _importers_of(sources: dict[str, str], packages: tuple[str, ...]) -> list[st
 
 def _outside_pipeline_importers(sources: dict[str, str]) -> list[str]:
     """A21's isolation row: who imports app.pipeline from outside it."""
+    later = later_importers("app.pipeline")
     return [entry for entry in _importers_of(sources, ("app.pipeline",))
-            if not entry.startswith(PIPELINE_IMPORTERS)]
+            if not entry.startswith(PIPELINE_IMPORTERS) and entry.split(":")[0] not in later]
 
 
 def _outside_query_importers(sources: dict[str, str]) -> list[str]:
@@ -3207,7 +3212,8 @@ def test_only_the_pipeline_package_and_the_route_import_app_pipeline():
     importers = {entry.split(":")[0] for entry in _importers_of(CODE_SOURCES, ("app.pipeline",))}
 
     assert importers, "the scan found no importer, so it would pass if the package were unused"
-    assert importers - set(PIPELINE_MODULES) == {ROUTE, *ACCOUNT_PIPELINE}
+    assert importers - set(PIPELINE_MODULES) - later_importers("app.pipeline") == {
+        ROUTE, *ACCOUNT_PIPELINE}
     assert _outside_pipeline_importers(CODE_SOURCES) == []
     assert {"app/main.py", "app/fx/convert.py", "app/api/v1/risk.py", QUERIES,
             "scripts/vs01_acceptance.py", "migrations/env.py"} <= CODE_SOURCES.keys(), (
@@ -3398,10 +3404,11 @@ def test_a_loader_that_reads_yaml_for_itself_is_caught(relative, addition):
 
 
 def test_only_the_reader_and_layer_1_import_yaml():
-    """So a fifth loader reads through the reader, or arrives as a deliberate edit here."""
+    """So a fifth loader reads through the reader, and its slice's entry says so."""
     assert _yaml_importers(CODE_SOURCES) == YAML_IMPORTERS
-    assert sorted(entry.split(":")[0] for entry in _importers_of(
-        CODE_SOURCES, (RULES_MODULE,))) == sorted(LOADERS)
+    later = later_importers(RULES_MODULE)
+    assert sorted(path for entry in _importers_of(CODE_SOURCES, (RULES_MODULE,))
+                  if (path := entry.split(":")[0]) not in later) == sorted(LOADERS)
 
     for path in (*LOADERS, "app/intelligence/bands.py", "scripts/vs01_acceptance.py"):
         edited = {**CODE_SOURCES, path: CODE_SOURCES[path] + "\nimport yaml\n"}

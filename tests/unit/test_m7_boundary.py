@@ -55,6 +55,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from slice_grants import later_importers
 
 import app.persistence.models  # noqa: F401 -- registers every mapper for ORM_MODELS
 from app.core.database import Base
@@ -817,7 +818,9 @@ def test_nothing_outside_the_package_imports_m7():
              if not path.is_relative_to(DECISIONS_DIR)]
 
     assert paths
-    assert {entry.split(":", 1)[0] for entry in _m7_importers(paths)} == {
+    later = {path for name in ("assessment", "payload", "brief")
+             for path in later_importers(f"app.decisions.{name}")}
+    assert {entry.split(":", 1)[0] for entry in _m7_importers(paths)} - later == {
         "app/api/v1/risk.py", "scripts/vs01_acceptance.py"}
 
 
