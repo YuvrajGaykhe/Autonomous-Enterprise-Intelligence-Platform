@@ -2243,6 +2243,12 @@ changes all ten again: each shows the list of agents. Recording them once now co
 
 **Next:** nothing in this plan after M4. Merging, deployment and VS-04 each need the owner's go.
 
+### Deployment of VS-02 and VS-03: 2026-12-25
+
+The hosted site runs `main` at `c40daca`, with the Pipeline Room and Account 360 open. The GitHub repository is
+now connected to the Vercel project, so every push to `main` publishes the site; F5's ruling 2 no longer holds.
+The hosted smoke test has two more read-only checks. `CONTEXT/DEPLOYMENT_PLAN.md` §6 holds the record.
+
 ---
 
 ## Appendix A: fixed copy
