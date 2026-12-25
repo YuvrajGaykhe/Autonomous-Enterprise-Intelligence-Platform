@@ -1219,6 +1219,7 @@ client-supplied `X-Request-ID` of 1–64 characters `[A-Za-z0-9._-]` is reused):
 | `PAYLOAD_HASH_CONFLICT` | 409 | `payload_hash` does not match the brief's decision payload (`details.reason` says which check failed) |
 | `DECISION_CONFLICT` | 409 | The decision does not extend the brief's history: `supersedes_id` must name its current head (`details.reason`) |
 | `FX_RATE_MISSING` | 409 | The rate set holds no rate for a currency of an open deal (`details` lists every such currency and the `rate_set_version`) |
+| `CONFLICT_UNRESOLVED` | 409 | `POST /risk/assessments` met a conflict between Support and Sales that no policy rule applies to. The whole run stops and stores nothing (`details` names the `customer_source_id`, the deal as `object_ref`, the `actions` in conflict and the `rule_id` that does not apply) |
 | `INTERNAL_ERROR` | 500 | Unexpected failure; the message is generic and details are never exposed |
 
 Rejected requests (`422`, `SOURCE_MISCONFIGURED`) create no run. A system failure during a run
@@ -1265,14 +1266,14 @@ Run everything:
 make test
 ```
 
-`make test` runs `pytest` over `tests/`, which is 11516 tests in four layers
+`make test` runs `pytest` over `tests/`, which is 11527 tests in four layers
 (spec Section 15). The layers differ in what they need, so select them by path:
 
 | Layer | Command | Tests | Needs |
 |---|---|---|---|
-| Unit | `pytest tests/unit` | 9428 | nothing |
+| Unit | `pytest tests/unit` | 9432 | nothing |
 | Connector contract | `pytest tests/contract` | 185 | nothing |
-| Database integration | `pytest tests/integration` | 1713 | PostgreSQL |
+| Database integration | `pytest tests/integration` | 1720 | PostgreSQL |
 | End-to-end | `pytest tests/e2e` | 190 | PostgreSQL |
 
 The unit and contract layers run with no database at all: the contract suite
@@ -1384,7 +1385,7 @@ dataset, step A–C reports how many records it found and steps E–F report `NO
 | Validation | The bad fixture produces structured errors and quarantine | `validation`: `PARTIAL_SUCCESS`, structured errors readable at `GET /ingestion/runs/{id}/errors`, and every non-rejected fixture row still queryable |
 | API | Canonical records are queryable with pagination | `api_query`: `limit`/`offset` are echoed, `total` is stable across pages and pages do not overlap |
 | Safety | No source write operations are executed | `read_only`: all 14 committed source files are byte-identical (SHA-256) after the scenario. Structurally: no connector exposes a write method, no connector module names a mutating HTTP verb, and the live mock source records only `GET` (`tests/contract/`) |
-| Tests | All required automated tests pass | `make test` — 11516 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
+| Tests | All required automated tests pass | `make test` — 11527 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
 | Reproducibility | A clean rebuild reproduces the same demo behaviour | Step O: `make docker-down && make docker-build && make docker-up`, then run the command again. The dataset regenerates byte-identically, canonical ids are UUID5 of the source identity, and record hashes cover normalized business fields only |
 | Documentation | The README enables a new developer to run Layer 1 | [Prerequisites](#prerequisites) → [Environment Setup](#environment-setup) → [Running with Docker Compose](#running-with-docker-compose) or [Running Locally](#running-locally-without-docker) → [Ingestion Commands](#ingestion-commands) → [API Usage Examples](#api-usage-examples) → [Test Commands](#test-commands) |
 

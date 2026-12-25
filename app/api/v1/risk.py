@@ -27,7 +27,9 @@ time comes from the overridable clock dependency, read once per decision
 before its transaction; this module is the only place M8 reads a clock.
 
 A value a POST body names that cannot be resolved is 422; 404 is reserved for
-a missing path resource. Every other failure is the generic 500.
+a missing path resource. A run that meets a conflict no policy rule applies to
+is 409, and its details name the conflict from the exception's own fields,
+never from its message. Every other failure is the generic 500.
 """
 
 from __future__ import annotations
@@ -58,6 +60,7 @@ from app.api.v1.schemas import (
     RiskDecision,
     RiskDecisionStatus,
 )
+from app.decisions import UnresolvableConflictError
 from app.decisions.approval import (
     Decision,
     DecisionConflictError,
@@ -94,6 +97,11 @@ ASSESSMENT_REJECTED_RESPONSE = {
     "description": "Invalid request, a customer outside the assessment scope, or a null as_of "
                    "the scope cannot resolve; nothing is written",
 }
+ASSESSMENT_CONFLICT_RESPONSE = {
+    "model": ErrorResponse,
+    "description": "No policy rule applies to one customer's conflict, which details names "
+                   "(CONFLICT_UNRESOLVED); nothing is written",
+}
 DECISION_CONFLICT_RESPONSE = {
     "model": ErrorResponse,
     "description": "payload_hash does not match the brief's decision payload "
@@ -119,6 +127,7 @@ def get_clock() -> Callable[[], datetime]:
     status_code=HTTPStatus.CREATED,
     response_model=AssessmentRunResponse,
     responses={HTTPStatus.OK.value: ASSESSMENT_REPEATED_RESPONSE,
+               HTTPStatus.CONFLICT.value: ASSESSMENT_CONFLICT_RESPONSE,
                HTTPStatus.UNPROCESSABLE_ENTITY.value: ASSESSMENT_REJECTED_RESPONSE,
                HTTPStatus.INTERNAL_SERVER_ERROR.value: SYSTEM_FAILURE_RESPONSE},
 )
@@ -140,6 +149,13 @@ def run_assessments(
         raise ApiError(HTTPStatus.UNPROCESSABLE_ENTITY, ErrorCode.SCOPE_UNRESOLVED,
                        "as_of is null and the scope has no support ticket to resolve it "
                        "from") from None
+    except UnresolvableConflictError as conflict:
+        raise ApiError(HTTPStatus.CONFLICT, ErrorCode.CONFLICT_UNRESOLVED,
+                       "no policy rule applies to one customer's conflict",
+                       {"customer_source_id": conflict.customer,
+                        "object_ref": conflict.object_ref,
+                        "actions": [action.value for action in conflict.actions],
+                        "rule_id": conflict.rule_id}) from None
     if not any(result.created for result in results):
         response.status_code = HTTPStatus.OK
     return AssessmentRunResponse(items=[

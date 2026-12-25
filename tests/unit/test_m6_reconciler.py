@@ -3,9 +3,9 @@ Reconciliation: the winner, the dissent, the resolved set, worthiness and order.
 
 Written against §0.5.7's table for CUST-007 and §0.5.8's and §0.5.9's truth
 tables, on hand-built contexts, so every row can be reached -- including the
-ones the demo dataset never shows: no ELEVATED customer exists, no two
-customers share a band but differ in S8, and no detected conflict fails
-CONF-001's `when`.
+ones the demo dataset never shows at the acceptance date: no ELEVATED customer
+exists, no two customers share a band but differ in S8, and no detected
+conflict fails CONF-001's `when`.
 
 Three properties are asserted as equalities of whole results rather than as
 spot checks, because a spot check is how a regression hides:
@@ -27,6 +27,7 @@ from dataclasses import FrozenInstanceError, replace
 import pytest
 
 from app.analysts import CommercialAnalyst, SupportRiskAnalyst
+from app.decisions import reconciler
 from app.decisions.conflicts import ReconciliationError, UnresolvableConflictError
 from app.decisions.policy import default_conflict_policy
 from app.decisions.reconciler import (
@@ -53,8 +54,10 @@ from app.intelligence.contract import (
 from app.intelligence.errors import ContractViolationError
 from tests.unit.m5_support import deal
 from tests.unit.m6_support import (
+    catalogue_data,
     contexts,
     flipped_policy,
+    load_catalogue,
     load_policy,
     meridian_contexts,
     policy_data,
@@ -65,6 +68,7 @@ pytestmark = pytest.mark.unit
 
 PAUSE = ActionId.PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED
 ACCELERATE = ActionId.ACCELERATE_DEAL_CLOSE
+DISPUTE = ActionId.REVIEW_INVOICE_DISPUTE
 
 #: §0.5.7's ordered_positions for CUST-007: (function, action, object_ref).
 MERIDIAN_ORDERED = (
@@ -244,9 +248,39 @@ def test_a_conflict_conf_001_does_not_apply_to_raises():
     assert "CONF-001 does not apply" in message
     assert "support_band_at_least ELEVATED does not hold: the band is WATCH" in message
     assert "No default winner is chosen" in message
+    assert raised.value.customer == "CUST-998"
     assert raised.value.rule_id == "CONF-001"
     assert raised.value.object_ref == "DEAL-998"
     assert raised.value.actions == (ACCELERATE, PAUSE)
+
+
+def test_a_conflict_of_more_than_one_pair_names_its_customer_and_no_rule(tmp_path, monkeypatch):
+    """
+    §0.5.5's second shape, which the shipped files cannot produce: the invoice
+    dispute is moved onto the deal, and a second rule pairs it with Sales.
+    """
+    class TwoActionsOnTheDeal(SupportRiskAnalyst):
+        def positions(self):
+            return tuple(
+                replace(one, object_ref="DEAL-001") if one.proposed_action is DISPUTE else one
+                for one in super().positions())
+
+    monkeypatch.setattr(reconciler, "SupportRiskAnalyst", TwoActionsOnTheDeal)
+    policy = policy_data()
+    policy["conflicts"].append({**policy["conflicts"][0], "id": "CONF-002",
+                                "between": [str(DISPUTE), str(ACCELERATE)],
+                                "resolve_to": str(DISPUTE)})
+    catalogue = catalogue_data()
+    catalogue["actions"][4]["object"] = "deals"  # REVIEW_INVOICE_DISPUTE
+
+    with pytest.raises(UnresolvableConflictError, match="2 declared pairs") as raised:
+        reconcile(meridian_contexts(), policy=load_policy(
+            tmp_path, policy, catalogue=load_catalogue(tmp_path, catalogue)))
+
+    assert raised.value.customer == "CUST-007"
+    assert raised.value.object_ref == "DEAL-001"
+    assert raised.value.actions == (ACCELERATE, PAUSE, DISPUTE)
+    assert raised.value.rule_id is None
 
 
 def test_every_failing_condition_is_named(tmp_path):

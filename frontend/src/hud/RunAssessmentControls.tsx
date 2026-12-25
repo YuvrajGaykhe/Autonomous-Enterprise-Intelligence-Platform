@@ -4,7 +4,7 @@ import { Play, RotateCw, X } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { useViewLinks } from '@/app/links';
-import { COPY } from '@/copy';
+import { COPY, fill } from '@/copy';
 import { failureRequestId, OUTCOME_MESSAGES } from '@/domain/outcomes';
 import type { AsOf } from '@/domain/asOf';
 import { ErrorState } from '@/states/states';
@@ -81,6 +81,11 @@ function Message({ phase }: { phase: Exclude<RunPhase, { kind: 'idle' }> }) {
     case 'failed': {
       const { failure } = phase;
       if (failure.kind === 'scope-unresolved') return <p>{OUTCOME_MESSAGES.scopeUnresolved}</p>;
+      if (failure.kind === 'conflict-unresolved') {
+        const { customer, object } = failure;
+        const date = dateOf(phase.asOf);
+        return <p>{fill(OUTCOME_MESSAGES.conflictUnresolved, { customer, object, date })}</p>;
+      }
       if (failure.kind === 'invalid') {
         return (
           <div>

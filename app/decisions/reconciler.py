@@ -269,7 +269,7 @@ def reconcile(
             band=band,
             open_sla_breach_high_count=support.signals.open_sla_breach_high_count,
         )
-        for conflict in detect_conflicts(positions, rules)
+        for conflict in detect_conflicts(positions, rules, customer=customer.source_id)
     )
     return Reconciliation(
         customer=customer,
@@ -358,6 +358,7 @@ def _resolve(
             f"{second} is unresolvable -- {rule.rule_id} does not apply: "
             f"{'; '.join(failures)}. No default winner is chosen and no partial result is "
             f"returned",
+            customer=customer,
             object_ref=conflict.object_ref,
             actions=(first, second),
             rule_id=rule.rule_id,

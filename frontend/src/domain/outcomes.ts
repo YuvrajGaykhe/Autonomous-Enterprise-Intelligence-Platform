@@ -18,6 +18,8 @@ export const OUTCOME_MESSAGES = {
   payloadMismatch:
     "This brief's stored payload no longer matches its hash, so decisions on it are refused.",
   scopeUnresolved: 'No support ticket exists to resolve the date from. Choose an explicit date.',
+  conflictUnresolved:
+    "The policy has no rule for {customer}'s conflict over {object} at {date}, so nothing was written and another date is needed.",
   nothingWritten: 'Nothing was written.',
   invalid: 'The API refused the request as invalid. Nothing was written.',
 } as const;
@@ -27,6 +29,13 @@ const STALE_HEAD_REASONS = new Set([
   'PREDECESSOR_NOT_HEAD',
   'CONCURRENT_DECISION',
 ]);
+
+export interface UnresolvedConflict {
+  /** The customer's source id. */
+  customer: string;
+  /** What Support and Sales disagree over: a deal's source id. */
+  object: string;
+}
 
 export type WriteFailure =
   /** 409 DECISION_CONFLICT, the chain moved: reload it and keep the form. */
@@ -39,6 +48,8 @@ export type WriteFailure =
   | { kind: 'payload-mismatch'; error: ApiError }
   /** 422 SCOPE_UNRESOLVED: Auto found no ticket to take the date from. */
   | { kind: 'scope-unresolved'; error: ApiError }
+  /** 409 CONFLICT_UNRESOLVED: the same date would stop at the same conflict, so no retry. */
+  | ({ kind: 'conflict-unresolved'; error: ApiError } & UnresolvedConflict)
   /** 422 INVALID_REQUEST: the field messages. */
   | { kind: 'invalid'; error: ApiError; fields: string[] }
   /** 404: the brief or the assessment does not exist. */
@@ -61,6 +72,16 @@ export function fieldMessages(error: ApiError): string[] {
   });
 }
 
+/** What `409 CONFLICT_UNRESOLVED` names, or null when its details are not in the documented form. */
+function unresolvedConflict(details: unknown): UnresolvedConflict | null {
+  const { customer_source_id: customer, object_ref: object } = Object(details) as Record<
+    string,
+    unknown
+  >;
+  if (typeof customer !== 'string' || typeof object !== 'string') return null;
+  return { customer, object };
+}
+
 function classifyApiError(error: ApiError): WriteFailure {
   if (error.code === 'DECISION_CONFLICT') {
     return STALE_HEAD_REASONS.has(error.reason ?? '')
@@ -73,6 +94,10 @@ function classifyApiError(error: ApiError): WriteFailure {
       : { kind: 'brief-changed', error };
   }
   if (error.code === 'SCOPE_UNRESOLVED') return { kind: 'scope-unresolved', error };
+  if (error.code === 'CONFLICT_UNRESOLVED') {
+    const conflict = unresolvedConflict(error.details);
+    if (conflict !== null) return { kind: 'conflict-unresolved', error, ...conflict };
+  }
   if (error.code === 'INVALID_REQUEST')
     return { kind: 'invalid', error, fields: fieldMessages(error) };
   if (error.status === 404) return { kind: 'not-found', error };

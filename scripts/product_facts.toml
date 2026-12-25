@@ -38,6 +38,7 @@ approved = "VS-01, plan 0.7.8"
     "PAYLOAD_HASH_CONFLICT", "DECISION_CONFLICT",
 ]
 "VS-02" = ["FX_RATE_MISSING"]
+"Clean-up milestone of 2026-12-25" = ["CONFLICT_UNRESOLVED"]
 
 # In the order they run. `adds` and `changes` name tables; the integration test runs each
 # migration and proves both lists.

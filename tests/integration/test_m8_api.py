@@ -36,7 +36,7 @@ from app.api.v1.risk import get_clock
 from app.connectors import CsvConnector, CsvConnectorConfig
 from app.core.database import Base
 from app.core.logging import FIELDS_ATTRIBUTE
-from app.decisions import approval
+from app.decisions import UnresolvableConflictError, approval
 from app.decisions.approval import (
     DecisionConflict,
     DecisionConflictError,
@@ -46,6 +46,7 @@ from app.decisions.approval import (
 from app.decisions.assessment import run_assessment
 from app.decisions.payload import canonical_json, payload_citations
 from app.ingestion.orchestrator import IngestionRequest, run_ingestion
+from app.intelligence.contract import ActionId
 from app.main import create_app
 from app.persistence.models import Customer, Deal, RiskAssessment, RiskBrief, SupportTicket
 
@@ -76,6 +77,9 @@ MERIDIAN_POSITIONS = [
     ("SUPPORT", "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED", "DEAL-001", "RESTRAIN"),
     ("SUPPORT", "REVIEW_INVOICE_DISPUTE", "TKT-079", "NEUTRAL"),
 ]
+
+#: §0.7.9's fixed message for a conflict no policy rule applies to.
+CONFLICT_MESSAGE = "no policy rule applies to one customer's conflict"
 
 #: Canaries a request carries into a failure: none may come back in an error body.
 EMAIL_CANARY = "m8-canary-7f3a@example.invalid"
@@ -317,7 +321,17 @@ def test_the_first_date_admitted_is_assessed(demo, client):
     assert {item["band"] for item in listing(client, as_of="1900-01-01")["items"]} == {"NONE"}
 
 
-def test_an_unresolvable_conflict_is_500_and_nothing_the_run_wrote_is_durable(demo, client):
+def assert_conflict(response, customer: str, deal: str) -> None:
+    """§0.7.9's answer to a conflict CONF-001 does not apply to: these four identifiers, no more."""
+    assert_error(response, 409, "CONFLICT_UNRESOLVED", CONFLICT_MESSAGE, {
+        "customer_source_id": customer,
+        "object_ref": deal,
+        "actions": ["ACCELERATE_DEAL_CLOSE", "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED"],
+        "rule_id": "CONF-001",
+    })
+
+
+def test_an_unresolvable_conflict_is_409_and_nothing_the_run_wrote_is_durable(demo, client):
     """M6's DEAL-037 edit: M4's links are derived first, and the rollback removes them too."""
     with demo.begin() as session:
         session.execute(update(Deal).where(Deal.source_id == "DEAL-037")
@@ -326,8 +340,49 @@ def test_an_unresolvable_conflict_is_500_and_nothing_the_run_wrote_is_durable(de
 
     response = client.post(ASSESSMENTS, json={"as_of": "2026-09-18"})
 
-    assert_error(response, 500, "INTERNAL_ERROR", "internal server error")
+    assert_conflict(response, "CUST-036", "DEAL-037")
     assert counts(demo) == before
+
+
+@pytest.mark.parametrize("as_of", ["2026-05-05", "2026-05-06", "2026-05-07"])
+def test_the_demo_datas_own_unresolvable_dates_name_cust_046_and_deal_002(demo, client, as_of):
+    """No edit: on these three dates CUST-046 is WATCH, and CONF-001 needs ELEVATED."""
+    before = counts(demo)
+
+    response = client.post(ASSESSMENTS, json={"as_of": as_of})
+
+    assert_conflict(response, "CUST-046", "DEAL-002")
+    assert counts(demo) == before
+
+
+@pytest.mark.parametrize("as_of", ["2026-05-04", "2026-05-08"])
+def test_the_day_before_and_the_day_after_those_dates_are_assessed(client, demo, as_of):
+    response = client.post(ASSESSMENTS, json={"as_of": as_of})
+
+    assert response.status_code == 201
+    assert counts(demo)["risk_assessments"] == len(response.json()["items"]) == 50
+
+
+def test_a_conflict_of_more_than_one_pair_names_every_action_and_no_rule(client, monkeypatch):
+    """§0.5.5's second shape, which VS-01's files cannot produce: no one rule is to blame."""
+    def refuse(*_: object, **__: object):
+        raise UnresolvableConflictError(
+            DOCUMENT_CANARY, customer="CUST-007", object_ref="DEAL-001", rule_id=None,
+            actions=(ActionId.ACCELERATE_DEAL_CLOSE,
+                     ActionId.PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED,
+                     ActionId.REVIEW_INVOICE_DISPUTE))
+    monkeypatch.setattr(risk, "run_assessment", refuse)
+
+    response = client.post(ASSESSMENTS, json={"as_of": "2026-09-18"})
+
+    assert_error(response, 409, "CONFLICT_UNRESOLVED", CONFLICT_MESSAGE, {
+        "customer_source_id": "CUST-007",
+        "object_ref": "DEAL-001",
+        "actions": ["ACCELERATE_DEAL_CLOSE", "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED",
+                    "REVIEW_INVOICE_DISPUTE"],
+        "rule_id": None,
+    })
+    assert DOCUMENT_CANARY not in response.text
 
 
 # ---------------------------------------------------------------------------

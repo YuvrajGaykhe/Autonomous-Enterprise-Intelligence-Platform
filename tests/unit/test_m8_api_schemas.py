@@ -218,7 +218,8 @@ ERROR_REF = {"$ref": "#/components/schemas/ErrorResponse"}
 
 #: Each operation's documented statuses, and the model its success statuses reference.
 OPERATIONS = {
-    ("post", f"{RISK}/assessments"): ({"200", "201", "422", "500"}, "AssessmentRunResponse"),
+    ("post", f"{RISK}/assessments"): (
+        {"200", "201", "409", "422", "500"}, "AssessmentRunResponse"),
     ("get", f"{RISK}/assessments"): ({"200", "422"}, "AssessmentListResponse"),
     ("get", f"{RISK}/assessments/{{assessment_id}}"): (
         {"200", "404", "422"}, "AssessmentDetailResponse"),
