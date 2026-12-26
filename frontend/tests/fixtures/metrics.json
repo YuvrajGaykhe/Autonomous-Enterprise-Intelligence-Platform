@@ -29,7 +29,7 @@
         },
         "connector_request_failures_total": 0,
         "validation_errors_total": 0,
-        "ingestion_duration_seconds_total": 0.307143,
+        "ingestion_duration_seconds_total": 0.227309,
         "canonical_records": {
           "organizations": 1,
           "employees": 24,
@@ -66,7 +66,7 @@
           },
           "connector_request_failures_total": 0,
           "validation_errors_total": 0,
-          "ingestion_duration_seconds_total": 0.307143,
+          "ingestion_duration_seconds_total": 0.227309,
           "canonical_records": {
             "organizations": 1,
             "employees": 24,
@@ -78,16 +78,16 @@
           },
           "source_system": "csv_demo",
           "last_run": {
-            "run_id": "50e49800-3622-4b94-8b0b-82900734a640",
+            "run_id": "19bae623-ca60-49d8-ac9a-2fde66cbaa37",
             "status": "SUCCESS",
-            "started_at": "2026-12-26T08:46:26.652925Z",
-            "finished_at": "2026-12-26T08:46:26.960068Z"
+            "started_at": "2026-12-26T17:01:05.214919Z",
+            "finished_at": "2026-12-26T17:01:05.442228Z"
           },
           "last_successful_run": {
-            "run_id": "50e49800-3622-4b94-8b0b-82900734a640",
+            "run_id": "19bae623-ca60-49d8-ac9a-2fde66cbaa37",
             "status": "SUCCESS",
-            "started_at": "2026-12-26T08:46:26.652925Z",
-            "finished_at": "2026-12-26T08:46:26.960068Z"
+            "started_at": "2026-12-26T17:01:05.214919Z",
+            "finished_at": "2026-12-26T17:01:05.442228Z"
           }
         },
         {
@@ -170,7 +170,7 @@
         }
       ],
       "process": {
-        "started_at": "2026-12-26T08:46:28.239578Z",
+        "started_at": "2026-12-26T17:01:06.474433Z",
         "runs_total": 0,
         "runs_by_status": {
           "RUNNING": 0,

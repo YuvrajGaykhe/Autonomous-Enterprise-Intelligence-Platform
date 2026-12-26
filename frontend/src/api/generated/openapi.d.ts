@@ -572,6 +572,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/situations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Situations
+         * @description Every deal on which two or more functions want different things, and how each stands.
+         */
+        get: operations["list_situations_api_v1_situations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/situations/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Situation Decision
+         * @description Record one decision on the situation as it was shown, extending its history.
+         */
+        post: operations["record_situation_decision_api_v1_situations_decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2938,6 +2978,394 @@ export interface components {
             /** Noop */
             NOOP: number;
         };
+        /**
+         * SituationChurn
+         * @description The stored assessment of the customer at exactly this scope, or null, and its briefs.
+         */
+        SituationChurn: {
+            /** Assessment Id */
+            assessment_id: string | null;
+            /** Briefs */
+            briefs: components["schemas"]["SituationChurnBrief"][];
+        };
+        /**
+         * SituationChurnBrief
+         * @description One stored churn brief of the customer, with its decision status as recorded now.
+         */
+        SituationChurnBrief: {
+            /**
+             * Id
+             * @description A generated id, as a UUID string
+             */
+            id: string;
+            /** Payload Hash */
+            payload_hash: string;
+            /** Policy Version */
+            policy_version: number;
+            /**
+             * Decision Status
+             * @enum {string}
+             */
+            decision_status: "PENDING" | "APPROVED" | "REJECTED";
+        };
+        /**
+         * SituationCondition
+         * @description One condition of the rule, and what it was held against.
+         */
+        SituationCondition: {
+            /** Name */
+            name: string;
+            /** Required */
+            required: string | number;
+            /** Found */
+            found: string | number;
+            /** Holds */
+            holds: boolean;
+        };
+        /**
+         * SituationCustomer
+         * @description The customer whose deal it is.
+         */
+        SituationCustomer: {
+            /**
+             * Entity
+             * @constant
+             */
+            entity: "customers";
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * SituationDecisionRequest
+         * @description Record a human decision on a situation as it was shown.
+         *
+         *     payload_hash is the hash the person saw. actor is recorded exactly as
+         *     supplied; it is asserted, never authenticated. action is the approved one:
+         *     it must be named for an undecided situation, may be left null for a decided
+         *     one, and is null for a rejection. supersedes_id is null only for the first
+         *     decision, and otherwise names the latest.
+         */
+        SituationDecisionRequest: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /**
+             * Source System
+             * @default csv_demo
+             */
+            source_system: string;
+            /** Object Ref */
+            object_ref: string;
+            /** Payload Hash */
+            payload_hash: string;
+            /** Actor */
+            actor: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "APPROVED" | "REJECTED";
+            /** Action */
+            action?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Supersedes Id */
+            supersedes_id?: string | null;
+        };
+        /**
+         * SituationDecisionResponse
+         * @description One recorded decision on a situation. approved_action is null for a rejection.
+         */
+        SituationDecisionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Object Ref */
+            object_ref: string;
+            /** Payload Hash */
+            payload_hash: string;
+            /** Actor */
+            actor: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "APPROVED" | "REJECTED";
+            /** Approved Action */
+            approved_action: ("ESCALATE_TO_ACCOUNT_OWNER_PER_SLA" | "SCHEDULE_EXECUTIVE_SPONSOR_CALL" | "ASSIGN_DEDICATED_SUPPORT_OWNER" | "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED" | "REVIEW_INVOICE_DISPUTE" | "ACCELERATE_DEAL_CLOSE" | "NO_ACTION" | "RENEW_CONTRACT_BEFORE_DEAL") | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+            /** Supersedes Id */
+            supersedes_id: string | null;
+        };
+        /**
+         * SituationDocumentCitation
+         * @description The span of a document's citable text that a claim rests on.
+         */
+        SituationDocumentCitation: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "document";
+            /** Document Id */
+            document_id: string;
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+        };
+        /**
+         * SituationEntityCounts
+         * @description Records in scope per canonical entity type, for the whole source system.
+         */
+        SituationEntityCounts: {
+            /** Organizations */
+            organizations: number;
+            /** Employees */
+            employees: number;
+            /** Customers */
+            customers: number;
+            /** Deals */
+            deals: number;
+            /** Projects */
+            projects: number;
+            /** Support Tickets */
+            support_tickets: number;
+            /** Documents */
+            documents: number;
+        };
+        /**
+         * SituationFactEvidence
+         * @description A recorded fact, a derived relationship or a span of a document.
+         */
+        SituationFactEvidence: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "CANONICAL_FACT" | "DERIVED_RELATIONSHIP" | "DOCUMENT_SPAN";
+            /** Citation */
+            citation: components["schemas"]["SituationRecordCitation"] | components["schemas"]["SituationDocumentCitation"];
+        };
+        /**
+         * SituationFunctionCount
+         * @description On how many open deals one function has a position.
+         */
+        SituationFunctionCount: {
+            /**
+             * Function
+             * @enum {string}
+             */
+            function: "SUPPORT" | "SALES" | "FINANCE";
+            /** Open Deals */
+            open_deals: number;
+        };
+        /**
+         * SituationItem
+         * @description One situation. Only payload is covered by payload_hash.
+         */
+        SituationItem: {
+            /** Payload Hash */
+            payload_hash: string;
+            payload: components["schemas"]["SituationPayload"];
+            /**
+             * Decision Status
+             * @enum {string}
+             */
+            decision_status: "PENDING" | "APPROVED" | "REJECTED";
+            /** Decisions */
+            decisions: components["schemas"]["SituationDecisionResponse"][];
+            churn: components["schemas"]["SituationChurn"];
+        };
+        /**
+         * SituationLimitationText
+         * @description One limitation code with its wording.
+         */
+        SituationLimitationText: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "RECORDS_AS_SNAPSHOT" | "THREE_FUNCTIONS_ASKED" | "SILENCE_IS_NOT_AGREEMENT" | "CONTRACT_DATES_WORKED_OUT" | "RULE_DOCUMENTS_ARE_FIXED" | "NOTHING_IS_CARRIED_OUT" | "DECISION_HOLDS_FOR_ITS_DATE" | "DECISIONS_AS_RECORDED_NOW" | "CHURN_BRIEF_STANDS_APART";
+            /** Text */
+            text: string;
+        };
+        /**
+         * SituationLookedAt
+         * @description What was looked at, which explains an empty list.
+         */
+        SituationLookedAt: {
+            /** Open Deals */
+            open_deals: number;
+            /** Positions */
+            positions: components["schemas"]["SituationFunctionCount"][];
+        };
+        /**
+         * SituationOutcome
+         * @description How the situation stands. Undecided, it recommends nothing and says why.
+         */
+        SituationOutcome: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "DECIDED" | "UNDECIDED";
+            /** Rule */
+            rule: string | null;
+            /** Recommended Action */
+            recommended_action: ("ESCALATE_TO_ACCOUNT_OWNER_PER_SLA" | "SCHEDULE_EXECUTIVE_SPONSOR_CALL" | "ASSIGN_DEDICATED_SUPPORT_OWNER" | "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED" | "REVIEW_INVOICE_DISPUTE" | "ACCELERATE_DEAL_CLOSE" | "NO_ACTION" | "RENEW_CONTRACT_BEFORE_DEAL") | null;
+            /** Rationale */
+            rationale: string | null;
+            /** Evidence */
+            evidence: (components["schemas"]["SituationFactEvidence"] | components["schemas"]["SituationRuleEvidence"])[];
+            /** Conditions */
+            conditions: components["schemas"]["SituationCondition"][];
+            /** Why */
+            why: string[];
+        };
+        /**
+         * SituationPayload
+         * @description One situation, exactly as it was hashed.
+         */
+        SituationPayload: {
+            /**
+             * Situation Version
+             * @constant
+             */
+            situation_version: 1;
+            scope: components["schemas"]["SituationScope"];
+            rules: components["schemas"]["SituationRuleVersions"];
+            customer: components["schemas"]["SituationCustomer"];
+            /**
+             * Risk Band
+             * @enum {string}
+             */
+            risk_band: "NONE" | "WATCH" | "ELEVATED" | "CRITICAL";
+            /** Object Ref */
+            object_ref: string;
+            /** Object Name */
+            object_name: string;
+            /** Positions */
+            positions: components["schemas"]["SituationPosition"][];
+            outcome: components["schemas"]["SituationOutcome"];
+        };
+        /**
+         * SituationPosition
+         * @description What one function wants for the deal, with its reason and evidence.
+         */
+        SituationPosition: {
+            /**
+             * Function
+             * @enum {string}
+             */
+            function: "SUPPORT" | "SALES" | "FINANCE";
+            /**
+             * Stance
+             * @enum {string}
+             */
+            stance: "ADVANCE" | "RESTRAIN" | "NEUTRAL";
+            /**
+             * Proposed Action
+             * @enum {string}
+             */
+            proposed_action: "ESCALATE_TO_ACCOUNT_OWNER_PER_SLA" | "SCHEDULE_EXECUTIVE_SPONSOR_CALL" | "ASSIGN_DEDICATED_SUPPORT_OWNER" | "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED" | "REVIEW_INVOICE_DISPUTE" | "ACCELERATE_DEAL_CLOSE" | "NO_ACTION" | "RENEW_CONTRACT_BEFORE_DEAL";
+            /** Object Ref */
+            object_ref: string;
+            /** Rationale */
+            rationale: string;
+            /** Evidence */
+            evidence: (components["schemas"]["SituationFactEvidence"] | components["schemas"]["SituationRuleEvidence"])[];
+        };
+        /**
+         * SituationRecordCitation
+         * @description The canonical field a claim was read from.
+         */
+        SituationRecordCitation: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "record";
+            /**
+             * Entity
+             * @enum {string}
+             */
+            entity: "organizations" | "employees" | "customers" | "deals" | "projects" | "support_tickets" | "documents";
+            /** Id */
+            id: string;
+            /** Field */
+            field: string;
+        };
+        /**
+         * SituationRuleEvidence
+         * @description A rule, and the document it rests on.
+         */
+        SituationRuleEvidence: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "DETERMINISTIC_RULE";
+            /** Citation */
+            citation: components["schemas"]["SituationRecordCitation"] | components["schemas"]["SituationDocumentCitation"];
+            /** Rule Id */
+            rule_id: string;
+        };
+        /**
+         * SituationRuleVersions
+         * @description The versions of both rule files.
+         */
+        SituationRuleVersions: {
+            /** Conflict Policy */
+            conflict_policy: number;
+            /** Situation Rules */
+            situation_rules: number;
+        };
+        /**
+         * SituationScope
+         * @description The scope the situations were worked out over. The caller always states its date.
+         */
+        SituationScope: {
+            /** Source System */
+            source_system: string;
+            /**
+             * As Of
+             * @description A date, YYYY-MM-DD
+             */
+            as_of: string;
+            /** Layer1 Fingerprint */
+            layer1_fingerprint: string;
+            /**
+             * As Of Source
+             * @constant
+             */
+            as_of_source: "EXPLICIT";
+            entity_counts: components["schemas"]["SituationEntityCounts"];
+        };
+        /**
+         * SituationsResponse
+         * @description Every open deal on which two or more functions want different things at one date.
+         */
+        SituationsResponse: {
+            scope: components["schemas"]["SituationScope"];
+            looked_at: components["schemas"]["SituationLookedAt"];
+            /** Situations */
+            situations: components["schemas"]["SituationItem"][];
+            /** Limitation Texts */
+            limitation_texts: components["schemas"]["SituationLimitationText"][];
+        };
         /** SourceCapabilities */
         SourceCapabilities: {
             /** Supported Entity Types */
@@ -4290,6 +4718,109 @@ export interface operations {
                 };
             };
             /** @description A system failure; no part of the account is returned */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_situations_api_v1_situations_get: {
+        parameters: {
+            query: {
+                /** @description The date the situations are stated for, not before 1900-01-01 */
+                as_of: string;
+                /** @description The one source system included */
+                source_system?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituationsResponse"];
+                };
+            };
+            /** @description Invalid request parameters */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A system failure; no situation is returned */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_situation_decision_api_v1_situations_decisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SituationDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SituationDecisionResponse"];
+                };
+            };
+            /** @description No two functions disagree on that deal at that date (SITUATION_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The situation is not the one that was shown (PAYLOAD_HASH_CONFLICT), or the decision does not extend its decision history (DECISION_CONFLICT); nothing is written */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request, or an action that does not fit the decision (INVALID_REQUEST); nothing is written */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A system failure; nothing is written */
             500: {
                 headers: {
                     [name: string]: unknown;

@@ -2000,6 +2000,149 @@
           }
         }
       }
+    },
+    "/api/v1/situations": {
+      "get": {
+        "tags": [
+          "situations"
+        ],
+        "summary": "List Situations",
+        "description": "Every deal on which two or more functions want different things, and how each stands.",
+        "operationId": "list_situations_api_v1_situations_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The date the situations are stated for, not before 1900-01-01",
+              "title": "As Of"
+            },
+            "description": "The date the situations are stated for, not before 1900-01-01"
+          },
+          {
+            "name": "source_system",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "^[^\\x00]*[^\\x00-\\x20\\s][^\\x00]*$",
+              "description": "The one source system included",
+              "default": "csv_demo",
+              "title": "Source System"
+            },
+            "description": "The one source system included"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituationsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A system failure; no situation is returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/situations/decisions": {
+      "post": {
+        "tags": [
+          "situations"
+        ],
+        "summary": "Record Situation Decision",
+        "description": "Record one decision on the situation as it was shown, extending its history.",
+        "operationId": "record_situation_decision_api_v1_situations_decisions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SituationDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituationDecisionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No two functions disagree on that deal at that date (SITUATION_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The situation is not the one that was shown (PAYLOAD_HASH_CONFLICT), or the decision does not extend its decision history (DECISION_CONFLICT); nothing is written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or an action that does not fit the decision (INVALID_REQUEST); nothing is written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A system failure; nothing is written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8180,6 +8323,981 @@
         ],
         "title": "RunStatusCounts",
         "description": "Runs per status; every status is always present."
+      },
+      "SituationChurn": {
+        "properties": {
+          "assessment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "A generated id, as a UUID string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Id"
+          },
+          "briefs": {
+            "items": {
+              "$ref": "#/components/schemas/SituationChurnBrief"
+            },
+            "type": "array",
+            "title": "Briefs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "assessment_id",
+          "briefs"
+        ],
+        "title": "SituationChurn",
+        "description": "The stored assessment of the customer at exactly this scope, or null, and its briefs."
+      },
+      "SituationChurnBrief": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "A generated id, as a UUID string"
+          },
+          "payload_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Payload Hash"
+          },
+          "policy_version": {
+            "type": "integer",
+            "title": "Policy Version"
+          },
+          "decision_status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "title": "Decision Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "payload_hash",
+          "policy_version",
+          "decision_status"
+        ],
+        "title": "SituationChurnBrief",
+        "description": "One stored churn brief of the customer, with its decision status as recorded now."
+      },
+      "SituationCondition": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "required": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Required"
+          },
+          "found": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Found"
+          },
+          "holds": {
+            "type": "boolean",
+            "title": "Holds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "required",
+          "found",
+          "holds"
+        ],
+        "title": "SituationCondition",
+        "description": "One condition of the rule, and what it was held against."
+      },
+      "SituationCustomer": {
+        "properties": {
+          "entity": {
+            "type": "string",
+            "const": "customers",
+            "title": "Entity"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entity",
+          "id",
+          "name"
+        ],
+        "title": "SituationCustomer",
+        "description": "The customer whose deal it is."
+      },
+      "SituationDecisionRequest": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "source_system": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*[^\\x00-\\x20\\s][^\\x00]*$",
+            "title": "Source System",
+            "default": "csv_demo"
+          },
+          "object_ref": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "^[^\\x00]*[^\\x00-\\x20\\s][^\\x00]*$",
+            "title": "Object Ref"
+          },
+          "payload_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Payload Hash"
+          },
+          "actor": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$",
+            "title": "Actor"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ],
+            "title": "Decision"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[^\\x00]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^[^\\x00]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "supersedes_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "as_of",
+          "object_ref",
+          "payload_hash",
+          "actor",
+          "decision"
+        ],
+        "title": "SituationDecisionRequest",
+        "description": "Record a human decision on a situation as it was shown.\n\npayload_hash is the hash the person saw. actor is recorded exactly as\nsupplied; it is asserted, never authenticated. action is the approved one:\nit must be named for an undecided situation, may be left null for a decided\none, and is null for a rejection. supersedes_id is null only for the first\ndecision, and otherwise names the latest."
+      },
+      "SituationDecisionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "object_ref": {
+            "type": "string",
+            "title": "Object Ref"
+          },
+          "payload_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Payload Hash"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ],
+            "title": "Decision"
+          },
+          "approved_action": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ESCALATE_TO_ACCOUNT_OWNER_PER_SLA",
+                  "SCHEDULE_EXECUTIVE_SPONSOR_CALL",
+                  "ASSIGN_DEDICATED_SUPPORT_OWNER",
+                  "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED",
+                  "REVIEW_INVOICE_DISPUTE",
+                  "ACCELERATE_DEAL_CLOSE",
+                  "NO_ACTION",
+                  "RENEW_CONTRACT_BEFORE_DEAL"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Action"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Decided At"
+          },
+          "supersedes_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "object_ref",
+          "payload_hash",
+          "actor",
+          "decision",
+          "approved_action",
+          "note",
+          "decided_at",
+          "supersedes_id"
+        ],
+        "title": "SituationDecisionResponse",
+        "description": "One recorded decision on a situation. approved_action is null for a rejection."
+      },
+      "SituationDocumentCitation": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "document",
+            "title": "Kind"
+          },
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "document_id",
+          "start",
+          "end"
+        ],
+        "title": "SituationDocumentCitation",
+        "description": "The span of a document's citable text that a claim rests on."
+      },
+      "SituationEntityCounts": {
+        "properties": {
+          "organizations": {
+            "type": "integer",
+            "title": "Organizations"
+          },
+          "employees": {
+            "type": "integer",
+            "title": "Employees"
+          },
+          "customers": {
+            "type": "integer",
+            "title": "Customers"
+          },
+          "deals": {
+            "type": "integer",
+            "title": "Deals"
+          },
+          "projects": {
+            "type": "integer",
+            "title": "Projects"
+          },
+          "support_tickets": {
+            "type": "integer",
+            "title": "Support Tickets"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "organizations",
+          "employees",
+          "customers",
+          "deals",
+          "projects",
+          "support_tickets",
+          "documents"
+        ],
+        "title": "SituationEntityCounts",
+        "description": "Records in scope per canonical entity type, for the whole source system."
+      },
+      "SituationFactEvidence": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CANONICAL_FACT",
+              "DERIVED_RELATIONSHIP",
+              "DOCUMENT_SPAN"
+            ],
+            "title": "Kind"
+          },
+          "citation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SituationRecordCitation"
+              },
+              {
+                "$ref": "#/components/schemas/SituationDocumentCitation"
+              }
+            ],
+            "title": "Citation",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "document": "#/components/schemas/SituationDocumentCitation",
+                "record": "#/components/schemas/SituationRecordCitation"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "citation"
+        ],
+        "title": "SituationFactEvidence",
+        "description": "A recorded fact, a derived relationship or a span of a document."
+      },
+      "SituationFunctionCount": {
+        "properties": {
+          "function": {
+            "type": "string",
+            "enum": [
+              "SUPPORT",
+              "SALES",
+              "FINANCE"
+            ],
+            "title": "Function"
+          },
+          "open_deals": {
+            "type": "integer",
+            "title": "Open Deals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "function",
+          "open_deals"
+        ],
+        "title": "SituationFunctionCount",
+        "description": "On how many open deals one function has a position."
+      },
+      "SituationItem": {
+        "properties": {
+          "payload_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Payload Hash"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/SituationPayload"
+          },
+          "decision_status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ],
+            "title": "Decision Status"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/SituationDecisionResponse"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "churn": {
+            "$ref": "#/components/schemas/SituationChurn"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "payload_hash",
+          "payload",
+          "decision_status",
+          "decisions",
+          "churn"
+        ],
+        "title": "SituationItem",
+        "description": "One situation. Only payload is covered by payload_hash."
+      },
+      "SituationLimitationText": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "RECORDS_AS_SNAPSHOT",
+              "THREE_FUNCTIONS_ASKED",
+              "SILENCE_IS_NOT_AGREEMENT",
+              "CONTRACT_DATES_WORKED_OUT",
+              "RULE_DOCUMENTS_ARE_FIXED",
+              "NOTHING_IS_CARRIED_OUT",
+              "DECISION_HOLDS_FOR_ITS_DATE",
+              "DECISIONS_AS_RECORDED_NOW",
+              "CHURN_BRIEF_STANDS_APART"
+            ],
+            "title": "Code"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "text"
+        ],
+        "title": "SituationLimitationText",
+        "description": "One limitation code with its wording."
+      },
+      "SituationLookedAt": {
+        "properties": {
+          "open_deals": {
+            "type": "integer",
+            "title": "Open Deals"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/SituationFunctionCount"
+            },
+            "type": "array",
+            "title": "Positions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "open_deals",
+          "positions"
+        ],
+        "title": "SituationLookedAt",
+        "description": "What was looked at, which explains an empty list."
+      },
+      "SituationOutcome": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "DECIDED",
+              "UNDECIDED"
+            ],
+            "title": "State"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule"
+          },
+          "recommended_action": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ESCALATE_TO_ACCOUNT_OWNER_PER_SLA",
+                  "SCHEDULE_EXECUTIVE_SPONSOR_CALL",
+                  "ASSIGN_DEDICATED_SUPPORT_OWNER",
+                  "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED",
+                  "REVIEW_INVOICE_DISPUTE",
+                  "ACCELERATE_DEAL_CLOSE",
+                  "NO_ACTION",
+                  "RENEW_CONTRACT_BEFORE_DEAL"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Action"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "evidence": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/SituationFactEvidence"
+                },
+                {
+                  "$ref": "#/components/schemas/SituationRuleEvidence"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "CANONICAL_FACT": "#/components/schemas/SituationFactEvidence",
+                  "DERIVED_RELATIONSHIP": "#/components/schemas/SituationFactEvidence",
+                  "DETERMINISTIC_RULE": "#/components/schemas/SituationRuleEvidence",
+                  "DOCUMENT_SPAN": "#/components/schemas/SituationFactEvidence"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/SituationCondition"
+            },
+            "type": "array",
+            "title": "Conditions"
+          },
+          "why": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Why"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "rule",
+          "recommended_action",
+          "rationale",
+          "evidence",
+          "conditions",
+          "why"
+        ],
+        "title": "SituationOutcome",
+        "description": "How the situation stands. Undecided, it recommends nothing and says why."
+      },
+      "SituationPayload": {
+        "properties": {
+          "situation_version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Situation Version"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/SituationScope"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/SituationRuleVersions"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/SituationCustomer"
+          },
+          "risk_band": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "WATCH",
+              "ELEVATED",
+              "CRITICAL"
+            ],
+            "title": "Risk Band"
+          },
+          "object_ref": {
+            "type": "string",
+            "title": "Object Ref"
+          },
+          "object_name": {
+            "type": "string",
+            "title": "Object Name"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/SituationPosition"
+            },
+            "type": "array",
+            "title": "Positions"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/SituationOutcome"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "situation_version",
+          "scope",
+          "rules",
+          "customer",
+          "risk_band",
+          "object_ref",
+          "object_name",
+          "positions",
+          "outcome"
+        ],
+        "title": "SituationPayload",
+        "description": "One situation, exactly as it was hashed."
+      },
+      "SituationPosition": {
+        "properties": {
+          "function": {
+            "type": "string",
+            "enum": [
+              "SUPPORT",
+              "SALES",
+              "FINANCE"
+            ],
+            "title": "Function"
+          },
+          "stance": {
+            "type": "string",
+            "enum": [
+              "ADVANCE",
+              "RESTRAIN",
+              "NEUTRAL"
+            ],
+            "title": "Stance"
+          },
+          "proposed_action": {
+            "type": "string",
+            "enum": [
+              "ESCALATE_TO_ACCOUNT_OWNER_PER_SLA",
+              "SCHEDULE_EXECUTIVE_SPONSOR_CALL",
+              "ASSIGN_DEDICATED_SUPPORT_OWNER",
+              "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED",
+              "REVIEW_INVOICE_DISPUTE",
+              "ACCELERATE_DEAL_CLOSE",
+              "NO_ACTION",
+              "RENEW_CONTRACT_BEFORE_DEAL"
+            ],
+            "title": "Proposed Action"
+          },
+          "object_ref": {
+            "type": "string",
+            "title": "Object Ref"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          },
+          "evidence": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/SituationFactEvidence"
+                },
+                {
+                  "$ref": "#/components/schemas/SituationRuleEvidence"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "CANONICAL_FACT": "#/components/schemas/SituationFactEvidence",
+                  "DERIVED_RELATIONSHIP": "#/components/schemas/SituationFactEvidence",
+                  "DETERMINISTIC_RULE": "#/components/schemas/SituationRuleEvidence",
+                  "DOCUMENT_SPAN": "#/components/schemas/SituationFactEvidence"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "function",
+          "stance",
+          "proposed_action",
+          "object_ref",
+          "rationale",
+          "evidence"
+        ],
+        "title": "SituationPosition",
+        "description": "What one function wants for the deal, with its reason and evidence."
+      },
+      "SituationRecordCitation": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "record",
+            "title": "Kind"
+          },
+          "entity": {
+            "type": "string",
+            "enum": [
+              "organizations",
+              "employees",
+              "customers",
+              "deals",
+              "projects",
+              "support_tickets",
+              "documents"
+            ],
+            "title": "Entity"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "entity",
+          "id",
+          "field"
+        ],
+        "title": "SituationRecordCitation",
+        "description": "The canonical field a claim was read from."
+      },
+      "SituationRuleEvidence": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "DETERMINISTIC_RULE",
+            "title": "Kind"
+          },
+          "citation": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SituationRecordCitation"
+              },
+              {
+                "$ref": "#/components/schemas/SituationDocumentCitation"
+              }
+            ],
+            "title": "Citation",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "document": "#/components/schemas/SituationDocumentCitation",
+                "record": "#/components/schemas/SituationRecordCitation"
+              }
+            }
+          },
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "citation",
+          "rule_id"
+        ],
+        "title": "SituationRuleEvidence",
+        "description": "A rule, and the document it rests on."
+      },
+      "SituationRuleVersions": {
+        "properties": {
+          "conflict_policy": {
+            "type": "integer",
+            "title": "Conflict Policy"
+          },
+          "situation_rules": {
+            "type": "integer",
+            "title": "Situation Rules"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "conflict_policy",
+          "situation_rules"
+        ],
+        "title": "SituationRuleVersions",
+        "description": "The versions of both rule files."
+      },
+      "SituationScope": {
+        "properties": {
+          "source_system": {
+            "type": "string",
+            "title": "Source System"
+          },
+          "as_of": {
+            "type": "string",
+            "title": "As Of",
+            "description": "A date, YYYY-MM-DD"
+          },
+          "layer1_fingerprint": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Layer1 Fingerprint"
+          },
+          "as_of_source": {
+            "type": "string",
+            "const": "EXPLICIT",
+            "title": "As Of Source"
+          },
+          "entity_counts": {
+            "$ref": "#/components/schemas/SituationEntityCounts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_system",
+          "as_of",
+          "layer1_fingerprint",
+          "as_of_source",
+          "entity_counts"
+        ],
+        "title": "SituationScope",
+        "description": "The scope the situations were worked out over. The caller always states its date."
+      },
+      "SituationsResponse": {
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/SituationScope"
+          },
+          "looked_at": {
+            "$ref": "#/components/schemas/SituationLookedAt"
+          },
+          "situations": {
+            "items": {
+              "$ref": "#/components/schemas/SituationItem"
+            },
+            "type": "array",
+            "title": "Situations"
+          },
+          "limitation_texts": {
+            "items": {
+              "$ref": "#/components/schemas/SituationLimitationText"
+            },
+            "type": "array",
+            "title": "Limitation Texts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scope",
+          "looked_at",
+          "situations",
+          "limitation_texts"
+        ],
+        "title": "SituationsResponse",
+        "description": "Every open deal on which two or more functions want different things at one date."
       },
       "SourceCapabilities": {
         "properties": {

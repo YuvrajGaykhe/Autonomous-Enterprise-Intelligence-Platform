@@ -261,6 +261,8 @@ The first of two waves. The second half is in §7.4.
 - **Gate:** 12,039 tests pass (9,728 unit, 185 contract, 1,936 integration, 190 end to end), none failed or skipped. The
   three earlier acceptance commands pass, VS-01's brief hash is unchanged, there is one migration head, `5d39d5ba6828`,
   and the linter, type and secret counts are the baseline's (69, 9, 0).
+- **Frontend:** only its recorded answers and its generated types changed, and in the types only the two routes were
+  added. No screen uses them yet; that is M4.
 
 ## 8. The War Room (M4)
 
