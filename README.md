@@ -1311,15 +1311,15 @@ Run everything:
 make test
 ```
 
-`make test` runs `pytest` over `tests/`, which is 12039 tests in four layers
+`make test` runs `pytest` over `tests/`, which is 12261 tests in four layers
 (spec Section 15). The layers differ in what they need, so select them by path:
 
 | Layer | Command | Tests | Needs |
 |---|---|---|---|
-| Unit | `pytest tests/unit` | 9728 | nothing |
+| Unit | `pytest tests/unit` | 9850 | nothing |
 | Connector contract | `pytest tests/contract` | 185 | nothing |
-| Database integration | `pytest tests/integration` | 1936 | PostgreSQL |
-| End-to-end | `pytest tests/e2e` | 190 | PostgreSQL |
+| Database integration | `pytest tests/integration` | 1972 | PostgreSQL |
+| End-to-end | `pytest tests/e2e` | 254 | PostgreSQL |
 
 The unit and contract layers run with no database at all: the contract suite
 starts the mock-source in-process and reads the committed CSVs directly, so
@@ -1341,7 +1341,7 @@ prefer the path for that layer.
 | Unit | Field mapping, type coercion, identifier generation, record hashing, validation rules, configuration loading, pagination helpers, and the fail-loud guards behind each |
 | Connector contract | One suite run against all three real connectors over the same demo dataset: shared interface, agreement between `capabilities()` and `list_entities()`, deterministic pagination, `get_entity` round-trips, a shared failure vocabulary, and read-only behaviour proved by method names, static inspection and the live mock-source's request log |
 | Database integration | Migrations (single head, empty database to head, model/schema parity, reversible and repeatable), constraints (source identity uniqueness, provenance NOT NULL, foreign keys and their delete rules), upsert by source identity, and run tracking |
-| End-to-end | Demo source to ingestion to PostgreSQL to API query, entirely over HTTP; repeated ingestion without duplicate canonical identities; failure recovery for malformed rows, connector and network failures, database failures and partial batches; the acceptance scenario of [`make verify-layer1`](#layer-1-acceptance-checklist); the VS-01 scenario of [`make verify-vs01`](#vs-01-customer-risk-and-executive-escalation); the VS-02 scenario of [`make verify-vs02`](#vs-02-revenue-and-pipeline-intelligence); and the VS-03 scenario of [`make verify-vs03`](#vs-03-executive-account-360) |
+| End-to-end | Demo source to ingestion to PostgreSQL to API query, entirely over HTTP; repeated ingestion without duplicate canonical identities; failure recovery for malformed rows, connector and network failures, database failures and partial batches; the acceptance scenario of [`make verify-layer1`](#layer-1-acceptance-checklist); the VS-01 scenario of [`make verify-vs01`](#vs-01-customer-risk-and-executive-escalation); the VS-02 scenario of [`make verify-vs02`](#vs-02-revenue-and-pipeline-intelligence); the VS-03 scenario of [`make verify-vs03`](#vs-03-executive-account-360); and the VS-04 scenario of [`make verify-vs04`](#vs-04-cross-functional-ceo-decision) |
 
 ### Related checks
 
@@ -1352,12 +1352,13 @@ make verify-layer1  # the acceptance scenario against a running stack
 make verify-vs01    # the VS-01 acceptance scenario on its own database
 make verify-vs02    # the VS-02 acceptance scenario on its own database
 make verify-vs03    # the VS-03 acceptance scenario on its own database
+make verify-vs04    # the VS-04 acceptance scenario on its own database
 ```
 
 `make lint` exits non-zero: it reports the project's known lint and type debt rather than
 suppressing it (see [Known Limitations](#known-limitations)). `make secret-scan`,
-`make verify-layer1`, `make verify-vs01`, `make verify-vs02` and `make verify-vs03` exit `0` when
-they pass.
+`make verify-layer1`, `make verify-vs01`, `make verify-vs02`, `make verify-vs03` and
+`make verify-vs04` exit `0` when they pass.
 
 Line coverage of `app/` is 100%:
 
@@ -1430,7 +1431,7 @@ dataset, step A–C reports how many records it found and steps E–F report `NO
 | Validation | The bad fixture produces structured errors and quarantine | `validation`: `PARTIAL_SUCCESS`, structured errors readable at `GET /ingestion/runs/{id}/errors`, and every non-rejected fixture row still queryable |
 | API | Canonical records are queryable with pagination | `api_query`: `limit`/`offset` are echoed, `total` is stable across pages and pages do not overlap |
 | Safety | No source write operations are executed | `read_only`: all 14 committed source files are byte-identical (SHA-256) after the scenario. Structurally: no connector exposes a write method, no connector module names a mutating HTTP verb, and the live mock source records only `GET` (`tests/contract/`) |
-| Tests | All required automated tests pass | `make test` — 12039 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
+| Tests | All required automated tests pass | `make test` — 12261 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
 | Reproducibility | A clean rebuild reproduces the same demo behaviour | Step O: `make docker-down && make docker-build && make docker-up`, then run the command again. The dataset regenerates byte-identically, canonical ids are UUID5 of the source identity, and record hashes cover normalized business fields only |
 | Documentation | The README enables a new developer to run Layer 1 | [Prerequisites](#prerequisites) → [Environment Setup](#environment-setup) → [Running with Docker Compose](#running-with-docker-compose) or [Running Locally](#running-locally-without-docker) → [Ingestion Commands](#ingestion-commands) → [API Usage Examples](#api-usage-examples) → [Test Commands](#test-commands) |
 
@@ -2006,6 +2007,148 @@ follows the date in the top bar.
   out again on every request and is not stored.
 - There is no login. Anyone who can reach the API can open any customer's page, which gives people's
   names, titles and departments but no email address.
+
+---
+
+## VS-04 Cross-Functional CEO Decision
+
+VS-04 is the fourth Layer 2 vertical slice. It answers a CEO's question: where do the departments
+want different things, who recommends what and why, and what do I decide? Finance now speaks beside
+Support and Sales. A **situation** is one open deal on which two or more of them want different next
+steps at one date. It shows every position with its citations, the overruled ones too, and names the
+rule that settles it. Where no rule settles it, it says so, recommends nothing, and the CEO chooses.
+The CEO approves or rejects, and the decision is recorded.
+
+In the demo data at 2026-09-18, DEAL-001 of Meridian Textiles is one: Sales wants to close it
+faster, Support wants to pause it until the tickets are resolved, and Finance wants the contract
+renewed first. The rule recommends pausing it. VS-04 uses no language model, makes no prediction and
+gives no score. [Situations between functions](#situations-between-functions) describes its two
+routes and their answers. The design, the decisions behind it and its acceptance criteria are in
+`CONTEXT/VS04_IMPLEMENTATION_PLAN.md`.
+
+### What VS-04 needs
+
+The same as [VS-02](#what-vs-02-needs): a reachable PostgreSQL, whose address and credentials the
+command reads from `DATABASE_URL` or `POSTGRES_*`. It **never uses the development database** named
+there, and it needs no running API container.
+
+### Running the VS-04 acceptance command
+
+```bash
+make verify-vs04                        # every check except V4.15
+make verify-vs04 ARGS="--with-tests"    # also the full regression gate
+```
+
+`make verify-vs04` runs `python scripts/vs04_acceptance.py`. Each run drops and recreates its own
+acceptance database, `<database>_vs04` (`ai_ceo_layer1_vs04` on the default settings), migrates it,
+ingests `data/demo`, and serves the real application from the working tree on a loopback port. Over
+HTTP it asks for the situations on each side of every boundary in the plan's date table, and at
+2026-09-18. It asks before one run of VS-01's assessment, after it, and once more to compare the
+bytes. It then records three decisions on two situations and one on VS-01's churn brief, tries the
+refusals, and ingests one more support ticket to show that a decision on the earlier data is
+refused.
+
+V4.14 runs VS-03's acceptance command, which runs VS-01's and VS-02's. They replace their databases,
+`<database>_vs01`, `<database>_vs02` and `<database>_vs03`. V4.13 and V4.14 also run pytest, which
+recreates the test suite's `<database>_test`. So do not run the command at the same time as the test
+suite or as another acceptance run on the same server.
+
+Options (pass through `ARGS="..."` with make):
+
+| Option | Purpose |
+|---|---|
+| `--with-tests` | Also run V4.15: the full test suite with coverage, ruff, mypy and the secret scan |
+| `--timeout SECONDS` | Per-request and server-start timeout (default 180, at most 3600) |
+
+Exit status: `0` no executed check failed (`SKIPPED` does not fail), `1` a check failed, `2` the
+scenario could not run, for the same reasons as
+[VS-02's command](#running-the-vs-02-acceptance-command) or because the application could not be
+loaded from the settings. The report goes to stdout and the run's log events go to stderr.
+
+The report is deterministic: it carries no run id, timestamp, duration or port, so two runs print
+the same lines. On the default settings it reports:
+
+```
+verify-vs04: V4.1  clean_dataset         PASS    sqlalchemy 2.0.59; head 5d39d5ba6828; organizations 1, employees 24, customers 50, deals 44, projects 22, support_tickets 80, documents 12; 233 fetched, 0 rejected: SUCCESS then NOOP
+verify-vs04: V4.2  date_table            PASS    2025-12-08 DEAL-001 FINANCE+SALES SIT-001 RENEW_CONTRACT_BEFORE_DEAL; 2025-12-09 to 2026-03-08 nothing; 2026-03-09 to 2026-05-04 DEAL-001 FINANCE+SALES SIT-001 RENEW_CONTRACT_BEFORE_DEAL; 2026-05-05 to 2026-05-07 DEAL-002 SALES+SUPPORT CONF-001 UNDECIDED, DEAL-001 FINANCE+SALES SIT-001 RENEW_CONTRACT_BEFORE_DEAL; 2026-05-08 to 2026-08-23 DEAL-001 FINANCE+SALES SIT-001 RENEW_CONTRACT_BEFORE_DEAL; 2026-08-24 to 2026-12-08 DEAL-001 FINANCE+SALES+SUPPORT SIT-002 PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED; 2026-12-09 to 2027-03-31 DEAL-001 SALES+SUPPORT CONF-001 PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED; DEAL-002 names support_band_at_least: ELEVATED required, WATCH found
+verify-vs04: V4.3  meridian_textiles     PASS    2026-09-18: DEAL-001 of Meridian Textiles, CRITICAL: FINANCE RENEW_CONTRACT_BEFORE_DEAL (2026-12-08, 2027-03-05; 3 citations); SALES ACCELERATE_DEAL_CLOSE (in negotiation, 90.00%; 3 citations); SUPPORT PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED (in negotiation, 3 open high-priority; 10 citations); SIT-002 recommends PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED; of 30 open deals FINANCE speaks on 1, SALES speaks on 8, SUPPORT speaks on 1
+verify-vs04: V4.4  citations             PASS    24 different citations of 14 situations on 14 dates resolve through the entity routes to a record's field or a document's exact words; every position cites its own deal, customer or contract
+verify-vs04: V4.5  reached_again         PASS    from the positions, the band and the cited tickets' own dates, a reader with 3 rules reaches every outcome: CONF-001 PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED, CONF-001 undecided, SIT-001 RENEW_CONTRACT_BEFORE_DEAL, SIT-002 PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED; DOC-003, DOC-006, DOC-009 hold the sentences the rules rest on
+verify-vs04: V4.6  determinism           PASS    2 requests for each of 14 dates returned the same bytes; sha256 of the canonical JSON of 14 payloads is their payload_hash, 1824f202 for DEAL-001 at 2026-09-18; before the assessment run they were the same
+verify-vs04: V4.7  decisions             PASS    DEAL-001 at 2026-09-18 approved for PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED, then rejected in its place; both are shown in order and the payload is as it was; refused: the hash of 2026-08-23 409 REQUEST_HASH_MISMATCH; another position than the recommended one 422 NOT_THE_RECOMMENDATION; a rejection with an action 422 NOT_FOR_A_REJECTION; a second first decision 409 SUPERSEDES_REQUIRED; one that supersedes the older decision 409 PREDECESSOR_NOT_HEAD
+verify-vs04: V4.8  undecided_case        PASS    DEAL-002 at 2026-05-07 decided by choosing SUPPORT's position, PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED; its outcome stays UNDECIDED, and 2026-05-05 stays PENDING; refused: an approval that chooses nothing 422 CHOICE_REQUIRED; an action nobody proposed 422 NOT_PROPOSED; one that supersedes another deal's decision 409 PREDECESSOR_NOT_ON_BRIEF; 2026-05-08, when nobody disagrees on it 404 SITUATION_NOT_FOUND
+verify-vs04: V4.9  churn_brief_beside    PASS    churn brief e93c29cf of the CRITICAL assessment APPROVED beside DEAL-001 REJECTED; the situation's hash and 2 decisions are as they were, and so is the brief
+verify-vs04: V4.10 append_only           PASS    UPDATE and DELETE on the stored situations and situation_decisions are refused by the database: the table is append-only
+verify-vs04: V4.11 rows_written          PASS    since before the first request the row counts of 19 tables changed only by the assessment run's document_customer_links 11, risk_assessments 50, risk_briefs 3, risk_positions 15 and the decisions' brief_decisions 1, situation_decisions 3, situations 2
+verify-vs04: V4.12 changed_data          PASS    one more ticket ingested: a decision on what was shown before 409 REQUEST_HASH_MISMATCH, 0 rows written; DEAL-001 has another hash and is PENDING
+verify-vs04: V4.13 named_tests           PASS    34 passed: rules in a circle settle nothing in any order; Finance sees no ticket, stage, probability or amount; Support and Sales see no contract dates; a second calculation gives the date table on 455 days, and the service agrees on 27; the answer is read in one read-only snapshot; of four first decisions at once one is stored
+verify-vs04: V4.14 earlier_slices        PASS    payload hashes e93c29cf, 08c99ced, a6240ac1; scripts/vs03_acceptance.py exited 0: 13 passed, 0 failed, 1 skipped; in it scripts/vs01_acceptance.py exited 0: 10 passed, 0 failed, 1 skipped, 1 operator; scripts/vs02_acceptance.py exited 0: 15 passed, 0 failed, 2 skipped
+verify-vs04: V4.15 regression            SKIPPED not run; pass --with-tests
+verify-vs04: 14 passed, 0 failed, 1 skipped
+```
+
+### The VS-04 checks
+
+The checks are reported in this order. No expected value comes from the code that works the
+situations out: each is written in the script from the plan and the documents, or read from the
+entity routes or VS-01's assessment. The plan's §9 lists what must be true before the slice is done,
+and the third column names the items each check proves. Item 9 is the screen, which VS-04 does not
+have yet.
+
+| Check | Name | §9 item | Passes when |
+|---|---|---|---|
+| V4.1 | `clean_dataset` | – | The empty acceptance database is at the one head, and ingesting `data/demo` loads 233 rows with `SUCCESS`; ingesting it again changes nothing (`NOOP`) |
+| V4.2 | `date_table` | 2 | On the first and last day of each period in the plan's §2, and on the day before the first, the situations are the ones the plan names, with their rules, and the undecided one names the condition that does not hold |
+| V4.3 | `meridian_textiles` | 1 | At 2026-09-18, DEAL-001 shows the three positions of the plan's §2, each resting on the records and words it cites, and names the rule that settled it |
+| V4.4 | `citations` | 1 | On every date asked for, every citation leads to a field of a record the API serves or to the exact words in a document, and every position cites its own deal, its customer's tickets or a sentence of the contract |
+| V4.5 | `reached_again` | 3 | From the positions, the risk band and the cited tickets, a reader holding the three rules and their documents reaches the same outcome as the one stated |
+| V4.6 | `determinism` | 4 | Two requests for the same date return the same bytes, hashing each served payload gives the `payload_hash` beside it, and the assessment run changes no situation |
+| V4.7 | `decisions` | 7 | DEAL-001 is approved and then rejected in its place; both decisions are shown in order; a changed hash, an action that is not the recommendation, an action with a rejection and a decision that does not follow the latest one are refused |
+| V4.8 | `undecided_case` | 2, 7 | The undecided DEAL-002 is decided by choosing one of its positions; an approval without a choice, an action nobody proposed, a decision that replaces another deal's, and a date without a disagreement are refused |
+| V4.9 | `churn_brief_beside` | 8 | VS-01's churn brief is shown beside DEAL-001, and its assessment has the same risk band and number of overdue tickets; deciding the brief changes neither the situation nor its decisions |
+| V4.10 | `append_only` | 7 | The database refuses to change any column of a stored situation or decision, or to delete one |
+| V4.11 | `rows_written` | 7 | From before the first request, only the assessment run and the recorded decisions changed the row count of any table |
+| V4.12 | `changed_data` | 7 | After one more ticket is ingested, a decision on the situation as it was shown before is refused and writes nothing |
+| V4.13 | `named_tests` | 2, 5, 6, 7 | A short fixed list of named tests passes. They prove what one run on the demo data cannot: rules in a circle settle nothing by accident, Finance and the other two functions see only their own fields, a second calculation agrees with the date table, the answer is read in one snapshot, and of four first decisions at once one is stored |
+| V4.14 | `earlier_slices` | 8 | VS-01's three payload hashes are the recorded ones, and `scripts/vs03_acceptance.py`, which runs VS-01's and VS-02's commands, exits 0 |
+| V4.15 | `regression` | – | Only with `--with-tests`: the full suite passes with nothing skipped, `app/` coverage is 100%, ruff and mypy report their baseline counts, the secret scan reports 0 and there is one head |
+
+### VS-04 limitations
+
+- **The date does not rewind records.** It decides which tickets are counted, whether a ticket was
+  open and past its target, and whether notice can still be given on a contract. Deals and documents
+  are those stored now, and so are the decisions, those on a churn brief included.
+- **Three functions are asked, by fixed rules, and only about open deals.** What Support wants for a
+  customer or a ticket is not shown. An empty list means that no two of the three want different
+  things for the same deal, not that nobody else disagrees.
+- **Silence is not agreement.** Support and Sales speak only about a deal in negotiation whose stage,
+  amount, currency and probability are recorded, and Support about one such deal per customer, the
+  first by id. Finance speaks only when the deal has an expected close date and the terms of a
+  contract on file can be read. Nobody speaks about a deal whose customer is not known.
+- **The last day to give notice is arithmetic, not legal advice.** It follows from the contract's
+  stated effective date, term and notice period, and takes no account of a notice or an amendment
+  that is not on file.
+- **A rule cites fixed documents.** It gives the same reason and cites the same documents for every
+  deal it settles. Some of those documents are about one customer, so on another customer's deal the
+  reason may not hold.
+- **The system does not solve an undecided case.** It recommends nothing, and the CEO approves one of
+  the positions or rejects.
+- **An approval is a record.** Nothing is carried out. The name on a decision is as typed, not
+  verified, and there is no login, so anyone who can reach the API can record one.
+- **A decision belongs to one date and its data.** It is not carried over to another date, or past a
+  change to any record of the source system, another customer's included.
+- **The churn brief stands apart.** It is shown only when the customer's risk was assessed for
+  exactly this date and these records, and the assessment called for one. While Sales and Support
+  are undecided about a deal, VS-01's assessment run is refused (`409 CONFLICT_UNRESOLVED`), so there
+  is none. The decision on a brief and the decision on a situation can differ.
+- **One source system at a time.** Records of another source system are never mixed in.
+- **The demo data holds few cases.** From 2026-01-01 to 2027-03-31 only DEAL-001 and DEAL-002 are
+  ever situations, and DEAL-002 only from 2026-05-05 to 2026-05-07. Other cases are tested with
+  invented data.
+- There is no list of past decisions across dates. A decision is seen again with its own situation.
+- The two new tables, `situations` and `situation_decisions`, need their migration,
+  `5d39d5ba6828`. Run `alembic upgrade head` on an older database before using the two routes.
+- There is no screen yet. The War Room comes with the plan's fourth milestone, M4.
 
 ---
 

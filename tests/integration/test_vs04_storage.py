@@ -361,7 +361,7 @@ def test_every_column_of_a_situations_own_decisions_is_read_back_as_given(
 
 
 def test_the_decisions_are_read_in_the_order_of_their_ids(e1_sessions, situation_id):
-    """Eight in one chain: an order by time or by insertion would match only by chance."""
+    """Eight in one chain, at one time: the order of insertion would match only by chance."""
     head = None
     for _ in range(8):
         head = commit(e1_sessions, deciding(decision(situation_id, supersedes_id=head)))

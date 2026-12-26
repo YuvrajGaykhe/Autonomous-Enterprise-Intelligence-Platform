@@ -2,8 +2,8 @@
 
 **Version:** v1, 2026-12-26
 **Status:** APPROVED by the owner on 2026-12-26, with D1 to D6 as recommended, §6's edits and all four milestones.
-M1 (§7.1), M2 (§7.2 and §7.4) and M4's two preparations (§7.3) are built. M3 and the War Room are not started. The owner
-reviews the result before any merge.
+M1 (§7.1), M2 (§7.2 and §7.4), M3 (§7.5) and M4's two preparations (§7.3) are built, so the backend is finished. The War
+Room is not started. The owner reviews the result before any merge.
 **Baseline:** `main` at `77727ab` (VS-03 closed, clean-up merged)
 **Brief:** `AI_CEO_POST_LAYER1_STRATEGY.md` §10.4. Where this plan differs from it, §10 asks.
 
@@ -263,6 +263,60 @@ The first of two waves. The second half is in §7.4.
   and the linter, type and secret counts are the baseline's (69, 9, 0).
 - **Frontend:** only its recorded answers and its generated types changed, and in the types only the two routes were
   added. No screen uses them yet; that is M4.
+
+### 7.5 M3 record (2026-12-26)
+
+- **Built:** `scripts/acceptance_run.py`, the run that this and later acceptance commands share; `scripts/vs04_acceptance.py`
+  and `make verify-vs04`; the end-to-end scenario; the README section; and the mutation audit. `app/` did not change.
+- **§9 items 1 to 8 pass in one run** of `make verify-vs04`: 14 passed, 0 failed, 1 skipped. The skipped check is the full
+  test suite, which runs with `--with-tests`. The command takes about four minutes, most of it for VS-03's command, which
+  runs VS-01's and VS-02's in turn. Every run printed the same report.
+- **It takes no expected value from the code it checks.** Each is a literal from this plan or its documents, or is read from
+  an entity route or VS-01's assessment. A test pins the first eight characters of DEAL-001's hash, `1824f202`.
+- **Each live check is shown to fail:** the scenario alters one served value at a time and names every check that must then
+  fail. The command's reviewer also broke the application in 41 ways, which closed five gaps in the command.
+- **The mutation audit** made 780 deliberate faults in throwaway copies: 664 from two lists fixed before their first run, and
+  116 that the reviewers added where the lists had gaps. None exposed a defect.
+
+| Target | Faults | Caught before | Caught by a new test | Change nothing | Left uncaught |
+|---|---|---|---|---|---|
+| `settle.py` | 57 | 56 | 1 | 0 | 0 |
+| `rules.py` | 109 | 90 | 16 | 2 | 1 |
+| `finance.py` | 34 | 34 | 0 | 0 | 0 |
+| `view.py` | 86 | 60 | 26 | 0 | 0 |
+| The rules file and the new action | 30 | 30 | 0 | 0 | 0 |
+| `service.py` | 100 | 95 | 4 | 1 | 0 |
+| `facts.py` | 29 | 22 | 4 | 3 | 0 |
+| The two repositories | 54 | 45 | 6 | 3 | 0 |
+| The routes and their types | 95 | 81 | 14 | 0 | 0 |
+| The decision book | 25 | 23 | 2 | 0 | 0 |
+| The migration and the tables | 45 | 45 | 0 | 0 | 0 |
+| The reviewers' own, first half | 41 | 17 | 14 | 4 | 6 |
+| The reviewers' own, second half | 75 | 45 | 28 | 2 | 0 |
+| **All** | **780** | **643** | **115** | **15** | **7** |
+
+- **The new tests** are `tests/unit/test_vs04_mutation_closure.py` and `tests/integration/test_vs04_closure.py`. The lists
+  and tools are not in the repository. The sha256 of each list: first half
+  `5e1a655884f5561b9ee187a4cb716c0ad17245fcbaf2775b0c54f31cd19feb4a`, second half
+  `20d6a223698379e268533c1cea2f49f71b3c1c9a897d523f24d29a30433dcff1`, and the reviewers' two
+  `4db2261d3d6124b867c12a419cacccb12ad96881c8388462c40a5397203da8fc` and
+  `e9fec337c75561c4ad8b39dfdac736791dfff3a7a4b8dbb3630ce8006088bfb7`.
+- **Left uncaught on purpose:** RL057 (a rule id keeps the spaces around it, as VS-01's does) and six far-fetched ones, such
+  as a limit of 50 positions. Two faults in the word order of a refusal at start-up (RL034, RL054) are caught in most runs
+  and not in all, because the order depends on the process.
+- **What the command cannot see:** an existing row that a read changes in place, because it counts rows. A test of the
+  read-only snapshot covers the transaction that builds the answer. Two refusals, `CONCURRENT_DECISION` and
+  `STORED_PAYLOAD_MISMATCH`, are proved by M2's tests only.
+- **Small gaps left in the scenario:** five conditions of the command can be switched off without a test noticing, such as
+  an extra key in the body of a refusal.
+- **While Sales and Support are undecided there is no churn brief.** On 2026-05-05 to 2026-05-07 VS-01's assessment run
+  answers `409 CONFLICT_UNRESOLVED`. The War Room must show the situation without one.
+- **Found in frozen files and left alone:** by their code, the commands of VS-02 and VS-03 would use the database named by a
+  `?dbname=` in `DATABASE_URL` instead of their own. VS-04's refuses such an address.
+- **Of §6's edits, one was not needed:** `test_g2_security_boundary.py` passes as it is.
+- **Gate:** 12,261 tests pass (9,850 unit, 185 contract, 1,972 integration, 254 end to end), none failed or skipped;
+  `app/` coverage is 100%; the linter, type and secret counts are the baseline's (69, 9, 0); there is one migration head,
+  `5d39d5ba6828`; the four acceptance commands pass, and VS-01's three hashes are unchanged.
 
 ## 8. The War Room (M4)
 

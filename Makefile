@@ -4,7 +4,7 @@
 # =============================================================================
 
 .PHONY: help install migrate migration-status seed ingest-demo test lint format \
-        secret-scan verify-layer1 verify-vs01 verify-vs02 verify-vs03 \
+        secret-scan verify-layer1 verify-vs01 verify-vs02 verify-vs03 verify-vs04 \
         docker-up docker-down docker-build clean \
         frontend-install frontend-backend frontend-dev frontend-test frontend-build \
         frontend-e2e demo-reset
@@ -27,6 +27,7 @@ help:
 	@echo "  make verify-vs01     Run the VS-01 acceptance scenario on its own database"
 	@echo "  make verify-vs02     Run the VS-02 acceptance scenario on its own database"
 	@echo "  make verify-vs03     Run the VS-03 acceptance scenario on its own database"
+	@echo "  make verify-vs04     Run the VS-04 acceptance scenario on its own database"
 	@echo "  make frontend-install Install the frontend's locked dependencies (Node 24)"
 	@echo "  make frontend-backend Serve the working-tree API on 127.0.0.1:8010 over a fresh <db>_frontend"
 	@echo "  make frontend-dev    Run the frontend dev server, proxying /api to 127.0.0.1:8010"
@@ -128,6 +129,15 @@ verify-vs02:
 verify-vs03:
 	@echo "[verify-vs03] Running the VS-03 acceptance scenario..."
 	.venv/bin/python scripts/vs03_acceptance.py $(ARGS)
+
+# Run the VS-04 acceptance scenario (VS-04 plan section 9). It recreates its own
+# <database>_vs04 database and serves the application itself on a loopback
+# port; it never uses the development database or stack. It also runs verify-vs03,
+# which runs verify-vs01 and verify-vs02; each recreates its own. Needs a reachable
+# PostgreSQL. Pass options through ARGS, e.g. make verify-vs04 ARGS="--with-tests".
+verify-vs04:
+	@echo "[verify-vs04] Running the VS-04 acceptance scenario..."
+	.venv/bin/python scripts/vs04_acceptance.py $(ARGS)
 
 # Install the frontend's dependencies exactly as locked (frontend/package-lock.json).
 frontend-install:
