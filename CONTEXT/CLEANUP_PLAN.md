@@ -193,9 +193,9 @@ Measured on Linux at `ed37fe3`.
 | VS-01's three brief hashes, and the golden brief | Unchanged |
 | ruff, mypy, secret scan | 69 and 9, both unchanged; 0 findings |
 | Frontend types, lint, format | 0 errors, 0 warnings |
-| Frontend unit, component and contract tests | 906 passed, 1 failed. See below |
+| Frontend unit, component and contract tests | 907 passed, 0 failed, after the edit below. `src/api/**` and `src/domain/**` are at 100% |
 | Browser tests | 123 passed. The ten Linux reference pictures, made from the code before the clean-up, all match |
 | First load | 209.9 KB of 250 KB; account panel 8.5 KB of 50 KB; office 253.9 KB of 900 KB |
 
-- **The one failed test.** `frontend/tests/unit/account.test.ts` states a brief's id from the previous recording, so any new recording breaks it. The file is not listed in this plan, so the edit waits for the owner. With it, all 907 tests pass in a copy, and `src/api/**` and `src/domain/**` are at 100%.
+- **One edit outside the plan's lists,** allowed by the owner on 2026-12-26. A test in `frontend/tests/unit/account.test.ts` stated a brief's id from the previous recording, so it failed after the new one. It now reads the id from the recorded briefs, and still fails when the wrong brief is chosen.
 - **The network.** Two connector tests need an address that never answers. This machine's network refuses it at once, so a local stand-in swallowed the traffic to that one address during the three commands.

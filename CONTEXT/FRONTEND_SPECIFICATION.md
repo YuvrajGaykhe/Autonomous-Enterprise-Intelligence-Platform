@@ -2266,8 +2266,9 @@ written.
 ask one function, `callsBehind` in `frontend/src/api/queries.ts`, for their list. The recorded fixtures were recorded
 again: apart from ids, times and the API's description, no answer changed.
 
-**The gate, 2026-12-25.** Types, ESLint and Prettier: 0 errors, 0 warnings. Vitest: 906 passed and 1 failed, a test
-in `tests/unit/account.test.ts` that states an id from the previous recording; its edit waits for the owner.
+**The gate, 2026-12-25 and 2026-12-26.** Types, ESLint and Prettier: 0 errors, 0 warnings. Vitest: 907 passed. One
+test in `tests/unit/account.test.ts` stated an id from the previous recording. With the owner's permission, it now
+reads the id from the recorded briefs.
 Playwright: 123 passed, and the ten Linux reference screenshots made from the code before the clean-up all match.
 Initial JavaScript 209.9 KB of 250 KB gzip; account panel 8.5 KB of 50 KB; world chunk 253.9 KB of 900 KB.
 

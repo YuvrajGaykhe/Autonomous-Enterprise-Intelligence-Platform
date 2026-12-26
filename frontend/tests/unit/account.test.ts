@@ -43,7 +43,7 @@ import {
   type SectionName,
 } from '@/domain/account';
 
-import { recordedBody, recordedEntities } from '../support/fixtures';
+import { recordedBody, recordedBriefs, recordedEntities } from '../support/fixtures';
 
 const CUSTOMERS = ['CUST-007', 'CUST-015', 'CUST-050', 'CUST-002'];
 const AS_OF = '2026-09-18';
@@ -183,11 +183,16 @@ describe('the id that opens a brief', () => {
   it('is the one stated for the same hash', () => {
     const { view, references } = recordedAccount('CUST-007');
     const hash = view.risk.briefs[0]?.payload_hash ?? '';
-    expect(briefIdOf(references, hash)).toBe('fa3ffa49-0bc7-421c-b244-4f502cee2089');
+    // The id the briefs' own route gives, recorded in the same run as the account.
+    const own = recordedBriefs()
+      .map((exchange) => exchange.body as { id: string; payload_hash: string })
+      .find((brief) => brief.payload_hash === hash)?.id;
+    expect(own).toBeDefined();
+    expect(briefIdOf(references, hash)).toBe(own);
 
     // Two briefs: the hash decides, not the place in the list.
     references.briefs.unshift({ id: 'another', payload_hash: '0'.repeat(64) });
-    expect(briefIdOf(references, hash)).toBe('fa3ffa49-0bc7-421c-b244-4f502cee2089');
+    expect(briefIdOf(references, hash)).toBe(own);
     expect(briefIdOf(references, '0'.repeat(64))).toBe('another');
   });
 
