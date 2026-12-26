@@ -44,7 +44,9 @@ function only<T>(items: readonly T[]): T {
 
 /** A copy of an item in another snapshot: same customer, another fingerprint. */
 function inOtherSnapshot(item: AssessmentListItem, fingerprint: string): AssessmentListItem {
-  return { ...item, id: item.id.replace(/^./, 'f'), layer1_fingerprint: fingerprint };
+  // Always another id, also when the recorded one happens to begin with f.
+  const id = item.id.replace(/^./, (first) => (first === 'f' ? '0' : 'f'));
+  return { ...item, id, layer1_fingerprint: fingerprint };
 }
 
 describe('bands (§7.1, D-F-2)', () => {

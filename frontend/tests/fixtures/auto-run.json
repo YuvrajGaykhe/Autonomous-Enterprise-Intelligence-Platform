@@ -10,301 +10,301 @@
     "body": {
       "items": [
         {
-          "assessment_id": "dd2f9470-153a-4173-8de0-560febbcc26f",
+          "assessment_id": "97cf138d-76bc-4d25-b1b6-2d8da9ca2878",
           "created": true,
-          "brief_id": "d8350ab5-3b53-4627-98a0-9ddc65ecb958",
+          "brief_id": "c5e62a1c-dcff-4a9f-93d6-b99e2bafe5b8",
           "payload_hash": "1b9b896e4837b84290d376811e2a772f07ed571725202db18cc80aeba1dce260"
         },
         {
-          "assessment_id": "df805225-5db5-45d9-8e94-a4e42b8ad47f",
+          "assessment_id": "c5d71d34-bba4-4a4f-852b-b28e4257ff83",
           "created": true,
-          "brief_id": "9e26708b-1af2-4fa4-ba90-ef3e40540e5f",
+          "brief_id": "e6eafb7d-2dd9-4783-8dba-5a1b45de0a06",
           "payload_hash": "e1dd2dc8a14894568a6a2cc52330ef2e0133ae91a1f10c261f9d2d10802664f6"
         },
         {
-          "assessment_id": "d2901880-a7a0-4540-aee3-4037441ec851",
+          "assessment_id": "887139fd-6327-4628-8c0d-65dc4112e7f0",
           "created": true,
-          "brief_id": "3f97bb4e-2e70-4ff8-a99f-806db4850da2",
+          "brief_id": "c58b37b6-4b7c-4ff1-9950-84614370fa7c",
           "payload_hash": "346f14223cfbc8b5ab087758517ef85865a03f833da6146d9323902f1abd34b2"
         },
         {
-          "assessment_id": "42999ecc-43ce-4d02-bb82-491a97fe9f42",
+          "assessment_id": "69781a39-ec60-4ebc-bf0c-f9dee61309b4",
           "created": true,
-          "brief_id": "5e4f2a11-248e-40a3-bb80-2a480a731abb",
+          "brief_id": "7f1c57fe-bbf5-4eec-9d15-00fb3e842527",
           "payload_hash": "8716599b9526c632c8284ef5f2c3b6d556fb4eae386d6d7bb92bb2248d623ccf"
         },
         {
-          "assessment_id": "f53f9d41-64d6-4e44-9285-f1c2ce3df396",
+          "assessment_id": "916c11d1-71b2-4c66-82ad-635ad0352225",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "73b1f2e4-616c-4c31-b381-46d326368b37",
+          "assessment_id": "d9cf8f88-6495-4a07-8590-153390c9bb03",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "92189ccd-2299-451a-9704-3fc256b5c03c",
+          "assessment_id": "2710de37-86aa-4587-9c84-b4d1c506e98d",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "f1a9c2b3-61ce-44c0-8505-fef928150d51",
+          "assessment_id": "e43face5-0892-4073-86f3-dbd0e47c429d",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "97f90f4c-445b-42f6-b7eb-3ad50fc540a6",
+          "assessment_id": "2e3ef060-72c3-4f7a-a64d-228ed3192fcb",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "afa72159-0340-456a-9933-fd10ad5faa8d",
+          "assessment_id": "624a322e-bb3b-4206-ac6b-e2f6786b190c",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "e9dbdc03-891f-4acd-9cc5-44d012d84009",
+          "assessment_id": "8261f18a-62fc-4fa4-b4b4-5bbf1ff3257e",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "dce7ae2d-c5eb-48df-96a0-a29cfbfd432d",
+          "assessment_id": "e8c26bec-1472-4796-9b2b-70ce3e4134cc",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "e2472f83-d9b9-4907-8be0-a29ba869354b",
+          "assessment_id": "841b199e-c5d3-4489-bfa0-14f46f20bd36",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "d46b46f7-5af6-4c3e-8497-e7f7d9274f20",
+          "assessment_id": "40ae13f3-54a9-4f58-a22c-6dc8678db9a1",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "f2282edb-a6d6-4ae8-832e-273d55a9311b",
+          "assessment_id": "db5753b7-72f3-4215-8f4c-0cf83c76d4dd",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "4d710382-d8c8-46d1-bd4e-8418fe827f07",
+          "assessment_id": "0facd731-73f5-478d-8813-fd5df3544bf1",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "4cb09798-6cf2-4adc-97a9-53d1e8e77f92",
+          "assessment_id": "93a353c9-1071-43df-81e8-ca60f7901c37",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "4f75f95e-9136-4f92-8314-0decbc764513",
+          "assessment_id": "a4c32194-c838-4b55-873b-42facaa64159",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "9593f65e-a44b-43ff-8c71-59e49ac0f003",
+          "assessment_id": "607df8e1-55c8-477d-8ba5-55e6cae8bbdf",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "4b33917b-a13c-4e36-aa4e-f3640de7dc3b",
+          "assessment_id": "5d1a91b0-a464-449e-9ab6-3a3da4a766a7",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "284806c1-0656-4d7a-abf2-5ac3bec49d6e",
+          "assessment_id": "69b04b19-673c-4441-ab64-db051b8456f5",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "d35222fd-8c12-4851-a150-ded3ce498163",
+          "assessment_id": "f290be1e-618f-4c8a-ac2c-fef92aadb217",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "4546a6a7-0d7f-4da7-891f-5cf096545701",
+          "assessment_id": "a34712db-40a9-4add-bdab-6d7ee06147e6",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "1822edea-54df-4f7b-b530-5255d26e130a",
+          "assessment_id": "4164d9ae-83e3-472c-8c26-fe61f6958119",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "e693bdfa-28ae-4a88-b6bd-4f39b444b13e",
+          "assessment_id": "6072dddf-1b2c-42f2-98ed-9b27cc90a5e4",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "f1f4eb2a-9649-4436-bac4-9b662d32ab03",
+          "assessment_id": "34e8b823-0ceb-4b22-8bd6-9a978e772ff8",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "8ffa9599-9ce3-485f-b3d7-8c727cf72e7a",
+          "assessment_id": "891081ee-93ae-4174-aa7c-ce2c1f208401",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "28e63681-59a7-498c-bef9-9d3385db0d1e",
+          "assessment_id": "e504f12c-a662-466c-8238-da0b56b00f9e",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "a9fb6b2b-db90-4630-ae9b-5af0dd88d6ec",
+          "assessment_id": "c82e2a8a-5bd6-4788-9bd4-aba280124876",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "fa5d6c7a-7ff1-4134-ae51-24021420831d",
+          "assessment_id": "becddae0-792d-4169-b45b-6d966c2ed8ed",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "ad6f857a-872c-4628-9a06-e6cc019d7286",
+          "assessment_id": "0549336f-6288-4598-b77f-6867dbe72c03",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "cbc0eb45-6fe0-4e48-9ec1-43c16f37b216",
+          "assessment_id": "22518084-90f7-4dab-b970-1b5afba8b489",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "b607062d-70dc-4a49-8da6-beff02ff22f5",
+          "assessment_id": "50642344-145a-4b1a-9695-15b532ef5ca9",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "661ab61f-25cd-47bd-81e4-d33b0dba1988",
+          "assessment_id": "f97d1149-8679-4787-b4a3-8bc4ec4f0831",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "2d11783f-33a8-4d72-9e72-39378480fb27",
+          "assessment_id": "c566fb00-a95d-43ac-98c3-4b720d66e2d9",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "83d2b784-27d1-4a8b-8ff1-e8c05bbf73fb",
+          "assessment_id": "a82ec7e2-40cd-40b0-b7fc-033bdb6bcc6c",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "27cf56a6-525a-4e0f-a0f5-3f0fe70faff9",
+          "assessment_id": "675fce7a-99d5-4c18-bb42-991221d5abf2",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "f3ef7ff5-1a8a-4252-9072-8f7ca5cd57d6",
+          "assessment_id": "651d41e1-bd3c-45fa-b412-e5cbb9c6ad9f",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "8bbfd129-3f9f-4c5b-a62f-be84c066bd50",
+          "assessment_id": "345475c1-89e1-401c-881b-7140b9949dc0",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "8bae6297-eab3-44e3-bc80-d022403f0033",
+          "assessment_id": "c239cb2b-ffab-443e-86c4-bcec74b79cff",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "8198299e-2522-4250-b96a-30428a35ed89",
+          "assessment_id": "cf75d563-978d-4fc1-b06f-a4dd14d6253c",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "e367ccb6-1ddf-4596-8e43-b97af7f4ba7b",
+          "assessment_id": "a97fffdf-23dc-475e-baf8-12b91ba19f16",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "578341cb-130a-4119-8904-ccacd602e667",
+          "assessment_id": "9e7c8759-3eb4-4c55-b57c-e2bec0ec9748",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "1946cd0b-1fed-405c-85ea-f85687ddfe2a",
+          "assessment_id": "0610ab89-4b0b-4edd-a9be-932373e0ac8a",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "4bebd5df-ef3b-4a86-a15c-32e3989b08c9",
+          "assessment_id": "5dc598b7-96f1-43e5-86d9-e298cf4385ce",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "6b43a0d2-732a-47cf-8790-2beed712146d",
+          "assessment_id": "96e6646e-1a61-4f71-a487-e6bb06a22f07",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "c7b5fc3e-6058-4efe-9954-0c714ae6d99d",
+          "assessment_id": "d2e3b671-8ec9-4878-84a3-b5631023bae1",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "31316071-3583-4309-bea6-80c239a919dc",
+          "assessment_id": "c7c5f5eb-3ed4-4eae-9cfa-f2ec712beb40",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "93343ac1-3f0d-4038-9a6c-985f1f11c89f",
+          "assessment_id": "d59a16e5-7cbc-4e99-9cb4-ed32d84dc1b0",
           "created": true,
           "brief_id": null,
           "payload_hash": null
         },
         {
-          "assessment_id": "1eb2f1aa-7d6f-48fa-bfb4-8f0a488a5617",
+          "assessment_id": "76aedec0-9070-40d6-8f29-1cfc1cdade42",
           "created": true,
           "brief_id": null,
           "payload_hash": null
@@ -314,10 +314,10 @@
   },
   {
     "method": "GET",
-    "path": "/api/v1/risk/assessments/dd2f9470-153a-4173-8de0-560febbcc26f",
+    "path": "/api/v1/risk/assessments/97cf138d-76bc-4d25-b1b6-2d8da9ca2878",
     "status": 200,
     "body": {
-      "id": "dd2f9470-153a-4173-8de0-560febbcc26f",
+      "id": "97cf138d-76bc-4d25-b1b6-2d8da9ca2878",
       "customer_source_id": "CUST-007",
       "as_of": "2026-08-27",
       "source_system": "csv_demo",
@@ -692,7 +692,7 @@
       ],
       "briefs": [
         {
-          "id": "d8350ab5-3b53-4627-98a0-9ddc65ecb958",
+          "id": "c5e62a1c-dcff-4a9f-93d6-b99e2bafe5b8",
           "policy_version": 1,
           "template_version": "1",
           "payload_hash": "1b9b896e4837b84290d376811e2a772f07ed571725202db18cc80aeba1dce260"
@@ -707,7 +707,7 @@
     "body": {
       "items": [
         {
-          "id": "dd2f9470-153a-4173-8de0-560febbcc26f",
+          "id": "97cf138d-76bc-4d25-b1b6-2d8da9ca2878",
           "customer_source_id": "CUST-007",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -723,11 +723,11 @@
             "CUST-007"
           ],
           "brief_ids": [
-            "d8350ab5-3b53-4627-98a0-9ddc65ecb958"
+            "c5e62a1c-dcff-4a9f-93d6-b99e2bafe5b8"
           ]
         },
         {
-          "id": "df805225-5db5-45d9-8e94-a4e42b8ad47f",
+          "id": "c5d71d34-bba4-4a4f-852b-b28e4257ff83",
           "customer_source_id": "CUST-025",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -743,11 +743,11 @@
             "CUST-025"
           ],
           "brief_ids": [
-            "9e26708b-1af2-4fa4-ba90-ef3e40540e5f"
+            "e6eafb7d-2dd9-4783-8dba-5a1b45de0a06"
           ]
         },
         {
-          "id": "d2901880-a7a0-4540-aee3-4037441ec851",
+          "id": "887139fd-6327-4628-8c0d-65dc4112e7f0",
           "customer_source_id": "CUST-036",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -763,11 +763,11 @@
             "CUST-036"
           ],
           "brief_ids": [
-            "3f97bb4e-2e70-4ff8-a99f-806db4850da2"
+            "c58b37b6-4b7c-4ff1-9950-84614370fa7c"
           ]
         },
         {
-          "id": "42999ecc-43ce-4d02-bb82-491a97fe9f42",
+          "id": "69781a39-ec60-4ebc-bf0c-f9dee61309b4",
           "customer_source_id": "CUST-009",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -783,11 +783,11 @@
             "CUST-009"
           ],
           "brief_ids": [
-            "5e4f2a11-248e-40a3-bb80-2a480a731abb"
+            "7f1c57fe-bbf5-4eec-9d15-00fb3e842527"
           ]
         },
         {
-          "id": "f53f9d41-64d6-4e44-9285-f1c2ce3df396",
+          "id": "916c11d1-71b2-4c66-82ad-635ad0352225",
           "customer_source_id": "CUST-006",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -805,7 +805,7 @@
           "brief_ids": []
         },
         {
-          "id": "73b1f2e4-616c-4c31-b381-46d326368b37",
+          "id": "d9cf8f88-6495-4a07-8590-153390c9bb03",
           "customer_source_id": "CUST-005",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -823,7 +823,7 @@
           "brief_ids": []
         },
         {
-          "id": "92189ccd-2299-451a-9704-3fc256b5c03c",
+          "id": "2710de37-86aa-4587-9c84-b4d1c506e98d",
           "customer_source_id": "CUST-008",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -841,7 +841,7 @@
           "brief_ids": []
         },
         {
-          "id": "f1a9c2b3-61ce-44c0-8505-fef928150d51",
+          "id": "e43face5-0892-4073-86f3-dbd0e47c429d",
           "customer_source_id": "CUST-012",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -859,7 +859,7 @@
           "brief_ids": []
         },
         {
-          "id": "97f90f4c-445b-42f6-b7eb-3ad50fc540a6",
+          "id": "2e3ef060-72c3-4f7a-a64d-228ed3192fcb",
           "customer_source_id": "CUST-014",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -877,7 +877,7 @@
           "brief_ids": []
         },
         {
-          "id": "afa72159-0340-456a-9933-fd10ad5faa8d",
+          "id": "624a322e-bb3b-4206-ac6b-e2f6786b190c",
           "customer_source_id": "CUST-018",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -895,7 +895,7 @@
           "brief_ids": []
         },
         {
-          "id": "e9dbdc03-891f-4acd-9cc5-44d012d84009",
+          "id": "8261f18a-62fc-4fa4-b4b4-5bbf1ff3257e",
           "customer_source_id": "CUST-024",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -913,7 +913,7 @@
           "brief_ids": []
         },
         {
-          "id": "dce7ae2d-c5eb-48df-96a0-a29cfbfd432d",
+          "id": "e8c26bec-1472-4796-9b2b-70ce3e4134cc",
           "customer_source_id": "CUST-026",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -931,7 +931,7 @@
           "brief_ids": []
         },
         {
-          "id": "e2472f83-d9b9-4907-8be0-a29ba869354b",
+          "id": "841b199e-c5d3-4489-bfa0-14f46f20bd36",
           "customer_source_id": "CUST-029",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -949,7 +949,7 @@
           "brief_ids": []
         },
         {
-          "id": "d46b46f7-5af6-4c3e-8497-e7f7d9274f20",
+          "id": "40ae13f3-54a9-4f58-a22c-6dc8678db9a1",
           "customer_source_id": "CUST-033",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -967,7 +967,7 @@
           "brief_ids": []
         },
         {
-          "id": "f2282edb-a6d6-4ae8-832e-273d55a9311b",
+          "id": "db5753b7-72f3-4215-8f4c-0cf83c76d4dd",
           "customer_source_id": "CUST-038",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -985,7 +985,7 @@
           "brief_ids": []
         },
         {
-          "id": "4d710382-d8c8-46d1-bd4e-8418fe827f07",
+          "id": "0facd731-73f5-478d-8813-fd5df3544bf1",
           "customer_source_id": "CUST-040",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1003,7 +1003,7 @@
           "brief_ids": []
         },
         {
-          "id": "4cb09798-6cf2-4adc-97a9-53d1e8e77f92",
+          "id": "93a353c9-1071-43df-81e8-ca60f7901c37",
           "customer_source_id": "CUST-041",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1021,7 +1021,7 @@
           "brief_ids": []
         },
         {
-          "id": "4f75f95e-9136-4f92-8314-0decbc764513",
+          "id": "a4c32194-c838-4b55-873b-42facaa64159",
           "customer_source_id": "CUST-047",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1039,7 +1039,7 @@
           "brief_ids": []
         },
         {
-          "id": "9593f65e-a44b-43ff-8c71-59e49ac0f003",
+          "id": "607df8e1-55c8-477d-8ba5-55e6cae8bbdf",
           "customer_source_id": "CUST-050",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1057,7 +1057,7 @@
           "brief_ids": []
         },
         {
-          "id": "4b33917b-a13c-4e36-aa4e-f3640de7dc3b",
+          "id": "5d1a91b0-a464-449e-9ab6-3a3da4a766a7",
           "customer_source_id": "CUST-001",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1075,7 +1075,7 @@
           "brief_ids": []
         },
         {
-          "id": "284806c1-0656-4d7a-abf2-5ac3bec49d6e",
+          "id": "69b04b19-673c-4441-ab64-db051b8456f5",
           "customer_source_id": "CUST-002",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1093,7 +1093,7 @@
           "brief_ids": []
         },
         {
-          "id": "d35222fd-8c12-4851-a150-ded3ce498163",
+          "id": "f290be1e-618f-4c8a-ac2c-fef92aadb217",
           "customer_source_id": "CUST-003",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1111,7 +1111,7 @@
           "brief_ids": []
         },
         {
-          "id": "4546a6a7-0d7f-4da7-891f-5cf096545701",
+          "id": "a34712db-40a9-4add-bdab-6d7ee06147e6",
           "customer_source_id": "CUST-004",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1129,7 +1129,7 @@
           "brief_ids": []
         },
         {
-          "id": "1822edea-54df-4f7b-b530-5255d26e130a",
+          "id": "4164d9ae-83e3-472c-8c26-fe61f6958119",
           "customer_source_id": "CUST-010",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1147,7 +1147,7 @@
           "brief_ids": []
         },
         {
-          "id": "e693bdfa-28ae-4a88-b6bd-4f39b444b13e",
+          "id": "6072dddf-1b2c-42f2-98ed-9b27cc90a5e4",
           "customer_source_id": "CUST-011",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1165,7 +1165,7 @@
           "brief_ids": []
         },
         {
-          "id": "f1f4eb2a-9649-4436-bac4-9b662d32ab03",
+          "id": "34e8b823-0ceb-4b22-8bd6-9a978e772ff8",
           "customer_source_id": "CUST-013",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1183,7 +1183,7 @@
           "brief_ids": []
         },
         {
-          "id": "8ffa9599-9ce3-485f-b3d7-8c727cf72e7a",
+          "id": "891081ee-93ae-4174-aa7c-ce2c1f208401",
           "customer_source_id": "CUST-015",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1201,7 +1201,7 @@
           "brief_ids": []
         },
         {
-          "id": "28e63681-59a7-498c-bef9-9d3385db0d1e",
+          "id": "e504f12c-a662-466c-8238-da0b56b00f9e",
           "customer_source_id": "CUST-016",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1219,7 +1219,7 @@
           "brief_ids": []
         },
         {
-          "id": "a9fb6b2b-db90-4630-ae9b-5af0dd88d6ec",
+          "id": "c82e2a8a-5bd6-4788-9bd4-aba280124876",
           "customer_source_id": "CUST-017",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1237,7 +1237,7 @@
           "brief_ids": []
         },
         {
-          "id": "fa5d6c7a-7ff1-4134-ae51-24021420831d",
+          "id": "becddae0-792d-4169-b45b-6d966c2ed8ed",
           "customer_source_id": "CUST-019",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1255,7 +1255,7 @@
           "brief_ids": []
         },
         {
-          "id": "ad6f857a-872c-4628-9a06-e6cc019d7286",
+          "id": "0549336f-6288-4598-b77f-6867dbe72c03",
           "customer_source_id": "CUST-020",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1273,7 +1273,7 @@
           "brief_ids": []
         },
         {
-          "id": "cbc0eb45-6fe0-4e48-9ec1-43c16f37b216",
+          "id": "22518084-90f7-4dab-b970-1b5afba8b489",
           "customer_source_id": "CUST-021",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1291,7 +1291,7 @@
           "brief_ids": []
         },
         {
-          "id": "b607062d-70dc-4a49-8da6-beff02ff22f5",
+          "id": "50642344-145a-4b1a-9695-15b532ef5ca9",
           "customer_source_id": "CUST-022",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1309,7 +1309,7 @@
           "brief_ids": []
         },
         {
-          "id": "661ab61f-25cd-47bd-81e4-d33b0dba1988",
+          "id": "f97d1149-8679-4787-b4a3-8bc4ec4f0831",
           "customer_source_id": "CUST-023",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1327,7 +1327,7 @@
           "brief_ids": []
         },
         {
-          "id": "2d11783f-33a8-4d72-9e72-39378480fb27",
+          "id": "c566fb00-a95d-43ac-98c3-4b720d66e2d9",
           "customer_source_id": "CUST-027",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1345,7 +1345,7 @@
           "brief_ids": []
         },
         {
-          "id": "83d2b784-27d1-4a8b-8ff1-e8c05bbf73fb",
+          "id": "a82ec7e2-40cd-40b0-b7fc-033bdb6bcc6c",
           "customer_source_id": "CUST-028",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1363,7 +1363,7 @@
           "brief_ids": []
         },
         {
-          "id": "27cf56a6-525a-4e0f-a0f5-3f0fe70faff9",
+          "id": "675fce7a-99d5-4c18-bb42-991221d5abf2",
           "customer_source_id": "CUST-030",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1381,7 +1381,7 @@
           "brief_ids": []
         },
         {
-          "id": "f3ef7ff5-1a8a-4252-9072-8f7ca5cd57d6",
+          "id": "651d41e1-bd3c-45fa-b412-e5cbb9c6ad9f",
           "customer_source_id": "CUST-031",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1399,7 +1399,7 @@
           "brief_ids": []
         },
         {
-          "id": "8bbfd129-3f9f-4c5b-a62f-be84c066bd50",
+          "id": "345475c1-89e1-401c-881b-7140b9949dc0",
           "customer_source_id": "CUST-032",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1417,7 +1417,7 @@
           "brief_ids": []
         },
         {
-          "id": "8bae6297-eab3-44e3-bc80-d022403f0033",
+          "id": "c239cb2b-ffab-443e-86c4-bcec74b79cff",
           "customer_source_id": "CUST-034",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1435,7 +1435,7 @@
           "brief_ids": []
         },
         {
-          "id": "8198299e-2522-4250-b96a-30428a35ed89",
+          "id": "cf75d563-978d-4fc1-b06f-a4dd14d6253c",
           "customer_source_id": "CUST-035",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1453,7 +1453,7 @@
           "brief_ids": []
         },
         {
-          "id": "e367ccb6-1ddf-4596-8e43-b97af7f4ba7b",
+          "id": "a97fffdf-23dc-475e-baf8-12b91ba19f16",
           "customer_source_id": "CUST-037",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1471,7 +1471,7 @@
           "brief_ids": []
         },
         {
-          "id": "578341cb-130a-4119-8904-ccacd602e667",
+          "id": "9e7c8759-3eb4-4c55-b57c-e2bec0ec9748",
           "customer_source_id": "CUST-039",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1489,7 +1489,7 @@
           "brief_ids": []
         },
         {
-          "id": "1946cd0b-1fed-405c-85ea-f85687ddfe2a",
+          "id": "0610ab89-4b0b-4edd-a9be-932373e0ac8a",
           "customer_source_id": "CUST-042",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1507,7 +1507,7 @@
           "brief_ids": []
         },
         {
-          "id": "4bebd5df-ef3b-4a86-a15c-32e3989b08c9",
+          "id": "5dc598b7-96f1-43e5-86d9-e298cf4385ce",
           "customer_source_id": "CUST-043",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1525,7 +1525,7 @@
           "brief_ids": []
         },
         {
-          "id": "6b43a0d2-732a-47cf-8790-2beed712146d",
+          "id": "96e6646e-1a61-4f71-a487-e6bb06a22f07",
           "customer_source_id": "CUST-044",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1543,7 +1543,7 @@
           "brief_ids": []
         },
         {
-          "id": "c7b5fc3e-6058-4efe-9954-0c714ae6d99d",
+          "id": "d2e3b671-8ec9-4878-84a3-b5631023bae1",
           "customer_source_id": "CUST-045",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1561,7 +1561,7 @@
           "brief_ids": []
         },
         {
-          "id": "31316071-3583-4309-bea6-80c239a919dc",
+          "id": "c7c5f5eb-3ed4-4eae-9cfa-f2ec712beb40",
           "customer_source_id": "CUST-046",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1579,7 +1579,7 @@
           "brief_ids": []
         },
         {
-          "id": "93343ac1-3f0d-4038-9a6c-985f1f11c89f",
+          "id": "d59a16e5-7cbc-4e99-9cb4-ed32d84dc1b0",
           "customer_source_id": "CUST-048",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1597,7 +1597,7 @@
           "brief_ids": []
         },
         {
-          "id": "1eb2f1aa-7d6f-48fa-bfb4-8f0a488a5617",
+          "id": "76aedec0-9070-40d6-8f29-1cfc1cdade42",
           "customer_source_id": "CUST-049",
           "as_of": "2026-08-27",
           "source_system": "csv_demo",
@@ -1633,7 +1633,7 @@
         "code": "SCOPE_UNRESOLVED",
         "message": "as_of is null and the scope has no support ticket to resolve it from",
         "details": null,
-        "request_id": "13f86540a31b481d91857b5f6d0415d3"
+        "request_id": "7d97ca7c5e7d47f1b5bd484c83ab6563"
       }
     }
   }

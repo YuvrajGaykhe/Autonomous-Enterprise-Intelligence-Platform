@@ -2,8 +2,8 @@
 
 **Version:** v1, 2026-12-26
 **Status:** APPROVED by the owner on 2026-12-26, with D1 to D6 as recommended, §6's edits and all four milestones.
-M1 is built (§7.1), and the first half of M2 (§7.2). The owner stopped the work there on the same day and reviews the
-result before any merge.
+M1 is built (§7.1), the first half of M2 (§7.2), and M4's two preparations (§7.3). The owner stopped the work there on
+the same day and reviews the result before any merge.
 **Baseline:** `main` at `77727ab` (VS-03 closed, clean-up merged)
 **Brief:** `AI_CEO_POST_LAYER1_STRATEGY.md` §10.4. Where this plan differs from it, §10 asks.
 
@@ -226,6 +226,22 @@ started: `decide`, the two routes, their error code, and the README's "three wri
   100% over 9804 statements; ruff 69, mypy 9; secret scan 0; head `5d39d5ba6828`. The three acceptance commands pass, and
   VS-01's three payload hashes are unchanged. Two tests failed in the full run on a line of the README. It was put back,
   and those tests and every other test that reads the README then passed.
+
+### 7.3 M4's two preparations (2026-12-26)
+
+- **A new agent is hired completely:** `hired.test.ts` and `hired.test.tsx` walk the whole roster. `FINANCE_AGENT` was
+  hired in a copy and one step at a time left out, to see that each is noticed.
+- **The panels' shared pieces** are in `src/panels/parts.tsx` and `src/data/shownDate.ts`. 28 Classic pages gave the same
+  HTML before and after, apart from request times.
+- **The recorded API answers were recorded again,** because the backend changed. Only ids, times and durations differ. A
+  test helper that failed for one recording in sixteen was corrected.
+- **No test notices these yet, so the War Room needs its own:** a room opened with no agent in it; an agent without a
+  desk, or furniture in the doorway; a panel without its error state; a lazily loaded panel whose file name does not end
+  in `Panel`; an agent that works for another agent's request, or never shows that its own failed; a schema missing from
+  the contract tests; a wall screen without its text.
+- **Gate:** type, lint and format checks clean; 928 unit, component and contract tests pass, with `src/api` and `src/domain`
+  at their 100% limit; all 123 browser tests pass, without the picture comparison, because the reference pictures are
+  the owner's Mac's; first load 209.9 of 250 KB.
 
 ## 8. The War Room (M4)
 

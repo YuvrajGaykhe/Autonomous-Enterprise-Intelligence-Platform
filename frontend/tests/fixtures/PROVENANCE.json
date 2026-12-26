@@ -1,6 +1,6 @@
 {
-  "recorded_at": "2026-12-25T21:47:57.556Z",
-  "commit": "ea11db1912157d8f93ec2e81fcda2270f3d5f995",
+  "recorded_at": "2026-12-26T08:46:34.321Z",
+  "commit": "e1c6b53542bb85a7c80c6ae7e71c205638a443ec",
   "backend_paths": [
     "app",
     "config",
@@ -10,7 +10,7 @@
   ],
   "backend_paths_clean": true,
   "database": "ai_ceo_layer1_frontend_e2e",
-  "database_revision": "070e4968a497",
+  "database_revision": "5d39d5ba6828",
   "as_of": "2026-09-18",
   "source_system": "csv_demo",
   "api_version": "0.1.0",
@@ -30,8 +30,8 @@
     ],
     "ingestion.json": [
       "GET /api/v1/ingestion/runs?limit=500&offset=0 200",
-      "GET /api/v1/ingestion/runs/284f6feb-eefd-4274-8602-e25a0169621b 200",
-      "GET /api/v1/ingestion/runs/284f6feb-eefd-4274-8602-e25a0169621b/errors?limit=500&offset=0 200"
+      "GET /api/v1/ingestion/runs/50e49800-3622-4b94-8b0b-82900734a640 200",
+      "GET /api/v1/ingestion/runs/50e49800-3622-4b94-8b0b-82900734a640/errors?limit=500&offset=0 200"
     ],
     "entities.json": [
       "GET /api/v1/entities/organizations?limit=500&offset=0 200",
@@ -49,14 +49,14 @@
       "GET /api/v1/risk/assessments?as_of=2026-09-18&limit=500&offset=0 200"
     ],
     "assessment-details.json": [
-      "GET /api/v1/risk/assessments/b320b847-1f6c-42a7-ac31-367b216291c8 200",
-      "GET /api/v1/risk/assessments/c87fd0d6-0c17-47f0-8e24-69d5a19699d4 200",
-      "GET /api/v1/risk/assessments/22671ee4-e8d1-4271-b3bd-45a1c2f84639 200"
+      "GET /api/v1/risk/assessments/0152d980-087f-46a3-b769-312d57714bbd 200",
+      "GET /api/v1/risk/assessments/feee39e3-f63d-442b-8133-2dae0bf2b23e 200",
+      "GET /api/v1/risk/assessments/8a7ad7f6-8812-46b2-8afd-ae6e2bac1b88 200"
     ],
     "decisions.json": [
-      "GET /api/v1/risk/briefs/0d442cb1-2146-4ba3-849e-46767680dbdf/decisions 200",
-      "GET /api/v1/risk/briefs/ffb8580a-e9f4-480b-97f3-f292c66309d9/decisions 200",
-      "GET /api/v1/risk/briefs/e4481cba-cffc-45b7-add6-bc64055014ce/decisions 200"
+      "GET /api/v1/risk/briefs/5e784c38-3650-49ab-a8d6-4885fbafc76b/decisions 200",
+      "GET /api/v1/risk/briefs/024af90c-aab4-4858-86d6-4e293b4e4210/decisions 200",
+      "GET /api/v1/risk/briefs/4dae9b07-a7b1-4c57-98bb-e72a77d27b65/decisions 200"
     ],
     "pipeline.json": [
       "GET /api/v1/pipeline/view?as_of=2026-09-18&source_system=csv_demo 200",
@@ -73,32 +73,32 @@
       "GET /api/v1/accounts/CUST-007 422"
     ],
     "decision-flow.json": [
-      "POST /api/v1/risk/briefs/0d442cb1-2146-4ba3-849e-46767680dbdf/decision 201",
-      "POST /api/v1/risk/briefs/0d442cb1-2146-4ba3-849e-46767680dbdf/decision 409",
-      "POST /api/v1/risk/briefs/0d442cb1-2146-4ba3-849e-46767680dbdf/decision 409",
-      "POST /api/v1/risk/briefs/0d442cb1-2146-4ba3-849e-46767680dbdf/decision 409",
-      "POST /api/v1/risk/briefs/0d442cb1-2146-4ba3-849e-46767680dbdf/decision 422",
-      "POST /api/v1/risk/briefs/0d442cb1-2146-4ba3-849e-46767680dbdf/decision 201",
-      "POST /api/v1/risk/briefs/0d442cb1-2146-4ba3-849e-46767680dbdf/decision 409",
-      "GET /api/v1/risk/briefs/0d442cb1-2146-4ba3-849e-46767680dbdf/decisions 200",
+      "POST /api/v1/risk/briefs/5e784c38-3650-49ab-a8d6-4885fbafc76b/decision 201",
+      "POST /api/v1/risk/briefs/5e784c38-3650-49ab-a8d6-4885fbafc76b/decision 409",
+      "POST /api/v1/risk/briefs/5e784c38-3650-49ab-a8d6-4885fbafc76b/decision 409",
+      "POST /api/v1/risk/briefs/5e784c38-3650-49ab-a8d6-4885fbafc76b/decision 409",
+      "POST /api/v1/risk/briefs/5e784c38-3650-49ab-a8d6-4885fbafc76b/decision 422",
+      "POST /api/v1/risk/briefs/5e784c38-3650-49ab-a8d6-4885fbafc76b/decision 201",
+      "POST /api/v1/risk/briefs/5e784c38-3650-49ab-a8d6-4885fbafc76b/decision 409",
+      "GET /api/v1/risk/briefs/5e784c38-3650-49ab-a8d6-4885fbafc76b/decisions 200",
       "GET /api/v1/risk/briefs/00000000-0000-4000-8000-000000000000 404",
       "GET /api/v1/risk/briefs/00000000-0000-4000-8000-000000000000/decisions 404",
       "GET /api/v1/risk/assessments/00000000-0000-4000-8000-000000000000 404"
     ],
     "auto-run.json": [
       "POST /api/v1/risk/assessments 201",
-      "GET /api/v1/risk/assessments/dd2f9470-153a-4173-8de0-560febbcc26f 200",
+      "GET /api/v1/risk/assessments/97cf138d-76bc-4d25-b1b6-2d8da9ca2878 200",
       "GET /api/v1/risk/assessments?as_of=2026-08-27&limit=500&offset=0 200",
       "POST /api/v1/risk/assessments 422"
     ],
     "briefs.json": [
-      "GET /api/v1/risk/briefs/0d442cb1-2146-4ba3-849e-46767680dbdf 200",
-      "GET /api/v1/risk/briefs/ffb8580a-e9f4-480b-97f3-f292c66309d9 200",
-      "GET /api/v1/risk/briefs/e4481cba-cffc-45b7-add6-bc64055014ce 200",
-      "GET /api/v1/risk/briefs/d8350ab5-3b53-4627-98a0-9ddc65ecb958 200",
-      "GET /api/v1/risk/briefs/9e26708b-1af2-4fa4-ba90-ef3e40540e5f 200",
-      "GET /api/v1/risk/briefs/3f97bb4e-2e70-4ff8-a99f-806db4850da2 200",
-      "GET /api/v1/risk/briefs/5e4f2a11-248e-40a3-bb80-2a480a731abb 200"
+      "GET /api/v1/risk/briefs/5e784c38-3650-49ab-a8d6-4885fbafc76b 200",
+      "GET /api/v1/risk/briefs/024af90c-aab4-4858-86d6-4e293b4e4210 200",
+      "GET /api/v1/risk/briefs/4dae9b07-a7b1-4c57-98bb-e72a77d27b65 200",
+      "GET /api/v1/risk/briefs/c5e62a1c-dcff-4a9f-93d6-b99e2bafe5b8 200",
+      "GET /api/v1/risk/briefs/e6eafb7d-2dd9-4783-8dba-5a1b45de0a06 200",
+      "GET /api/v1/risk/briefs/c58b37b6-4b7c-4ff1-9950-84614370fa7c 200",
+      "GET /api/v1/risk/briefs/7f1c57fe-bbf5-4eec-9d15-00fb3e842527 200"
     ],
     "ingestion-run.json": [
       "POST /api/v1/ingestion/runs 201"

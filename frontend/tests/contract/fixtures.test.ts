@@ -57,7 +57,7 @@ const PAYLOAD_HASHES = {
   'CUST-025': '08c99ced40996611c8f7bb4ea48e918fabe0e9cd68390122d0f86faa50738770',
   'CUST-036': 'a6240ac1edd4890724568adc7a8bd8f99add305638b9dcb179429ae67d06b637',
 } as const;
-const MIGRATION_HEAD = '070e4968a497';
+const MIGRATION_HEAD = '5d39d5ba6828';
 const GOLDEN_BRIEF = 'tests/golden/vs01_cust007_brief.txt';
 
 const UUID = '[0-9a-f-]{36}';
