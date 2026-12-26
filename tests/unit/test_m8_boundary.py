@@ -35,7 +35,7 @@ no-executor boundary is checked structurally:
                        transaction. Each POST owns one `with sessions() as
                        session, session.begin()` inside a try whose handlers
                        sit outside it; each GET reads one read_snapshot. It
-                       handles exactly §0.7.9's five exceptions, never commits,
+                       handles exactly §0.7.9's six exceptions, never commits,
                        rolls back or logs, and names no ORM model (§0.7.8).
     Schemas            schemas.py imports no Layer 2 package.
     No executor        §0.7.11's static first-party closure from the five Layer
@@ -65,6 +65,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import pytest
+from slice_grants import later_importers
 
 import app.persistence.models  # noqa: F401 -- registers every mapper for ORM_MODELS
 from app.core.database import Base
@@ -158,7 +159,8 @@ M8_SCHEMA_NAMES = frozenset({
     "DecisionRequest", "DecisionResponse", "DecisionHistoryResponse",
 })
 #: §0.7.4's row for app/api/v1/risk.py, with T-M8-10's two app.intelligence
-#: names. `__future__` admits `annotations` only: the compiler directive every
+#: names and the one app.decisions name that §0.7.9 maps since 2026-12-25.
+#: `__future__` admits `annotations` only: the compiler directive every
 #: route module under app/api carries (the owner's Q1 ruling, 2026-09-26).
 ROUTE_GRANTS: Grants = {
     "__future__": frozenset({"annotations"}),
@@ -171,6 +173,7 @@ ROUTE_GRANTS: Grants = {
     "app.api.dependencies": frozenset({"get_sessions", "read_snapshot"}),
     "app.api.errors": frozenset({"ApiError", "ErrorCode", "ErrorResponse"}),
     "app.api.v1.schemas": M8_SCHEMA_NAMES,
+    "app.decisions": frozenset({"UnresolvableConflictError"}),
     "app.decisions.assessment": frozenset({"run_assessment"}),
     "app.decisions.approval": None,
     "app.decisions.payload": frozenset({"payload_citations"}),
@@ -198,11 +201,12 @@ TRANSACTION = ["sessions() as session", "session.begin()"]
 SNAPSHOT = ["read_snapshot(sessions) as session"]
 #: The domain operations a POST runs inside its transaction.
 DOMAIN_CALLS = {"run_assessment", "record_decision"}
-#: §0.7.9: the five exceptions the route maps. Every other one is the existing
+#: §0.7.9: the six exceptions the route maps. Every other one is the existing
 #: handler's 500. This is additive to F1's no-broad-except rule, which stands
-#: unchanged (the owner's Q4 ruling, 2026-09-26).
-MAPPED_EXCEPTIONS = {"UnknownCustomerError", "ScopeResolutionError", "UnknownBriefError",
-                     "PayloadHashConflictError", "DecisionConflictError"}
+#: unchanged (the owner's Q4 ruling, 2026-09-26; the sixth, UnresolvableConflictError,
+#: is the owner's decision of 2026-12-25).
+MAPPED_EXCEPTIONS = {"UnknownCustomerError", "ScopeResolutionError", "UnresolvableConflictError",
+                     "UnknownBriefError", "PayloadHashConflictError", "DecisionConflictError"}
 
 ORM_MODELS = {mapper.class_.__name__ for mapper in Base.registry.mappers}
 
@@ -222,8 +226,8 @@ OUTBOUND_MODULES = ("httpx", "requests", "aiohttp", "urllib3", "urllib.request",
 #:   normalization pipeline and app.core.config's settings model.
 #: - pydantic_settings: app.core.config's Settings, from which app.core.database
 #:   reads the database URL.
-#: - yaml: the configuration that M1 (app.intelligence.config), M6
-#:   (app.decisions.policy) and Layer 1's normalization load, with safe_load only.
+#: - yaml: the configuration that app.intelligence.rules_file reads for M1 and M6, and
+#:   that Layer 1's normalization loads, with the safe loader only.
 THIRD_PARTY_EXEMPTIONS = frozenset({"sqlalchemy", "pydantic", "pydantic_settings", "yaml"})
 
 
@@ -702,7 +706,7 @@ def _transaction_shape_violations(tree: ast.Module) -> list[str]:
 
 
 def _route_handler_violations(tree: ast.AST) -> list[str]:
-    """§0.7.9 (the owner's Q4 ruling): the route handles exactly its five mapped exceptions, by name."""
+    """§0.7.9 (the owner's Q4 ruling): the route handles exactly its six mapped exceptions, by name."""
     found, handled = [], set()
     for node in ast.walk(tree):
         if isinstance(node, ast.ExceptHandler):
@@ -715,7 +719,7 @@ def _route_handler_violations(tree: ast.AST) -> list[str]:
                 if _dotted(one) not in MAPPED_EXCEPTIONS:
                     found.append(f"{node.lineno}: catches {ast.unparse(one)}")
     if handled != MAPPED_EXCEPTIONS:
-        found.append(f"handles {sorted(handled)}, not the five mapped exceptions")
+        found.append(f"handles {sorted(handled)}, not the six mapped exceptions")
     return found
 
 
@@ -879,6 +883,8 @@ ROUTE = (
     "        raise ApiError(422, 'CUSTOMER_NOT_FOUND', 'unknown') from None\n"
     "    except ScopeResolutionError:\n"
     "        raise ApiError(422, 'SCOPE_UNRESOLVED', 'unresolved') from None\n"
+    "    except UnresolvableConflictError:\n"
+    "        raise ApiError(409, 'CONFLICT_UNRESOLVED', 'no rule') from None\n"
     "    return results\n"
     "\n"
     "\n"
@@ -1196,6 +1202,9 @@ REINTRODUCTIONS: list[tuple[str, Callable[[ast.Module], list[str]], str]] = [
     ("the route takes more of the run than its entry point",
      _route_import_violations,
      "from app.decisions.assessment import AssessmentResult\n"),
+    ("the route takes more of M6 than the exception it maps",
+     _route_import_violations,
+     "from app.decisions import reconcile\n"),
     ("the route takes the payload hash",
      _route_import_violations,
      "from app.decisions.payload import payload_hash\n"),
@@ -1271,13 +1280,17 @@ REINTRODUCTIONS: list[tuple[str, Callable[[ast.Module], list[str]], str]] = [
                  "    except UnknownCustomerError:\n"
                  "        raise ApiError(422, 'CUSTOMER_NOT_FOUND', 'unknown') from None\n"
                  "    except ScopeResolutionError:\n"
-                 "        raise ApiError(422, 'SCOPE_UNRESOLVED', 'unresolved') from None\n",
+                 "        raise ApiError(422, 'SCOPE_UNRESOLVED', 'unresolved') from None\n"
+                 "    except UnresolvableConflictError:\n"
+                 "        raise ApiError(409, 'CONFLICT_UNRESOLVED', 'no rule') from None\n",
                  "    with sessions() as session, session.begin():\n        try:\n"
                  "            results = run_assessment(session, as_of=body.as_of)\n"
                  "        except UnknownCustomerError:\n"
                  "            raise ApiError(422, 'CUSTOMER_NOT_FOUND', 'unknown') from None\n"
                  "        except ScopeResolutionError:\n"
-                 "            raise ApiError(422, 'SCOPE_UNRESOLVED', 'unresolved') from None\n")),
+                 "            raise ApiError(422, 'SCOPE_UNRESOLVED', 'unresolved') from None\n"
+                 "        except UnresolvableConflictError:\n"
+                 "            raise ApiError(409, 'CONFLICT_UNRESOLVED', 'no rule') from None\n")),
     ("a POST keeps the failure as the cause",
      _transaction_shape_violations,
      _route_with("'unknown') from None\n", "'unknown')\n")),
@@ -1316,10 +1329,17 @@ REINTRODUCTIONS: list[tuple[str, Callable[[ast.Module], list[str]], str]] = [
     ("the route has a bare except",
      _route_handler_violations,
      _route_with("    except DecisionConflictError:\n", "    except:\n")),
-    ("the route stops mapping one of its five exceptions",
+    ("the route maps M6's base error to 409",
+     _route_handler_violations,
+     _route_with("    except UnresolvableConflictError:\n", "    except ReconciliationError:\n")),
+    ("the route stops mapping one of its six exceptions",
      _route_handler_violations,
      _route_with("    except DecisionConflictError:\n"
                  "        raise ApiError(409, 'DECISION_CONFLICT', 'history') from None\n", "")),
+    ("the route stops mapping the conflict no rule applies to",
+     _route_handler_violations,
+     _route_with("    except UnresolvableConflictError:\n"
+                 "        raise ApiError(409, 'CONFLICT_UNRESOLVED', 'no rule') from None\n", "")),
     # risk.py never logs and names no model
     ("the route prints",
      _repository_log_violations,
@@ -1613,7 +1633,8 @@ def test_only_the_risk_route_imports_approval():
              for path in sorted((REPO / directory).rglob("*.py"))]
 
     assert paths
-    assert {entry.split(":", 1)[0] for entry in _approval_importers(paths)} == {
+    later = later_importers("app.decisions.approval")
+    assert {entry.split(":", 1)[0] for entry in _approval_importers(paths)} - later == {
         "app/api/v1/risk.py", "app/accounts/service.py"}
 
 
@@ -1688,7 +1709,7 @@ def test_each_post_owns_one_transaction_and_each_get_reads_one_snapshot():
     assert _transaction_shape_violations(_tree(RISK_ROUTE)) == []
 
 
-def test_the_route_handles_exactly_the_five_mapped_exceptions():
+def test_the_route_handles_exactly_the_six_mapped_exceptions():
     """§0.7.9, additive to F1's rule: anything else reaches the existing 500 handler."""
     assert _route_handler_violations(_tree(RISK_ROUTE)) == []
 

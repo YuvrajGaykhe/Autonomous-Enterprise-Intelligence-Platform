@@ -129,6 +129,10 @@ alembic downgrade -1
 alembic revision --autogenerate -m "describe_the_change"
 ```
 
+A new migration, a new write route or a new API error code is approved in one place, by adding its
+lines to `scripts/product_facts.toml`. The tests refuse one that the file does not list, and a line
+that the product does not have.
+
 > **Warning:** Do not run `docker compose down -v` unless you intend to destroy
 > the PostgreSQL data volume. Use `docker compose down` (without `-v`) for
 > normal stops.
@@ -1124,8 +1128,8 @@ curl 'http://localhost:8000/api/v1/pipeline/view?as_of=2026-09-18'
 #  "citations": [{"kind": "record", "entity": "deals", "id": "DEAL-001", "field": "amount"}, ...]}
 ```
 
-- **Request**: `as_of` is required, because the view never reads a clock. `source_system` is
-  optional (default `csv_demo`), and one view covers one source system.
+- **Request**: `as_of` is required, because the view never reads a clock, and is not before 1900.
+  `source_system` is optional (default `csv_demo`), and one view covers one source system.
 - **What it states**: the open deals as stored now, in total and by currency, stage, owner, expected
   close month, risk band and customer, with their concentration by customer and by owner.
   `weighted` applies the probability the source states for each deal; it is not a prediction.
@@ -1215,6 +1219,7 @@ client-supplied `X-Request-ID` of 1–64 characters `[A-Za-z0-9._-]` is reused):
 | `PAYLOAD_HASH_CONFLICT` | 409 | `payload_hash` does not match the brief's decision payload (`details.reason` says which check failed) |
 | `DECISION_CONFLICT` | 409 | The decision does not extend the brief's history: `supersedes_id` must name its current head (`details.reason`) |
 | `FX_RATE_MISSING` | 409 | The rate set holds no rate for a currency of an open deal (`details` lists every such currency and the `rate_set_version`) |
+| `CONFLICT_UNRESOLVED` | 409 | `POST /risk/assessments` met a conflict between Support and Sales that no policy rule applies to. The whole run stops and stores nothing (`details` names the `customer_source_id`, the deal as `object_ref`, the `actions` in conflict and the `rule_id` that does not apply) |
 | `INTERNAL_ERROR` | 500 | Unexpected failure; the message is generic and details are never exposed |
 
 Rejected requests (`422`, `SOURCE_MISCONFIGURED`) create no run. A system failure during a run
@@ -1261,14 +1266,14 @@ Run everything:
 make test
 ```
 
-`make test` runs `pytest` over `tests/`, which is 11247 tests in four layers
+`make test` runs `pytest` over `tests/`, which is 11531 tests in four layers
 (spec Section 15). The layers differ in what they need, so select them by path:
 
 | Layer | Command | Tests | Needs |
 |---|---|---|---|
-| Unit | `pytest tests/unit` | 9182 | nothing |
+| Unit | `pytest tests/unit` | 9436 | nothing |
 | Connector contract | `pytest tests/contract` | 185 | nothing |
-| Database integration | `pytest tests/integration` | 1690 | PostgreSQL |
+| Database integration | `pytest tests/integration` | 1720 | PostgreSQL |
 | End-to-end | `pytest tests/e2e` | 190 | PostgreSQL |
 
 The unit and contract layers run with no database at all: the contract suite
@@ -1380,7 +1385,7 @@ dataset, step A–C reports how many records it found and steps E–F report `NO
 | Validation | The bad fixture produces structured errors and quarantine | `validation`: `PARTIAL_SUCCESS`, structured errors readable at `GET /ingestion/runs/{id}/errors`, and every non-rejected fixture row still queryable |
 | API | Canonical records are queryable with pagination | `api_query`: `limit`/`offset` are echoed, `total` is stable across pages and pages do not overlap |
 | Safety | No source write operations are executed | `read_only`: all 14 committed source files are byte-identical (SHA-256) after the scenario. Structurally: no connector exposes a write method, no connector module names a mutating HTTP verb, and the live mock source records only `GET` (`tests/contract/`) |
-| Tests | All required automated tests pass | `make test` — 11247 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
+| Tests | All required automated tests pass | `make test` — 11531 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
 | Reproducibility | A clean rebuild reproduces the same demo behaviour | Step O: `make docker-down && make docker-build && make docker-up`, then run the command again. The dataset regenerates byte-identically, canonical ids are UUID5 of the source identity, and record hashes cover normalized business fields only |
 | Documentation | The README enables a new developer to run Layer 1 | [Prerequisites](#prerequisites) → [Environment Setup](#environment-setup) → [Running with Docker Compose](#running-with-docker-compose) or [Running Locally](#running-locally-without-docker) → [Ingestion Commands](#ingestion-commands) → [API Usage Examples](#api-usage-examples) → [Test Commands](#test-commands) |
 
@@ -1472,14 +1477,14 @@ fails, so one failure hides no other.
 
 | Check | Name | Passes when |
 |---|---|---|
-| A27.1 | `clean_dataset` | The empty acceptance database is at the one head; `POST /api/v1/ingestion/runs` with no entity filter answers `SUCCESS` with 233 fetched and 0 rejected, then `NOOP`; the seven canonical counts are 1, 24, 50, 44, 22, 80 and 12 |
+| A27.1 | `clean_dataset` | The empty acceptance database is at the one head; `POST /api/v1/ingestion/runs` with no entity filter answers `SUCCESS` with 233 fetched and 0 rejected, then `NOOP`; the seven canonical counts are 1, 24, 50, 44, 22, 80 and 12; the five tables VS-01 added are as it built them, unless a migration approved in `scripts/product_facts.toml` changes them |
 | A27.1b | `pinned_fingerprint` | A deliberately mismatched fingerprint is refused before anything is written; the run pinned to the fingerprint in `config/intelligence/risk_rules.yaml` then assesses all 50 customers and writes 3 briefs |
 | A27.2 | `single_escalation` | 50 assessments; CUST-007 alone is `CRITICAL` and executive-worthy |
 | A27.3 | `brief_facts` | CUST-007's brief has the measured payload hash, a narrative byte-identical to `tests/golden/vs01_cust007_brief.txt`, status `DRAFT`, decision status `PENDING`, 36 citations and the ten facts of §A27.3 |
 | A27.4 | `no_active_project` | The payload and the narrative both state that CUST-007 has no active project |
 | A27.5 | `conflict_and_dissent` | One conflict over DEAL-001, resolved by CONF-001 at policy version 1 for `PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED`, with `ACCELERATE_DEAL_CLOSE` kept as dissent with its three citations |
 | A27.6 | `citations_resolve` | Every citation of every assessment and brief resolves against the records the API serves, and the three cited spans read back their exact phrases |
-| A27.9 | `approval_boundary` | `REJECTED` is recorded; a second decision without `supersedes_id` is refused with `409 DECISION_CONFLICT` and writes nothing; `APPROVED` superseding it is recorded; the history is the two in chain order; the brief stays `DRAFT`; the table refuses `UPDATE` and `DELETE`; the API publishes exactly three writes and six risk routes |
+| A27.9 | `approval_boundary` | `REJECTED` is recorded; a second decision without `supersedes_id` is refused with `409 DECISION_CONFLICT` and writes nothing; `APPROVED` superseding it is recorded; the history is the two in chain order; the brief stays `DRAFT`; the table refuses `UPDATE` and `DELETE`; the API publishes VS-01's three writes, no write that `scripts/product_facts.toml` does not approve, and exactly six risk routes |
 | A27.8 | `determinism` | The identical re-run answers `200` with identical hashes and writes nothing; after one extra ticket (`tests/fixtures/vs01/unresolved_ticket/`) the pinned run is refused and the unpinned route answers `201` with 50 new assessments |
 | A27.7 | `named_tests` | The §A25 proof corpus, the named tests 1–14 and 13b including `doc005_leave_out`, passes with nothing failed or skipped |
 | A27.10 | `regression` | Only with `--with-tests`: the full suite passes with nothing skipped, `app/` coverage is 100%, ruff and mypy report their baseline counts, the secret scan reports 0 and there is one head |

@@ -19,11 +19,13 @@ import ast
 import asyncio
 import copy
 import importlib.util
+import os
 import re
 import subprocess
 import sys
 import types
 import uuid
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,6 +33,7 @@ from typing import Any
 
 import httpx
 import pytest
+from fastapi import FastAPI
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError, OperationalError
 
@@ -173,6 +176,7 @@ class World:
                                      "risk_assessments", "risk_briefs", "brief_decisions"), 0)
         self.heads = ("070e4968a497",)
         self.current = ("070e4968a497",)
+        self.shapes = dict(vs01.OWN_TABLES)
         self.computed = PIN
         self.transactions: list[str] = []
         self.executed: list[str] = []
@@ -391,6 +395,17 @@ class StubClient:
         return self.world.request(method, path, **kwargs)
 
 
+@pytest.fixture(autouse=True)
+def page_of_the_fake_world(monkeypatch) -> None:
+    """The fake world is the product as VS-01 left it, so it is compared with the approval page
+    as VS-01 left it: a later slice's approved write or migration is not in this world."""
+    facts, ids = vs01.product_facts, [one["id"] for one in vs01.product_facts.MIGRATIONS]
+    monkeypatch.setattr(facts, "WRITES", tuple(
+        one for one in facts.WRITES if tuple(one["route"].split(" ")) in vs01.WRITES))
+    monkeypatch.setattr(facts, "MIGRATIONS",
+                        facts.MIGRATIONS[:ids.index(vs01.EXPECTED_HEAD) + 1])
+
+
 @pytest.fixture
 def world(monkeypatch) -> World:
     world = World()
@@ -398,6 +413,7 @@ def world(monkeypatch) -> World:
     monkeypatch.setattr(vs01, "row_counts", world.row_counts)
     monkeypatch.setattr(vs01, "current_heads", lambda sessions: world.current)
     monkeypatch.setattr(vs01, "script_heads", lambda: world.heads)
+    monkeypatch.setattr(vs01, "table_shapes", lambda sessions: world.shapes)
     monkeypatch.setattr(vs01, "run_assessment", world.run_assessment)
     monkeypatch.setattr(vs01, "run_ingestion", world.run_ingestion)
     monkeypatch.setattr(vs01, "build_connector", lambda source, **kwargs: object())
@@ -529,6 +545,7 @@ def test_two_worlds_with_different_uuids_print_identical_reports(monkeypatch):
         monkeypatch.setattr(vs01, "row_counts", world.row_counts)
         monkeypatch.setattr(vs01, "current_heads", lambda sessions: world.current)
         monkeypatch.setattr(vs01, "script_heads", lambda: world.heads)
+        monkeypatch.setattr(vs01, "table_shapes", lambda sessions: world.shapes)
         monkeypatch.setattr(vs01, "run_assessment", world.run_assessment)
         monkeypatch.setattr(vs01, "run_ingestion", world.run_ingestion)
         monkeypatch.setattr(vs01, "build_connector", lambda source, **kwargs: object())
@@ -561,7 +578,11 @@ def test_a27_1_posts_the_unfiltered_ingestion_twice(world):
 
 @pytest.mark.parametrize("change, message", [
     (lambda w: setattr(w, "heads", ("aaa", "bbb")), "has heads aaa, bbb, not 070e4968a497"),
+    (lambda w: setattr(w, "heads", ("8bfd73b6af60",)), "has heads 8bfd73b6af60, not 070e4968a497"),
     (lambda w: setattr(w, "current", ("8bfd73b6af60",)), "the database is at 8bfd73b6af60"),
+    (lambda w: w.shapes.update(brief_decisions="0"),
+     "a migration after 070e4968a497 changed VS-01's brief_decisions, and no approved migration"),
+    (lambda w: w.shapes.pop("risk_briefs"), "changed VS-01's risk_briefs, and no approved"),
     (lambda w: setattr(w, "current", ()), "the database is at no revision"),
     (lambda w: w.counts.update(customers=52, deals=46),
      "the database is not empty before the scenario: customers 52, deals 46"),
@@ -577,6 +598,28 @@ def test_a27_1_fails_on_the_first_state_that_differs(world, change, message):
     change(world)
 
     failed(run(world), "clean_dataset", message)
+
+
+def test_a27_1_accepts_a_later_migration_and_reports_its_head(world, monkeypatch):
+    world.heads = world.current = ("later",)
+    later = SimpleNamespace(walk_revisions=lambda base, head: [
+        SimpleNamespace(revision=one) for one in ("later", "070e4968a497", "0001")])
+    monkeypatch.setattr(vs01, "ScriptDirectory", SimpleNamespace(from_config=lambda _: later))
+
+    found = check(run(world), "clean_dataset")
+
+    assert found.outcome is Outcome.PASS and "; head later; " in found.detail, found
+
+
+@pytest.mark.parametrize("changed, outcome", [("brief_decisions", Outcome.PASS),
+                                              ("risk_briefs", Outcome.FAIL)])
+def test_a27_1_lets_a_vs01_table_change_only_where_an_approved_migration_says_so(
+        world, monkeypatch, changed, outcome):
+    later = {"id": "later", "adds": [], "changes": ["brief_decisions"]}
+    monkeypatch.setattr(vs01.product_facts, "MIGRATIONS", (*vs01.product_facts.MIGRATIONS, later))
+    world.shapes[changed] = "0"
+
+    assert check(run(world), "clean_dataset").outcome is outcome
 
 
 def test_a27_1_fails_when_the_ingestion_route_refuses(world):
@@ -1019,8 +1062,12 @@ def test_a27_9_fails_when_a_refused_statement_changes_counts(world):
 
 @pytest.mark.parametrize("path, methods, message", [
     ("/api/v1/risk/briefs/{brief_id}/execute", {"post": {}},
-     "(vi) the API publishes 4 non-GET operations"),
-    (vs01.DECISIONS, {"get": {}, "delete": {}}, "(vi) the API publishes 4 non-GET operations"),
+     "(vi) POST /api/v1/risk/briefs/{brief_id}/execute: a write that nobody has approved"),
+    (vs01.DECISIONS, {"get": {}, "delete": {}},
+     f"(vi) DELETE {vs01.DECISIONS}: a write that nobody has approved"),
+    ("/api/v1/health", {"get": {}, "head": {}},
+     "(vi) HEAD /api/v1/health: a write that nobody has approved"),
+    (vs01.DECISION, {}, "(vi) the API does not publish the three writes of 0.7.14"),
     ("/api/v1/risk/summary", {"get": {}}, "(vi) the API publishes 7 risk operations"),
 ])
 def test_a27_9_fails_when_anything_else_is_executable(world, path, methods, message):
@@ -1313,11 +1360,14 @@ def test_a_passing_run_sends_exactly_the_three_writes_and_only_relative_paths(wo
     assert all(path.startswith("/") for _, path, _ in world.calls)
 
 
-def test_the_client_is_built_as_httpx_client_on_the_served_base_url():
+def test_the_client_keeps_no_connection_and_reads_no_proxy_from_the_environment():
     (call,) = _calls(SOURCE_TREE, "httpx.Client")
+    (use,) = _calls(SOURCE_TREE, "loopback_client")
 
     assert {keyword.arg: ast.unparse(keyword.value) for keyword in call.keywords} == {
-        "base_url": "base_url", "timeout": "args.timeout"}
+        "base_url": "base_url", "timeout": "timeout", "trust_env": "False",
+        "limits": "httpx.Limits(max_keepalive_connections=0)"}
+    assert [ast.unparse(argument) for argument in use.args] == ["base_url", "args.timeout"]
 
 
 # ---------------------------------------------------------------------------
@@ -1457,6 +1507,7 @@ OTHER_IMPORTS = {
     ("app.core.logging", "resolve_format"), ("app.core.logging", "resolve_level"),
     ("app.ingestion.orchestrator", "IngestionRequest"),
     ("app.ingestion.orchestrator", "run_ingestion"), ("app.main", "create_app"),
+    ("scripts", "product_facts"),
 }
 
 
@@ -1787,6 +1838,51 @@ def test_a_configured_database_the_guard_refuses_exits_two(configured_url, monke
     assert "refusing acceptance database" in capsys.readouterr().err
 
 
+SECRET = "hunter2"
+#: What cannot be a PostgreSQL URL, and what is said of it.
+MALFORMED = [
+    (f"not a url {SECRET}", "is not valid (ArgumentError)"),
+    (f"postgresql://user:{SECRET}@host:port/db", "is not valid (ValueError)"),
+    (f"postgresql://user@host:{SECRET}/db", "is not valid (ValueError)"),
+    (f"mysql://user:{SECRET}@host/db", "does not name a PostgreSQL database"),
+    (f"{SECRET}://user:{SECRET}@host/db", "does not name a PostgreSQL database"),
+    (f"postgresql+{SECRET}://user:{SECRET}@host/db", "cannot be loaded (NoSuchModuleError)"),
+    (f"postgresql:///user:{SECRET}@host/db", "refusing acceptance database"),
+    (f"postgresql://localhost/{SECRET.ljust(59, 'a')}", "refusing acceptance database"),
+]
+
+
+@pytest.mark.parametrize("configured_url, message", MALFORMED)
+def test_a_malformed_url_exits_two_and_is_never_repeated(configured_url, message, monkeypatch,
+                                                         capsys):
+    Refuse(monkeypatch, *ENVIRONMENT_STEPS)
+    monkeypatch.setattr(vs01, "get_settings", lambda: SimpleNamespace(
+        app_log_level="INFO", log_format="json", effective_database_url=configured_url))
+
+    assert vs01.main([]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert message in captured.err and len(captured.err.splitlines()) == 1
+    assert SECRET not in captured.err
+
+
+@pytest.mark.parametrize("environment, message", [
+    ({"DATABASE_URL": MALFORMED[0][0]}, "is not valid (ArgumentError)"),
+    ({"DATABASE_URL": MALFORMED[2][0]}, "is not valid (ValueError)"),
+    ({"DATABASE_URL": MALFORMED[3][0]}, "does not name a PostgreSQL database"),
+    ({"DATABASE_URL": "", "POSTGRES_PORT": SECRET}, "the settings are invalid (ValidationError)"),
+])
+def test_the_command_itself_exits_two_where_importing_the_application_would_raise(environment,
+                                                                                  message):
+    """app.main builds an engine when it is imported, before main() can refuse anything."""
+    completed = subprocess.run([sys.executable, str(SCRIPT)], cwd=REPO, text=True, check=False,
+                               capture_output=True, env={**os.environ, **environment})
+
+    assert (completed.returncode, completed.stdout) == (2, "")
+    assert message in completed.stderr and len(completed.stderr.splitlines()) == 1
+    assert SECRET not in completed.stderr
+
+
 # -- Isolation (R-M9-1) -----------------------------------------------------
 
 
@@ -1849,7 +1945,7 @@ class Environment:
         yield "http://127.0.0.1:49152"
 
     @contextmanager
-    def client(self, *, base_url, timeout):
+    def client(self, *, base_url, timeout, trust_env, limits):
         self.events.append(("client", base_url))
         yield SimpleNamespace(base_url=base_url)
 
@@ -1969,6 +2065,60 @@ def test_serving_answers_on_the_loopback_socket_and_stops_afterwards():
 
     with pytest.raises(httpx.ConnectError), httpx.Client(base_url=base_url, timeout=1) as client:
         client.get("/")
+
+
+def _failing_app() -> FastAPI:
+    application = FastAPI()
+
+    @application.get("/fails")
+    def fails() -> None:
+        raise RuntimeError("unhandled")
+
+    @application.get("/works")
+    def works() -> str:
+        return "served"
+
+    return application
+
+
+def test_requests_after_an_unhandled_error_are_answered_every_time():
+    """The server drops the connection of a request that raised. A client that pooled it fails
+    the request after it, by timing; this one opens a connection for each request."""
+    with vs01.serving(_failing_app(), 10) as base_url, \
+            vs01.loopback_client(base_url, 5) as client:
+        answers = [client.get(path).status_code for _ in range(40)
+                   for path in ("/fails", "/works")]
+
+    assert answers == [500, 200] * 40
+
+
+def test_a_configured_proxy_never_sees_a_request(monkeypatch):
+    with contextmanager(_refusing_proxy)() as proxy:
+        for name in ("HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
+            monkeypatch.setenv(name, proxy)
+        for name in ("NO_PROXY", "no_proxy"):
+            monkeypatch.delenv(name, raising=False)
+        with vs01.serving(_failing_app(), 10) as base_url:
+            with httpx.Client(base_url=base_url, timeout=5) as control:
+                assert control.get("/works").status_code == 502, "the control must be proxied"
+            with vs01.loopback_client(base_url, 5) as client:
+                assert client.get("/works").status_code == 200
+
+
+def _refusing_proxy() -> Iterator[str]:
+    """A proxy that answers 502 to everything, so a proxied request is recognised."""
+    async def refuse(scope, receive, send):
+        if scope["type"] == "lifespan":
+            await receive()
+            await send({"type": "lifespan.startup.complete"})
+            await receive()
+            await send({"type": "lifespan.shutdown.complete"})
+            return
+        await send({"type": "http.response.start", "status": 502, "headers": []})
+        await send({"type": "http.response.body", "body": b""})
+
+    with vs01.serving(refuse, 10) as base_url:
+        yield base_url
 
 
 def test_a_server_that_does_not_start_within_the_timeout_is_refused():

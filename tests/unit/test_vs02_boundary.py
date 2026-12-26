@@ -37,10 +37,12 @@ The rows that concern app/fx/:
                        global statement and no mutable module-level state.
     No document text   no Document or SupportTicket model, no repository, and
                        none of app.evidence, app.analysts or app.decisions.
-    Loading            yaml.safe_load is the only YAML entry point, and
-                       nothing is read while a module is imported (A7.3). The
-                       one file is read and nothing is written, listed or
-                       statted (A7.6). Only the loader builds a rate set.
+    Loading            no module names yaml: the loader reads through
+                       app/intelligence/rules_file.py, whose own rows are
+                       below. Nothing is read while a module is imported
+                       (A7.3). The one file is read and nothing is written,
+                       listed or statted (A7.6). Only the loader builds a
+                       rate set.
     The digest         canonical_json and decimal_text are VS-01's, imported
                        and not copied (A7.4).
     Money              MoneyValue is not altered, no module catches
@@ -124,6 +126,18 @@ but measures.py rounds to a quantum, converts or imports the arithmetic
 context, and measures.py receives no band. view.py answers to them as
 aggregation.py does.
 
+The rows that concern app/intelligence/rules_file.py, which reads the rules
+file of all four Layer 2 loaders (A7.3 item 1, amended on 2026-12-25). They
+follow the pipeline's:
+
+    Loading            the safe loader only, and the document checked for a
+                       repeated key first: composed once, then loaded once.
+                       No loader names yaml, and in app/ only Layer 1's six
+                       readers and this module do.
+    Everything else    every rule its two VS-02 callers answer to, since the
+                       reading and its handler were theirs. It imports no
+                       first-party module and is closed name by name.
+
 VS02-M4 adds the route, app/api/v1/pipeline.py, and its response models,
 app/api/v1/pipeline_schemas.py. Its rows are the last part of this file, and
 they complete it:
@@ -135,7 +149,8 @@ they complete it:
                        in no other way (A19 items 5 and 6, A21.1).
     Read-only          the route neither writes nor executes, keeps nothing
                        between requests, and registers one GET. The API's
-                       write operations stay exactly three (A15 item 6).
+                       write operations stay exactly the approved ones (A15
+                       item 6), which tests/unit/test_product_facts.py proves.
     Errors             the route catches a missing rate and nothing else, by
                        the name app.fx.errors gives it (A7.5 item 4).
     Isolation          the route is the one importer of app.pipeline, and of
@@ -151,8 +166,11 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 import pytest
+from slice_grants import later_importers
 
+import app.persistence.models
 from app.normalization.config import default_config
+from scripts import product_facts
 
 pytestmark = pytest.mark.unit
 
@@ -164,6 +182,8 @@ FX_DIR = APP_DIR / "fx"
 #: registers the first.
 ROUTE, SCHEMAS, ROUTER = (
     "app/api/v1/pipeline.py", "app/api/v1/pipeline_schemas.py", "app/api/v1/router.py")
+#: The one module that reads a Layer 2 rules file (A7.3 item 1, amended).
+RULES_FILE, RULES_MODULE = "app/intelligence/rules_file.py", "app.intelligence.rules_file"
 RATES, CONVERT, ERRORS, PACKAGE = (
     "app/fx/rates.py", "app/fx/convert.py", "app/fx/errors.py", "app/fx/__init__.py")
 #: Plan B1: the package's modules, A22.1's three and its __init__.
@@ -177,8 +197,9 @@ FX_EXCLUDED_FIRST_PARTY = ("app.intelligence.signals", "app.intelligence.bands",
                            "app.intelligence.windows")
 #: A22.4 puts the packages VS-01's boundary tests exempt outside its lists:
 #: sqlalchemy, pydantic and yaml. A19 item 5 then takes SQLAlchemy away from
-#: app/fx/, and MD-21 forbids any new dependency.
-FX_ALLOWED_THIRD_PARTY = {"yaml", "pydantic"}
+#: app/fx/, the amended A7.3 item 1 takes yaml, and MD-21 forbids any new
+#: dependency.
+FX_ALLOWED_THIRD_PARTY = {"pydantic"}
 #: The standard-library modules the package imports today. A22.4 leaves the
 #: standard library outside its lists; this closes it for app/fx/, as M8's
 #: closed worlds do for approval.py, so that a thread, a socket, a database
@@ -233,7 +254,9 @@ READS = {"open", "read_text", "read_bytes", "safe_load", "load_rate_set", "defau
          # M3: the band read, the scope and the service itself.
          "read_band_facts", "band_rows", "resolve_scope", "default_risk_rules", "pipeline_view",
          # M4: the snapshot the route reads in.
-         "read_snapshot"}
+         "read_snapshot",
+         # The reader of the rules files, and its first pass over one.
+         "read_rules", "compose"}
 
 Rule = Callable[[ast.Module], list[str]]
 
@@ -491,13 +514,14 @@ def _document_violations(tree: ast.Module) -> list[str]:
 
 
 def _yaml_violations(tree: ast.Module) -> list[str]:
-    """A7.3 item 1: yaml.safe_load only. The module gives its loader and its error, nothing else."""
-    found = [f"{node.lineno}: yaml.{node.attr}" for node in ast.walk(tree)
-             if isinstance(node, ast.Attribute) and _dotted(node.value) == "yaml"
-             and node.attr not in {"safe_load", "YAMLError"}]
-    found += [f"{line}: {module}" + (f".{name}" if name else "")
-              for module, name, line in _imports(tree)
-              if module.split(".")[0] == "yaml" and (module, name) != ("yaml", None)]
+    """A7.3 item 1, amended: a loader names no yaml. It reads through read_rules, by that name."""
+    found = [f"{line}: {module}" + (f".{name}" if name else "")
+             for module, name, line in _imports(tree)
+             if "yaml" in {module.split(".")[0], name}
+             or (RULES_MODULE in {module, f"{module}.{name}"}
+                 and (module, name) != (RULES_MODULE, "read_rules"))]
+    found += [f"{node.lineno}: yaml" for node in ast.walk(tree)
+              if isinstance(node, ast.Name) and node.id == "yaml"]
     return found
 
 
@@ -589,11 +613,7 @@ FORBIDDEN_RELATIONSHIP_NAMES = {
     "source_key_edges", "all_edge_types", "EDGE_SPECS", "spec_for", "order_edges", "EdgeSpec",
     "Neighbourhood", "EscalationPath", "ISOLATED_ENTITIES"}
 #: Plan A21.1 item 4: every ORM model, the model registry and the declarative base.
-MODEL_NAMES = frozenset({
-    "BriefDecision", "ConnectorConfig", "Customer", "Deal", "Document", "DocumentCustomerLink",
-    "Employee", "IngestionCursor", "IngestionError", "IngestionRun", "Organization", "Project",
-    "RiskAssessment", "RiskBrief", "RiskPosition", "SourceRecord", "SupportTicket",
-    "ENTITY_MODELS", "Base"})
+MODEL_NAMES = frozenset({*app.persistence.models.__all__, "ENTITY_MODELS", "Base"})
 
 def _model_name_violations(tree: ast.Module) -> list[str]:
     """A21.1 item 4: no ORM model and no model registry is named, however it is reached."""
@@ -680,7 +700,9 @@ def _absolute(path: str, module: str, name: str | None) -> list[str]:
 
 
 def _outside_importers(sources: dict[str, str]) -> list[str]:
-    return [entry for entry in _fx_importers(sources) if not entry.startswith(FX_IMPORTERS)]
+    later = later_importers("app.fx")
+    return [entry for entry in _fx_importers(sources)
+            if not entry.startswith(FX_IMPORTERS) and entry.split(":")[0] not in later]
 
 
 # ---------------------------------------------------------------------------
@@ -1000,19 +1022,21 @@ FORBIDDEN_EDITS: list[tuple[str, Rule, str]] = [
     ("conversion reaches the document model as an attribute",
      _document_violations,
      _appended(CONVERT, "import app.intelligence.scope\nmodel = app.intelligence.scope.Document\n")),
-    # A7.3: yaml.safe_load only, and nothing read at import
-    ("the file is loaded with the unsafe loader",
-     _yaml_violations, _replaced(RATES, "yaml.safe_load(", "yaml.load(")),
-    ("the file is loaded with full_load",
-     _yaml_violations, _replaced(RATES, "yaml.safe_load(", "yaml.full_load(")),
-    ("every document of the file is loaded",
-     _yaml_violations, _replaced(RATES, "yaml.safe_load(", "yaml.safe_load_all(")),
-    ("the document is composed before it is loaded",
-     _yaml_violations, _appended(RATES, "node = yaml.compose('', Loader=yaml.SafeLoader)\n")),
+    # A7.3: the loader names no yaml, and nothing is read at import. The faults of the
+    # reading itself are planted in the module that reads, in READER_FORBIDDEN_EDITS.
+    ("the loader reads yaml for itself again",
+     _yaml_violations, _appended(RATES, "import yaml\n")),
+    ("the document is composed by the loader",
+     _yaml_violations,
+     _appended(RATES, "import yaml\nnode = yaml.compose('', Loader=yaml.SafeLoader)\n")),
     ("a loader is taken from the yaml module by name",
      _yaml_violations, _appended(RATES, "from yaml import load\n")),
     ("the yaml module is imported under another name",
      _yaml_violations, _appended(RATES, "import yaml.loader\n")),
+    ("the loader takes yaml from the module that reads for it",
+     _yaml_violations, _appended(RATES, "from app.intelligence.rules_file import yaml\n")),
+    ("the loader takes the reader's module whole",
+     _yaml_violations, _appended(RATES, "from app.intelligence import rules_file\n")),
     ("the rate set is loaded when the module is imported",
      _import_time_violations, _appended(RATES, "CURRENT = default_rate_set()\n")),
     ("the file is read when the module is imported",
@@ -1048,11 +1072,8 @@ FORBIDDEN_EDITS: list[tuple[str, Rule, str]] = [
      _appended(CONVERT, "try:\n    pass\nexcept (KeyError, IntelligenceError):\n    pass\n")),
     ("the loader catches everything",
      _handler_violations,
-     _replaced(RATES, "except (yaml.YAMLError, ValueError) as exc:", "except Exception as exc:")),
-    ("the loader catches BaseException",
-     _handler_violations,
-     _replaced(RATES, "except (yaml.YAMLError, ValueError) as exc:",
-               "except BaseException as exc:")),
+     _appended(RATES, "try:\n    pass\nexcept Exception as exc:\n    raise FxConfigError from exc"
+                      "\n")),
     ("a currency mismatch is suppressed without a handler",
      _handler_violations,
      _appended(CONVERT, "from contextlib import suppress\nwith suppress(Exception):\n    pass\n")),
@@ -1060,8 +1081,7 @@ FORBIDDEN_EDITS: list[tuple[str, Rule, str]] = [
      _handler_violations,
      _appended(CONVERT, "from app.intelligence.errors import CurrencyMismatchError\n")),
     ("the loader has a bare except",
-     _handler_violations,
-     _replaced(RATES, "except (yaml.YAMLError, ValueError) as exc:", "except:")),
+     _handler_violations, _appended(RATES, "try:\n    pass\nexcept:\n    pass\n")),
     # A7.1 item 4: MoneyValue is untouched
     ("addition is taught to convert",
      _money_violations, _appended(CONVERT, "MoneyValue.__add__ = lambda left, right: left\n")),
@@ -1249,15 +1269,15 @@ def test_no_fx_module_breaks_a_rule(relative, rule):
 
 
 def test_the_package_imports_what_its_row_grants_and_no_package_beyond_it():
-    """The allow-lists are not vacuous: the package does read M1, the D1 vocabulary and YAML."""
+    """The allow-lists are not vacuous: the package does read M1, the D1 vocabulary and, through
+    M1's reader, the file. It imports no third-party package."""
     imported = {module for relative in FX_MODULES
                 for module, _, _ in _imports(ast.parse(_source(relative)))}
 
     assert {"app.intelligence.contract", "app.intelligence.money", "app.normalization.config",
-            "app.fx.errors", "app.fx.rates", "app.fx.convert"} <= imported
-    assert {"yaml"} <= {module.split(".")[0] for module in imported
-                        if module.split(".")[0] not in {"app"} | sys.stdlib_module_names} <= (
-        FX_ALLOWED_THIRD_PARTY)
+            "app.fx.errors", "app.fx.rates", "app.fx.convert", RULES_MODULE} <= imported
+    assert {module.split(".")[0] for module in imported
+            if module.split(".")[0] not in {"app"} | sys.stdlib_module_names} == set()
     assert {module.split(".")[0] for module in imported
             if module.split(".")[0] in sys.stdlib_module_names} == FX_ALLOWED_STDLIB
 
@@ -1278,11 +1298,11 @@ def test_only_the_loader_builds_a_rate_set():
 
 
 def test_the_loader_reads_one_file_one_way():
-    """One read, as UTF-8, through yaml.safe_load, behind one cache: no locale and no second path."""
+    """One read, through read_rules, behind one cache: no second path. How it reads is the reader's
+    own test."""
     source = _source(RATES)
 
-    assert source.count('read_text(encoding="utf-8")') == source.count("read_text(") == 1
-    assert source.count("yaml.safe_load(") == 1
+    assert source.count("read_rules(") == 1 and source.count("read_text(") == 0
     assert source.count("lru_cache") == source.count("__file__") == 1
 
 
@@ -1300,7 +1320,8 @@ def test_only_the_fx_package_imports_app_fx():
 
     assert importers, "the scan found no importer, so it would pass if app.fx were unused"
     assert _outside_importers(CODE_SOURCES) == []
-    assert {path for path in importers if not path.startswith("app/fx/")} == {
+    assert {path for path in importers if not path.startswith("app/fx/")} - later_importers(
+            "app.fx") == {
         P_AGGREGATION, P_CONFIG, P_MEASURES, P_SERVICE, P_VIEW, ROUTE, ACCEPTANCE, *ACCOUNT_FX}
     assert {"app/main.py", "app/intelligence/money.py", "scripts/vs01_acceptance.py",
             "migrations/env.py"} <= CODE_SOURCES.keys(), "the scan must read what it clears"
@@ -1894,8 +1915,9 @@ def _importers_of(sources: dict[str, str], packages: tuple[str, ...]) -> list[st
 
 def _outside_pipeline_importers(sources: dict[str, str]) -> list[str]:
     """A21's isolation row: who imports app.pipeline from outside it."""
+    later = later_importers("app.pipeline")
     return [entry for entry in _importers_of(sources, ("app.pipeline",))
-            if not entry.startswith(PIPELINE_IMPORTERS)]
+            if not entry.startswith(PIPELINE_IMPORTERS) and entry.split(":")[0] not in later]
 
 
 def _outside_query_importers(sources: dict[str, str]) -> list[str]:
@@ -2138,8 +2160,7 @@ PIPELINE_FORBIDDEN_EDITS: list[tuple[str, Rule, str]] = [
      _pipeline_handler_violations,
      _appended(P_MEASURES, "try:\n    pass\nexcept Exception:\n    pass\n")),
     ("the rules loader has a bare except",
-     _pipeline_handler_violations,
-     _replaced(P_CONFIG, "except (yaml.YAMLError, ValueError) as exc:", "except:")),
+     _pipeline_handler_violations, _appended(P_CONFIG, "try:\n    pass\nexcept:\n    pass\n")),
     ("a missing rate is suppressed without a handler",
      _pipeline_handler_violations,
      _appended(P_AGGREGATION, "from contextlib import suppress\n")),
@@ -2277,7 +2298,8 @@ PIPELINE_FORBIDDEN_EDITS: list[tuple[str, Rule, str]] = [
      _float_violations,
      _appended(P_MEASURES, "def fraction(probability):\n    return float(probability) / 100\n")),
     ("the rules file is loaded with the unsafe loader",
-     _yaml_violations, _replaced(P_CONFIG, "yaml.safe_load(", "yaml.load(")),
+     _yaml_violations,
+     _appended(P_CONFIG, "import yaml\nRULES = yaml.load('', Loader=yaml.Loader)\n")),
     ("the rules are loaded when the module is imported",
      _import_time_violations, _appended(P_CONFIG, "CURRENT = default_pipeline_rules()\n")),
     ("the package loads the rules for its importers",
@@ -3001,7 +3023,7 @@ def test_the_pipeline_imports_what_its_row_grants_and_no_package_beyond_it():
     every = set().union(*imported.values())
 
     assert {"app.fx.convert", "app.fx.rates", "app.intelligence", "app.intelligence.contract",
-            "app.intelligence.money", "app.normalization.config", "app.relationships",
+            "app.intelligence.money", RULES_MODULE, "app.normalization.config", "app.relationships",
             "app.pipeline.aggregation", "app.pipeline.config", "app.pipeline.errors",
             "app.pipeline.facts", "app.pipeline.measures", QUERIES_MODULE,
             "app.pipeline.view", "app.core.logging", "app.fx.errors"} == {
@@ -3012,12 +3034,12 @@ def test_the_pipeline_imports_what_its_row_grants_and_no_package_beyond_it():
         assert [relative for relative, modules in imported.items()
                 if service_only in modules] == [P_SERVICE], service_only
     assert {module.split(".")[0] for module in every
-            if module.split(".")[0] not in {"app"} | sys.stdlib_module_names} == {
-        "yaml", "sqlalchemy"}
+            if module.split(".")[0] not in {"app"} | sys.stdlib_module_names} == {"sqlalchemy"}
     assert [relative for relative, modules in imported.items()
             if any(module.split(".")[0] == "sqlalchemy" for module in modules)] == [
         P_FACTS, P_SERVICE]
-    assert [relative for relative, modules in imported.items() if "yaml" in modules] == [P_CONFIG]
+    assert [relative for relative, modules in imported.items() if RULES_MODULE in modules] == [
+        P_CONFIG]
     assert {module.split(".")[0] for module in every
             if module.split(".")[0] in sys.stdlib_module_names} == SERVICE_ALLOWED_STDLIB
     assert {module.split(".")[0] for relative, modules in imported.items()
@@ -3064,7 +3086,12 @@ def test_the_edge_types_and_names_this_file_allows_exist_in_the_frozen_model():
 def test_the_model_names_this_file_refuses_are_every_model_there_is():
     import app.persistence.models as models
 
-    assert MODEL_NAMES == {*models.__all__, "ENTITY_MODELS", "Base"}
+    mapped = {mapper.class_.__name__ for mapper in models.Deal.registry.mappers}
+    assert MODEL_NAMES == mapped | {"ENTITY_MODELS", "Base"}
+    assert mapped >= {
+        "BriefDecision", "ConnectorConfig", "Customer", "Deal", "Document", "DocumentCustomerLink",
+        "Employee", "IngestionCursor", "IngestionError", "IngestionRun", "Organization", "Project",
+        "RiskAssessment", "RiskBrief", "RiskPosition", "SourceRecord", "SupportTicket"}
     assert QUERY_MODELS < MODEL_NAMES and QUERY_MODELS == {"Deal", "RiskAssessment", "Customer"}
     for model, columns in QUERY_COLUMNS.items():
         assert columns <= set(getattr(models, model).__table__.columns.keys()), model
@@ -3080,16 +3107,14 @@ def test_the_model_names_this_file_refuses_are_every_model_there_is():
 
 
 def test_each_loader_reads_one_file_one_way():
-    """One read, as UTF-8, through yaml.safe_load, behind one cache: no locale and no second path."""
+    """One read, through read_rules, behind one cache: no second path."""
     source = _source(P_CONFIG)
 
-    assert source.count('read_text(encoding="utf-8")') == source.count("read_text(") == 1
-    assert source.count("yaml.safe_load(") == 1
+    assert source.count("read_rules(") == 1 and source.count("read_text(") == 0
     assert source.count("lru_cache") == source.count("__file__") == 1
     for relative in PIPELINE_MODULES:
-        if relative != P_CONFIG:
-            assert "yaml" not in {module for module, _, _ in _imports(ast.parse(
-                _source(relative)))}, relative
+        assert "yaml" not in {module for module, _, _ in _imports(ast.parse(
+            _source(relative)))}, relative
 
 
 # ---------------------------------------------------------------------------
@@ -3187,7 +3212,8 @@ def test_only_the_pipeline_package_and_the_route_import_app_pipeline():
     importers = {entry.split(":")[0] for entry in _importers_of(CODE_SOURCES, ("app.pipeline",))}
 
     assert importers, "the scan found no importer, so it would pass if the package were unused"
-    assert importers - set(PIPELINE_MODULES) == {ROUTE, *ACCOUNT_PIPELINE}
+    assert importers - set(PIPELINE_MODULES) - later_importers("app.pipeline") == {
+        ROUTE, *ACCOUNT_PIPELINE}
     assert _outside_pipeline_importers(CODE_SOURCES) == []
     assert {"app/main.py", "app/fx/convert.py", "app/api/v1/risk.py", QUERIES,
             "scripts/vs01_acceptance.py", "migrations/env.py"} <= CODE_SOURCES.keys(), (
@@ -3211,13 +3237,192 @@ def test_nothing_under_app_persistence_imports_either_package():
 
 
 # ===========================================================================
+# The reader of the rules files (plan A7.3 item 1, amended on 2026-12-25)
+# ===========================================================================
+
+#: The four loaders that read through it, VS-01's two among them, and how often each does.
+LOADERS = {"app/intelligence/config.py": 1, "app/decisions/policy.py": 2, RATES: 1, P_CONFIG: 1}
+#: Every module of CODE_DIRS that may import yaml: the reader, and Layer 1's six, which read
+#: Layer 1's own files.
+YAML_IMPORTERS = [
+    "app/connectors/csv.py", "app/connectors/odoo.py", "app/connectors/registry.py",
+    "app/connectors/rest.py", RULES_FILE, "app/normalization/config.py",
+    "app/validation/config.py"]
+#: Every name the reader imports. It is closed: no first-party module, and of yaml's own
+#: submodules only the four kinds of node it walks.
+READER_IMPORTS = {
+    ("__future__", "annotations"), ("collections.abc", "Collection"), ("pathlib", "Path"),
+    ("yaml", None), ("yaml.nodes", "MappingNode"), ("yaml.nodes", "Node"),
+    ("yaml.nodes", "ScalarNode"), ("yaml.nodes", "SequenceNode")}
+#: What it uses of yaml, in the order it is written: the document is composed with the safe
+#: loader, then loaded with the safe loader. A name more, a name less or another order is a fault.
+READER_YAML = ["compose", "SafeLoader", "safe_load", "YAMLError"]
+
+
+def _reader_violations(tree: ast.Module) -> list[str]:
+    """A7.3 item 1, amended: the safe loader only, checked for repeated settings first."""
+    found = [f"{line}: {module}" + (f".{name}" if name else "")
+             for module, name, line in _imports(tree) if (module, name) not in READER_IMPORTS]
+    named = [node for node in ast.walk(tree)
+             if isinstance(node, ast.Attribute) and _dotted(node.value) == "yaml"]
+    order = [node.attr for node in sorted(named, key=lambda one: (one.lineno, one.col_offset))]
+    if order != READER_YAML:
+        found.append(f"yaml is used as {order}")
+    receivers = {id(node.value) for node in named}
+    found += [f"{node.lineno}: yaml itself is handed on" for node in ast.walk(tree)
+              if isinstance(node, ast.Name) and node.id == "yaml" and id(node) not in receivers]
+    checked = [ast.unparse(node.args[0]) for node in ast.walk(tree)
+               if isinstance(node, ast.Call) and _callee(node) == "_repeated_key" and node.args]
+    if "yaml.compose(written, Loader=yaml.SafeLoader)" not in checked:
+        found.append("the composed document is not checked for a repeated key")
+    return found
+
+
+#: Its two VS-02 callers read and caught for themselves until the amendment, so it answers to
+#: every rule either does. Two of theirs cannot hold here, because it is the module that reads:
+#: that a loader names no yaml, and that no third-party package is imported. _reader_violations
+#: stands in place of both.
+READER_RULES: tuple[Rule, ...] = (_reader_violations, *(
+    rule for rule in dict.fromkeys((*FX_RULES, *PIPELINE_RULES[P_CONFIG]))
+    if rule not in {_yaml_violations, _third_party_violations}))
+
+_READ = 'written = path.read_text(encoding="utf-8")'
+_CHECK = "repeated = _repeated_key(yaml.compose(written, Loader=yaml.SafeLoader), [])"
+_LOAD = "data = None if repeated else yaml.safe_load(written)"
+_CAUGHT = "except (yaml.YAMLError, ValueError) as exc:"
+
+#: The faults that were planted in rates.py and pipeline/config.py while they read for
+#: themselves, now planted where the reading is, and those the amendment makes possible.
+READER_FORBIDDEN_EDITS: list[tuple[str, Rule, str]] = [
+    ("the file is loaded with the unsafe loader",
+     _reader_violations, _replaced(RULES_FILE, "yaml.safe_load(", "yaml.load(")),
+    ("the file is loaded with full_load",
+     _reader_violations, _replaced(RULES_FILE, "yaml.safe_load(", "yaml.full_load(")),
+    ("every document of the file is loaded",
+     _reader_violations, _replaced(RULES_FILE, "yaml.safe_load(", "yaml.safe_load_all(")),
+    ("the document is composed with the unsafe loader",
+     _reader_violations,
+     _replaced(RULES_FILE, "Loader=yaml.SafeLoader", "Loader=yaml.UnsafeLoader")),
+    ("the document is composed with yaml's default loader",
+     _reader_violations, _replaced(RULES_FILE, "(written, Loader=yaml.SafeLoader)", "(written)")),
+    ("the document is composed a second time",
+     _reader_violations,
+     _appended(RULES_FILE, "node = yaml.compose('', Loader=yaml.SafeLoader)\n")),
+    ("the document is loaded and never composed",
+     _reader_violations, _replaced(RULES_FILE, _CHECK, "repeated = None")),
+    ("the document is loaded before it is checked",
+     _reader_violations,
+     _replaced(RULES_FILE, _CHECK, f"data = yaml.safe_load(written)\n        {_CHECK}").replace(
+         f"        {_LOAD}\n", "")),
+    ("the document is composed and not checked",
+     _reader_violations, _replaced(RULES_FILE, _CHECK, _CHECK.replace("_repeated_key", "bool"))),
+    ("the safe loader is driven by hand",
+     _reader_violations, _replaced(RULES_FILE, _LOAD, "data = yaml.SafeLoader(written).get_data()")),
+    ("a loader is taken from the yaml module by name",
+     _reader_violations, _appended(RULES_FILE, "from yaml import load\n")),
+    ("the yaml module is imported under another name",
+     _reader_violations, _appended(RULES_FILE, "import yaml.loader\n")),
+    ("the yaml module is renamed, so its loaders are not seen by name",
+     _disguise_violations, _appended(RULES_FILE, "import yaml as y\n")),
+    ("a loader is reached by its name in a string",
+     _reader_violations, _appended(RULES_FILE, "load = getattr(yaml, 'load')\n")),
+    ("the reader takes a value from a first-party module",
+     _reader_violations,
+     _appended(RULES_FILE, "from app.normalization.config import default_config\n")),
+    ("a file is read when the module is imported",
+     _import_time_violations,
+     _appended(RULES_FILE, "_TEXT = Path('rules.yaml').read_text(encoding='utf-8')\n")),
+    ("the reader finds its files for itself",
+     _filesystem_violations,
+     _appended(RULES_FILE, "def every(directory):\n    return directory.glob('*.yaml')\n")),
+    ("the reader keeps what it read",
+     _state_violations, _appended(RULES_FILE, "_KEPT = {}\n")),
+    ("the reader catches everything",
+     _handler_violations, _replaced(RULES_FILE, _CAUGHT, "except Exception as exc:")),
+    ("the reader catches BaseException",
+     _handler_violations, _replaced(RULES_FILE, _CAUGHT, "except BaseException as exc:")),
+    ("the reader has a bare except",
+     _handler_violations, _replaced(RULES_FILE, _CAUGHT, "except:")),
+    ("the reader has a bare except, by the pipeline's rule",
+     _pipeline_handler_violations, _replaced(RULES_FILE, _CAUGHT, "except:")),
+]
+#: A loader that reads for itself again, in each form an import takes.
+FORBIDDEN_LOADER_IMPORTS = [
+    "import yaml\n", "from yaml import load\n", "import yaml.loader\n",
+    "from yaml.nodes import MappingNode\n", "import yaml as y\n",
+    "def later():\n    import yaml\n    return yaml\n",
+    "from app.intelligence.rules_file import yaml\n",
+    "from app.intelligence.rules_file import _repeated_key\n",
+    "from app.intelligence import rules_file\n", "import app.intelligence.rules_file\n",
+]
+
+
+def _yaml_importers(sources: dict[str, str]) -> list[str]:
+    """Every module that imports yaml in any form, once each."""
+    return sorted(path for path, source in sources.items()
+                  if any(module.split(".")[0] == "yaml" for module, _, _ in _imports(
+                      ast.parse(source))))
+
+
+@pytest.mark.parametrize(("label", "rule", "source"), READER_FORBIDDEN_EDITS,
+                         ids=[label for label, _, _ in READER_FORBIDDEN_EDITS])
+def test_every_reader_rule_catches_a_forbidden_edit_to_a_copy_of_the_real_source(
+        label, rule, source):
+    assert source != _source(RULES_FILE) and rule in READER_RULES
+    assert rule(ast.parse(source)), label
+
+
+@pytest.mark.parametrize("rule", READER_RULES, ids=lambda rule: rule.__name__.strip("_"))
+def test_the_reader_breaks_no_rule(rule):
+    assert rule(ast.parse(_source(RULES_FILE))) == []
+
+
+def test_the_reader_reads_one_file_one_way():
+    """One read, as UTF-8, and no cache and no path of its own: both stay with each loader."""
+    tree, source = ast.parse(_source(RULES_FILE)), _source(RULES_FILE)
+
+    assert {(module, name) for module, name, _ in _imports(tree)} == READER_IMPORTS
+    assert source.count(_READ) == source.count("read_text(") == 1
+    assert source.count(_CHECK) == source.count(_LOAD) == source.count(_CAUGHT) == 1
+    assert len([node for node in ast.walk(tree) if isinstance(node, ast.ExceptHandler)]) == 1
+    assert source.count("lru_cache") == source.count("__file__") == 0
+
+
+@pytest.mark.parametrize("relative", LOADERS)
+def test_no_loader_reads_yaml_for_itself(relative):
+    source = _source(relative)
+
+    assert _yaml_violations(ast.parse(source)) == []
+    assert source.count(" read_rules(") == LOADERS[relative]
+    assert source.count("read_text(") == source.count("open(") == 0
+
+
+@pytest.mark.parametrize("addition", FORBIDDEN_LOADER_IMPORTS, ids=repr)
+@pytest.mark.parametrize("relative", LOADERS)
+def test_a_loader_that_reads_yaml_for_itself_is_caught(relative, addition):
+    assert _yaml_violations(ast.parse(_appended(relative, addition)))
+
+
+def test_only_the_reader_and_layer_1_import_yaml():
+    """So a fifth loader reads through the reader, and its slice's entry says so."""
+    assert _yaml_importers(CODE_SOURCES) == YAML_IMPORTERS
+    later = later_importers(RULES_MODULE)
+    assert sorted(path for entry in _importers_of(CODE_SOURCES, (RULES_MODULE,))
+                  if (path := entry.split(":")[0]) not in later) == sorted(LOADERS)
+
+    for path in (*LOADERS, "app/intelligence/bands.py", "scripts/vs01_acceptance.py"):
+        edited = {**CODE_SOURCES, path: CODE_SOURCES[path] + "\nimport yaml\n"}
+        assert _yaml_importers(edited) == sorted([*YAML_IMPORTERS, path])
+
+
+# ===========================================================================
 # VS02-M4: the route and its response models (plan A15, A21, A21.1, A21.2, A22.4)
 # ===========================================================================
 
 #: Plan A22.4's row for the route, exhaustive. Of app.fx it is the errors
 #: module alone, and app.pipeline is the whole package.
 ROUTE_ALLOWED_FIRST_PARTY = ("app.api.dependencies", "app.api.errors", "app.api.v1.pipeline_schemas",
-                             "app.pipeline", "app.fx.errors")
+                             "app.api.v1.stated", "app.pipeline", "app.fx.errors")
 #: A22.4's names, applied to the route: every first-party name it takes, each
 #: from the module that defines it.
 ROUTE_FIRST_PARTY_NAMES = {
@@ -3225,6 +3430,7 @@ ROUTE_FIRST_PARTY_NAMES = {
     ("app.api.errors", "ApiError"), ("app.api.errors", "ErrorCode"),
     ("app.api.errors", "ErrorResponse"),
     ("app.api.v1.pipeline_schemas", "PipelineViewResponse"),
+    ("app.api.v1.stated", "AsOf"), ("app.api.v1.stated", "SourceSystem"),
     ("app.fx.errors", "FxRateMissingError"),
     ("app.pipeline.service", "pipeline_view"),
 }
@@ -3235,20 +3441,12 @@ ROUTE_THIRD_PARTY_NAMES = {
 }
 #: The standard library, closed by module and not by package: http is the
 #: status codes, and http.client would be an outbound client.
-ROUTE_ALLOWED_STDLIB = {"__future__", "datetime", "http"}
+ROUTE_ALLOWED_STDLIB = {"__future__", "http", "typing"}
 SCHEMA_THIRD_PARTY_NAMES = {("pydantic", "BaseModel"), ("pydantic", "ConfigDict"),
                             ("pydantic", "Field")}
 SCHEMA_ALLOWED_STDLIB = {"__future__", "typing"}
 #: Plan A15 item 5: the one error code the route states for itself.
 ROUTE_ERROR_CODE = "FX_RATE_MISSING"
-#: What registers an operation that is not a GET, on any router.
-WRITE_REGISTRATIONS = {"post", "put", "patch", "delete", "api_route", "add_api_route",
-                       "add_route", "route", "websocket", "add_api_websocket_route"}
-
-
-#: The API's writes, exactly three (A15 item 6).
-WRITE_OPERATIONS = ["app/api/v1/ingestion.py: post ''", "app/api/v1/risk.py: post '/assessments'",
-                    "app/api/v1/risk.py: post '/briefs/{brief_id}/decision'"]
 
 
 def _route_first_party_violations(tree: ast.Module) -> list[str]:
@@ -3441,19 +3639,6 @@ SCHEMA_RULES: tuple[Rule, ...] = (
 )
 
 
-def _write_operations(sources: dict[str, str]) -> list[str]:
-    """Every registration under app/api/ that can write, as `path: method first-argument`. One
-    that writes out methods=["GET"], as entities.py does, cannot."""
-    return sorted(f"{path}: {node.func.attr} "
-                  f"{ast.unparse(node.args[0]) if node.args else ''}".rstrip()
-                  for path, source in sources.items() if path.startswith("app/api/")
-                  for node in ast.walk(ast.parse(source))
-                  if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                  and node.func.attr in WRITE_REGISTRATIONS
-                  and "router" in _dotted(node.func.value).lower()
-                  and "methods=['GET']" not in map(ast.unparse, node.keywords))
-
-
 def _code_users(sources: dict[str, str]) -> list[str]:
     """Every module that states the missing-rate code, by member or by value."""
     return sorted({path for path, source in sources.items()
@@ -3637,8 +3822,7 @@ ROUTE_FORBIDDEN_EDITS: list[tuple[str, Rule, str]] = [
     # A19, A20 and the shared rows
     ("the date defaults to today",
      _clock_violations,
-     _replaced(ROUTE, 'as_of: date = Query(description', 'as_of: date = Query(date.today(), '
-                                                         'description')),
+     _replaced(ROUTE, 'not before 1900-01-01")],', 'not before 1900-01-01")] = date.today(),')),
     ("the response is timed", _clock_violations, _appended(ROUTE, "from time import monotonic\n")),
     ("the view is given an id", _randomness_violations, _appended(ROUTE, "import uuid\n")),
     ("the source system comes from the environment",
@@ -3729,14 +3913,6 @@ SCHEMA_FORBIDDEN_EDITS: list[tuple[str, Rule, str]] = [
      _execution_violations, _appended(SCHEMAS, "ROWS = session.execute(None)\n")),
 ]
 
-#: SD-5: a VS-02 write, or a fourth write of any kind, in an edited copy of a real file.
-FORBIDDEN_WRITE_ROUTES = [
-    (ROUTE, '@router.post("/view")\ndef build():\n    return None\n'),
-    ("app/api/v1/risk.py", '@router.post("/pipeline")\ndef build():\n    return None\n'),
-    ("app/api/v1/router.py", '@api_router.put("/pipeline/view")\ndef build():\n    return None\n'),
-    ("app/api/v1/metrics.py", '@router.delete("/pipeline")\ndef drop():\n    return None\n'),
-    ("app/api/v1/router.py", 'api_router.add_api_route("/pipeline/run", None, methods=["POST"])\n'),
-]
 #: The missing-rate code stated anywhere but in the enum and the route.
 FORBIDDEN_CODE_USERS = [
     (P_SERVICE, 'CODE = "FX_RATE_MISSING"\n'),
@@ -3762,16 +3938,6 @@ FORBIDDEN_API_IMPORTERS = [
                                                         *SCHEMA_FORBIDDEN_EDITS)])
 def test_every_api_rule_catches_a_forbidden_edit_to_a_copy_of_the_real_source(label, rule, source):
     assert rule(ast.parse(source)), label
-
-
-@pytest.mark.parametrize(("path", "addition"), FORBIDDEN_WRITE_ROUTES,
-                         ids=[f"{path}: {addition.splitlines()[0]}"
-                              for path, addition in FORBIDDEN_WRITE_ROUTES])
-def test_the_write_scan_catches_a_fourth_write_operation(path, addition):
-    edited = {**CODE_SOURCES, path: CODE_SOURCES[path] + "\n" + addition}
-    [added] = set(_write_operations(edited)) - set(_write_operations(CODE_SOURCES))
-
-    assert added.split(":")[0] == path
 
 
 @pytest.mark.parametrize(("path", "addition"), FORBIDDEN_CODE_USERS,
@@ -3849,8 +4015,8 @@ def test_the_route_does_read_one_snapshot_call_the_service_once_and_catch_one_er
 
 def test_vs02_m4_builds_one_route_one_module_of_models_and_one_error_code():
     """Plan A15, B6. M3's assertion that none of them existed yet, now that all of them do:
-    exactly these files, one registration, one code after the others, and still no fourth
-    write. The acceptance command is VS02-M5's, and from M5 it exists."""
+    exactly these files, one registration, one code after VS-01's, and no write. The
+    acceptance command is VS02-M5's, and from M5 it exists."""
     from app.api.errors import ErrorCode
 
     api = APP_DIR / "api"
@@ -3862,9 +4028,11 @@ def test_vs02_m4_builds_one_route_one_module_of_models_and_one_error_code():
     assert router.count("from app.api.v1.pipeline import router as pipeline_router\n") == 1
     assert router.count("api_router.include_router(pipeline_router)\n") == 1
     assert router.count("pipeline") == 3, "one import and one registration, and nothing else"
-    assert [code.value for code in ErrorCode][-1] == ROUTE_ERROR_CODE
+    codes = [code.value for code in ErrorCode]
+    assert codes[codes.index("DECISION_CONFLICT") + 1] == ROUTE_ERROR_CODE
     assert _code_users(CODE_SOURCES) == ["app/api/errors.py", ROUTE]
-    assert _write_operations(CODE_SOURCES) == WRITE_OPERATIONS
+    assert not [one for one in product_facts.write_registrations(CODE_SOURCES)
+                if one.startswith(ROUTE)]
     assert (REPO / "scripts" / "vs02_acceptance.py").is_file()
 
 

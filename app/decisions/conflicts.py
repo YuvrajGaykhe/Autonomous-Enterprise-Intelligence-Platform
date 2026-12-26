@@ -63,17 +63,25 @@ class UnresolvableConflictError(ReconciliationError):
     Surfaced, never dropped (§0.5.5): no default winner is chosen, no partial
     result is returned, and the conflict is named in full so it can be read
     rather than inferred.
+
+    What names it is data beside the message, so a caller that answers with it
+    never reads the message: `customer` is a source id, or None when the
+    detection was not told whose positions it compared; `rule_id` is None when
+    more than one declared pair conflicts, because then no single rule is the
+    candidate.
     """
 
     def __init__(
         self,
         message: str,
         *,
+        customer: str | None,
         object_ref: str,
         actions: tuple[ActionId, ...],
         rule_id: str | None,
     ) -> None:
         super().__init__(message)
+        self.customer = customer
         self.object_ref = object_ref
         self.actions = actions
         self.rule_id = rule_id
@@ -127,14 +135,15 @@ def checked_positions(
 
 
 def detect_conflicts(
-    positions: Iterable[Position], policy: ConflictPolicy
+    positions: Iterable[Position], policy: ConflictPolicy, *, customer: str | None = None
 ) -> tuple[Conflict, ...]:
     """
     Every conflict among one customer's positions, ascending by object.
 
     Each Conflict holds exactly the two positions whose pair the policy
     declares incompatible, in §0.4.1's position order. An object with no
-    declared cross-function pair yields nothing.
+    declared cross-function pair yields nothing. A position does not say whose
+    it is, so `customer` is only what a refusal names.
     """
     ordered = checked_positions(positions, policy.catalogue)
     by_object: dict[str, list[Position]] = {}
@@ -158,6 +167,7 @@ def detect_conflicts(
                 f"{object_ref}: {len(pairs)} declared pairs conflict over one object ({named}). "
                 f"VS-01 resolves one pair between two functions; a three-way or cyclic "
                 f"conflict is VS-04's, and no winner is chosen for it",
+                customer=customer,
                 object_ref=object_ref,
                 actions=tuple(
                     sorted({position.proposed_action for pair in pairs for position in pair},

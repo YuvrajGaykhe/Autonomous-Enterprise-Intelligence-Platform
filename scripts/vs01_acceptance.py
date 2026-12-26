@@ -99,7 +99,37 @@ from app.core.logging import configured_logging, resolve_format, resolve_level  
 from app.decisions.assessment import run_assessment  # noqa: E402
 from app.ingestion.orchestrator import IngestionRequest, run_ingestion  # noqa: E402
 from app.intelligence import FingerprintMismatchError, default_risk_rules  # noqa: E402
+
+
+def database_settings_problem() -> str | None:
+    """Why the configured database cannot be used, without repeating any part of its URL."""
+    where = "check DATABASE_URL or POSTGRES_*"
+    try:
+        configured = get_settings().effective_database_url
+    except ValueError as exc:
+        return f"the settings are invalid ({type(exc).__name__})"
+    try:
+        url = make_url(configured)
+    except (SQLAlchemyError, ValueError) as exc:
+        return f"the configured database URL is not valid ({type(exc).__name__}); {where}"
+    if url.get_backend_name() != "postgresql":
+        return f"the configured database URL does not name a PostgreSQL database; {where}"
+    try:
+        url.get_dialect().import_dbapi()
+    except (SQLAlchemyError, ImportError) as exc:
+        return (f"the driver the configured database URL names cannot be loaded "
+                f"({type(exc).__name__}); {where}")
+    return None
+
+
+# app.main builds its default engine when it is imported, so settings no engine
+# can be built from must be refused before that import, and not by a traceback.
+if __name__ == "__main__" and (_problem := database_settings_problem()) is not None:
+    print(f"vs01_acceptance: {_problem}", file=sys.stderr)
+    sys.exit(2)
+
 from app.main import create_app  # noqa: E402
+from scripts import product_facts  # noqa: E402
 
 __all__ = ["Check", "Outcome", "Report", "Scenario", "main", "parse_args", "run_scenario"]
 
@@ -141,10 +171,19 @@ ACTOR = "verify-vs01"
 APPEND_ONLY_SQLSTATE = "23001"
 APPEND_ONLY_MESSAGE = "brief_decisions is append-only"
 
-#: The single migration head (§0.8.13) and the regression baselines of
-#: A27.10 (§0.8.14). ruff's and mypy's are baseline finding counts measured
-#: with the pinned versions: a no-regression gate, not an acceptance of them.
+#: VS-01's own migration (§0.8.13), the head when the slice was accepted. A later slice may build
+#: its own on it, and must then leave these five tables as VS-01 built them: each has the digest
+#: of its columns, constraints, indexes and triggers (see _own_tables_unchanged).
 EXPECTED_HEAD = "070e4968a497"
+OWN_TABLES = {
+    "brief_decisions": "25a69d91b0fa888c",
+    "document_customer_links": "172109d8a6447831",
+    "risk_assessments": "84d03d36d4837811",
+    "risk_briefs": "8e23c99cc151ad9c",
+    "risk_positions": "f69286ddf4606946",
+}
+#: The regression baselines of A27.10 (§0.8.14). ruff's and mypy's are baseline finding counts
+#: measured with the pinned versions: a no-regression gate, not an acceptance of them.
 RUFF_FINDINGS = 69
 MYPY_ERRORS = 9
 SECRET_FINDINGS = 0
@@ -552,10 +591,13 @@ def check_environment(with_tests: bool, declared: Mapping[str, str] | None = Non
 
 
 def check_acceptance_name(name: str | None, configured: str | None) -> str:
-    """Refuse any acceptance database name the guard does not admit (§0.8.4)."""
+    """Refuse any acceptance database name the guard does not admit.
+
+    The refusal does not repeat the name: a mistyped URL can put its password there.
+    """
     if (name is None or not ACCEPTANCE_DATABASE.fullmatch(name) or name == configured
             or name.endswith("_test")):
-        raise EnvironmentRefused(f"refusing acceptance database {name!r}: its name must match "
+        raise EnvironmentRefused("refusing acceptance database: its name must match "
                                  f"{ACCEPTANCE_DATABASE.pattern}, differ from the configured "
                                  f"database and not end in _test")
     return name
@@ -594,6 +636,15 @@ def alembic_config() -> Config:
 def script_heads() -> tuple[str, ...]:
     """The migration history's heads, read in process through Alembic's ScriptDirectory."""
     return tuple(ScriptDirectory.from_config(alembic_config()).get_heads())
+
+
+def head_after(revision: str) -> str:
+    """The one head, which is `revision` itself or a migration that builds on it."""
+    heads = script_heads()
+    history = ScriptDirectory.from_config(alembic_config()).walk_revisions
+    require(len(heads) == 1 and revision in {step.revision for step in history("base", heads[0])},
+            f"the migration history has heads {', '.join(heads)}, not {revision}")
+    return heads[0]
 
 
 def migrate_to_head(url: URL) -> None:
@@ -678,6 +729,18 @@ def serving(application: Any, timeout: float) -> Iterator[str]:
         sock.close()
 
 
+def loopback_client(base_url: str, timeout: float) -> httpx.Client:
+    """The client of the served application.
+
+    It keeps no connection open between requests. The server closes the
+    connection of a request that ended in an unhandled error, and a client that
+    reused it would fail a later, unrelated request, or not, by timing. It takes
+    nothing from the environment, so a configured proxy never sees a request.
+    """
+    return httpx.Client(base_url=base_url, timeout=timeout, trust_env=False,
+                        limits=httpx.Limits(max_keepalive_connections=0))
+
+
 # ---------------------------------------------------------------------------
 # Database observations (Core, over the sessions the scenario is given)
 # ---------------------------------------------------------------------------
@@ -694,6 +757,12 @@ def current_heads(sessions: sessionmaker[Session]) -> tuple[str, ...]:
     """The revisions the database's Alembic version table holds."""
     with sessions() as session:
         return tuple(MigrationContext.configure(session.connection()).get_current_heads())
+
+
+def table_shapes(sessions: sessionmaker[Session]) -> dict[str, str]:
+    """Each table's columns, constraints, indexes and triggers, as one digest."""
+    with sessions() as session:
+        return product_facts.table_shapes(session)
 
 
 def _changed(before: Mapping[str, int], after: Mapping[str, int]) -> list[str]:
@@ -867,12 +936,10 @@ class Scenario:
 
     def clean_dataset(self) -> str:
         """§A28's clean full-dataset path, through the ingestion route, on an empty database."""
-        heads = script_heads()
-        require(heads == (EXPECTED_HEAD,),
-                f"the migration history has heads {', '.join(heads)}, not {EXPECTED_HEAD}")
+        head = head_after(EXPECTED_HEAD)
         current = current_heads(self.sessions)
-        require(current == heads, f"the database is at {', '.join(current) or 'no revision'}, "
-                                  f"not the head {EXPECTED_HEAD}")
+        require(current == (head,), f"the database is at {', '.join(current) or 'no revision'}, "
+                                    f"not the head {head}")
         occupied = {name: count for name, count in row_counts(self.sessions).items() if count}
         require(not occupied, "the database is not empty before the scenario: " + ", ".join(
             f"{name} {count}" for name, count in sorted(occupied.items())))
@@ -896,9 +963,19 @@ class Scenario:
         counts = self._canonical_counts()
         require(counts == CANONICAL_COUNTS, "the canonical counts are " + ", ".join(
             f"{entity} {counts.get(entity)}" for entity in ENTITY_TYPES))
-        return (f"sqlalchemy {installed_version('sqlalchemy')}; head {EXPECTED_HEAD}; "
+        self._own_tables_unchanged()  # last, so that every other check still has its data
+        return (f"sqlalchemy {installed_version('sqlalchemy')}; head {head}; "
                 + ", ".join(f"{entity} {counts[entity]}" for entity in ENTITY_TYPES)
                 + f"; {DEMO_ROWS} fetched, 0 rejected: SUCCESS then NOOP")
+
+    def _own_tables_unchanged(self) -> None:
+        """Whatever migration came later, VS-01's tables are the ones VS-01 built, or an
+        approved migration says that it changes them."""
+        shapes = table_shapes(self.sessions)
+        changed = {name for name, digest in OWN_TABLES.items() if shapes.get(name) != digest}
+        changed -= product_facts.tables_changed_after(EXPECTED_HEAD)
+        require(not changed, f"a migration after {EXPECTED_HEAD} changed VS-01's "
+                             f"{', '.join(sorted(changed))}, and no approved migration says so")
 
     # -- A27.1b -------------------------------------------------------------
 
@@ -1179,14 +1256,16 @@ class Scenario:
                       for path, methods in self._get("/openapi.json")["paths"].items()
                       for method in methods}
         writes = {operation for operation in operations if operation[0] != "GET"}
+        problems = product_facts.write_problems(operations)
         risk = {operation for operation in operations if operation[1].startswith(f"{API}/risk/")}
-        require(writes == WRITES, f"(vi) the API publishes {len(writes)} non-GET operations, "
-                                  f"not the three writes of 0.7.14")
+        require(writes >= WRITES, "(vi) the API does not publish the three writes of 0.7.14")
+        require(not problems, f"(vi) {'; '.join(problems)}")
         require(risk == RISK_OPERATIONS,
                 f"(vi) the API publishes {len(risk)} risk operations, not the six of 0.7.8")
         return ("REJECTED recorded; a second decision without supersedes_id refused "
                 "(409 SUPERSEDES_REQUIRED); APPROVED supersedes it; history of 2 in chain order; "
-                "status DRAFT; append-only held; 3 writes, 6 risk operations")
+                "status DRAFT; append-only held; "
+                f"{len(writes)} writes, 6 risk operations")
 
     # -- A27.8 --------------------------------------------------------------
 
@@ -1274,13 +1353,11 @@ class Scenario:
         findings = int(found.group(1)) if found else None
         require(scan.returncode == 0 and findings == SECRET_FINDINGS,
                 f"the secret scan exited {scan.returncode} with {findings} findings, not 0")
-        heads = script_heads()
-        require(heads == (EXPECTED_HEAD,),
-                f"the migration history has heads {', '.join(heads)}, not {EXPECTED_HEAD}")
+        head = head_after(EXPECTED_HEAD)
         return (f"{passed} passed; coverage 100% over {statements} statements; "
                 f"ruff {installed_version('ruff')}: {ruff_count}; "
                 f"mypy {installed_version('mypy')}: {mypy_count}; "
-                f"secret scan {findings}; head {EXPECTED_HEAD}")
+                f"secret scan {findings}; head {head}")
 
     # -- A28.citations ------------------------------------------------------
 
@@ -1339,6 +1416,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.timeout <= 0:
         print("vs01_acceptance: --timeout must be greater than zero", file=sys.stderr)
         return 2
+    problem = database_settings_problem()
+    if problem is not None:
+        print(f"vs01_acceptance: {problem}", file=sys.stderr)
+        return 2
     settings = get_settings()
     try:
         resolve_level(settings.app_log_level)
@@ -1359,7 +1440,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         with (configured_logging(settings.app_log_level, settings.log_format),
               serving(build_app(sessions), args.timeout) as base_url,
-              httpx.Client(base_url=base_url, timeout=args.timeout) as client):
+              loopback_client(base_url, args.timeout) as client):
             report = run_scenario(client, sessions, with_tests=args.with_tests,
                                   report_line=lambda check: print(check, flush=True))
     except EnvironmentRefused as exc:

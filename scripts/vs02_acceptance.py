@@ -173,9 +173,9 @@ LOOPBACK = "127.0.0.1"
 ALWAYS_CHECKED = ("sqlalchemy",)
 CHECKED_WITH_TESTS = ("ruff", "mypy")
 
-#: The single migration head (§B4) and the regression baselines of §B5. ruff's
-#: and mypy's are baseline finding counts measured with the pinned versions: a
-#: no-regression gate, not an acceptance of them.
+#: The migration VS-02 was accepted on (§B4); a later slice may build its own on it. Then the
+#: regression baselines of §B5. ruff's and mypy's are baseline finding counts measured with the
+#: pinned versions: a no-regression gate, not an acceptance of them.
 EXPECTED_HEAD = "070e4968a497"
 RUFF_FINDINGS = 69
 MYPY_ERRORS = 9
@@ -792,6 +792,15 @@ def script_heads() -> tuple[str, ...]:
     return tuple(ScriptDirectory.from_config(alembic_config()).get_heads())
 
 
+def head_after(revision: str) -> str:
+    """The one head, which is `revision` itself or a migration that builds on it."""
+    heads = script_heads()
+    history = ScriptDirectory.from_config(alembic_config()).walk_revisions
+    require(len(heads) == 1 and revision in {step.revision for step in history("base", heads[0])},
+            f"the migration history has heads {', '.join(heads)}, not {revision}")
+    return heads[0]
+
+
 def migrate_to_head(url: URL) -> None:
     """Migrate the acceptance database to head with the committed Alembic configuration.
 
@@ -1243,12 +1252,10 @@ class Scenario:
 
     def clean_dataset(self) -> str:
         """Criterion 1: the head, then 233 rows over 7 entity types into an empty database."""
-        heads = script_heads()
-        require(heads == (EXPECTED_HEAD,),
-                f"the migration history has heads {', '.join(heads)}, not {EXPECTED_HEAD}")
+        head = head_after(EXPECTED_HEAD)
         current = current_heads(self.sessions)
-        require(current == heads, f"the database is at {', '.join(current) or 'no revision'}, "
-                                  f"not the head {EXPECTED_HEAD}")
+        require(current == (head,), f"the database is at {', '.join(current) or 'no revision'}, "
+                                    f"not the head {head}")
         occupied = {name: count for name, count in row_counts(self.sessions).items() if count}
         require(not occupied, "the database is not empty before the scenario: " + ", ".join(
             f"{name} {count}" for name, count in sorted(occupied.items())))
@@ -1269,7 +1276,7 @@ class Scenario:
         counts = self._get(METRICS)["totals"]["canonical_records"]
         require(counts == CANONICAL_COUNTS, "the canonical counts are " + ", ".join(
             f"{entity} {counts.get(entity)}" for entity in ENTITY_TYPES))
-        return (f"sqlalchemy {installed_version('sqlalchemy')}; head {EXPECTED_HEAD}; "
+        return (f"sqlalchemy {installed_version('sqlalchemy')}; head {head}; "
                 + ", ".join(f"{entity} {counts[entity]}" for entity in ENTITY_TYPES)
                 + f"; {DEMO_ROWS} fetched, 0 rejected: SUCCESS then NOOP")
 
@@ -1821,14 +1828,12 @@ class Scenario:
         findings = int(found.group(1)) if found else None
         require(scan.returncode == 0 and findings == SECRET_FINDINGS,
                 f"the secret scan exited {scan.returncode} with {findings} findings, not 0")
-        heads = script_heads()
-        require(heads == (EXPECTED_HEAD,),
-                f"the migration history has heads {', '.join(heads)}, not {EXPECTED_HEAD}")
+        head = head_after(EXPECTED_HEAD)
         return (f"{passed} passed, 0 failed, 0 skipped; coverage 100% over {statements} "
                 f"statements, 0 missed; "
                 f"ruff {installed_version('ruff')}: {ruff_count}; "
                 f"mypy {installed_version('mypy')}: {mypy_count}; "
-                f"secret scan {findings}; head {EXPECTED_HEAD}")
+                f"secret scan {findings}; head {head}")
 
 
 # ---------------------------------------------------------------------------

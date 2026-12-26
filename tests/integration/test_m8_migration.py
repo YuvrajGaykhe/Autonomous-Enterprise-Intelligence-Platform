@@ -215,7 +215,8 @@ def test_the_m8_revision_chains_after_m7_and_is_the_single_head():
     script = ScriptDirectory.from_config(_alembic_config("postgresql://unused/unused"))
 
     assert script.get_revision(M8_REVISION).down_revision == PREVIOUS_HEAD
-    assert list(script.get_heads()) == [M8_REVISION]
+    (head,) = script.get_heads()
+    assert M8_REVISION in [step.revision for step in script.walk_revisions("base", head)]
     assert Path(script.get_revision(M8_REVISION).path) == M8_MIGRATION
 
 

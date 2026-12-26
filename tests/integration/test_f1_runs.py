@@ -123,6 +123,7 @@ def test_run_detail_matches_the_run_summary(client, history, name):
     ({"status": "NOOP"}, []),
     ({"source_system": "csv_demo"}, ["failed", "bad", "demo"]),
     ({"source_system": "odoo_mock"}, []),
+    ({"source_system": " "}, []),
     ({"source_system": "csv_demo", "status": "SUCCESS"}, ["demo"]),
 ])
 def test_runs_can_be_filtered_by_source_system_and_status(client, history, query, expected):
@@ -149,7 +150,7 @@ def test_runs_are_paginated_with_limit_and_offset(client, history, query, expect
 @pytest.mark.parametrize("query", [
     {"status": "DONE"}, {"status": "success"}, {"limit": 0}, {"limit": 501}, {"offset": -1},
     {"offset": 2_147_483_648}, {"limit": "many"}, {"source_system": ""},
-    {"source_system": "x" * 101},
+    {"source_system": "x" * 101}, {"source_system": "csv_demo\x00"},
 ])
 def test_invalid_run_list_parameters_are_rejected(client, query):
     error = _error_envelope(client.get(RUNS, params=query), 422, "INVALID_REQUEST")

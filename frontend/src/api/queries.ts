@@ -7,7 +7,7 @@
 
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 
-import type { ApiCall } from './client';
+import { isApiFailure, type ApiCall } from './client';
 import { fetchEntities, fetchEntityTotal } from './entities';
 import { fetchHealth } from './health';
 import { fetchRunErrors, fetchRuns } from './ingestion';
@@ -21,6 +21,14 @@ import { fetchSourceHealth, fetchSources } from './sources';
 export interface Fetched<T> {
   data: T;
   calls: ApiCall[];
+}
+
+/** Every request behind a query for "Show the API call" (§8.3): a refused one is behind it too. */
+export function callsBehind(query: {
+  error: unknown;
+  data: { calls: ApiCall[] } | undefined;
+}): ApiCall[] {
+  return isApiFailure(query.error) ? [query.error.call] : (query.data?.calls ?? []);
 }
 
 export const queryKeys = {
@@ -52,7 +60,10 @@ export const HEALTH_REFRESH_MS = 30_000;
 export function healthQuery() {
   return queryOptions({
     queryKey: queryKeys.health,
-    queryFn: ({ signal }) => fetchHealth({ signal }),
+    queryFn: async ({ signal }) => {
+      const result = await fetchHealth({ signal });
+      return { ...result, calls: [result.call] };
+    },
     refetchInterval: HEALTH_REFRESH_MS,
   });
 }

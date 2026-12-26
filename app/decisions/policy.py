@@ -30,11 +30,9 @@ Reconciliation carries.
 
 **A repeated YAML key is refused.** yaml.safe_load keeps the last of two
 equal keys silently, so a second `resolve_to` would flip a winner unseen --
-exactly the lever §A25's policy-liveness test pulls on purpose. The document
-is therefore composed first, with the safe loader, and every mapping node is
-checked for a repeated key before any value is constructed. This is the one
-authored strengthening over load_risk_rules (§0.5.12 row 10); it constructs
-nothing, so it widens nothing the G2 deserialisation boundary forbids.
+exactly the lever §A25's policy-liveness test pulls on purpose (§0.5.12 row
+10). app/intelligence/rules_file.py reads both files and makes that check, as
+it does for every Layer 2 rules file.
 
 Nothing here reads a database, a clock or a model.
 """
@@ -49,11 +47,9 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import TypeVar
 
-import yaml
-from yaml.nodes import MappingNode, Node, ScalarNode, SequenceNode
-
 from app.intelligence.contract import ActionId, Function, RiskBand, Stance
 from app.intelligence.errors import IntelligenceConfigError
+from app.intelligence.rules_file import read_rules
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "config" / "intelligence"
 DEFAULT_CATALOGUE_PATH = CONFIG_DIR / "action_catalogue.yaml"
@@ -141,7 +137,8 @@ def load_action_catalogue(path: str | Path) -> ActionCatalogue:
     """Load and validate an action catalogue, refusing a broken entry by name."""
     path = Path(path)
     where = str(path)
-    data = _exact_keys(_read(path, "Action catalogue"), where, _CATALOGUE_KEYS)
+    data = read_rules(path, what="Action catalogue", keys=_CATALOGUE_KEYS,
+                      error=DecisionConfigError)
     _format_version(data["version"], where)
     raw = data["actions"]
     if not isinstance(raw, list) or not raw:
@@ -337,7 +334,7 @@ def load_conflict_policy(path: str | Path, *, catalogue: ActionCatalogue) -> Con
     """
     path = Path(path)
     where = str(path)
-    data = _exact_keys(_read(path, "Conflict policy"), where, _POLICY_KEYS)
+    data = read_rules(path, what="Conflict policy", keys=_POLICY_KEYS, error=DecisionConfigError)
     _format_version(data["version"], where)
     policy_version = _positive_int(data["policy_version"], f"{where}: policy_version")
     raw = data["conflicts"]
@@ -477,45 +474,12 @@ def _documents(raw: object, loc: str) -> tuple[str, ...]:
 # ---------------------------------------------------------------------------
 
 
-def _read(path: Path, what: str) -> object:
-    """A file's YAML, with a repeated mapping key refused before anything is constructed."""
-    if not path.is_file():
-        raise DecisionConfigError(f"{what} file not found: {path}")
-    text = path.read_text(encoding="utf-8")
-    try:
-        _refuse_repeated_keys(yaml.compose(text, Loader=yaml.SafeLoader), str(path))
-        return yaml.safe_load(text)
-    except yaml.YAMLError as exc:
-        raise DecisionConfigError(f"{path}: invalid YAML: {exc}") from exc
-
-
-def _refuse_repeated_keys(node: Node | None, where: str) -> None:
-    """Walk a composed document and refuse any mapping that states one key twice."""
-    if isinstance(node, MappingNode):
-        seen: list[str] = []
-        for key, value in node.value:
-            if isinstance(key, ScalarNode):
-                if key.value in seen:
-                    raise DecisionConfigError(
-                        f"{where}: line {key.start_mark.line + 1}: {key.value!r} is repeated in "
-                        f"one mapping; YAML would silently keep only the last value"
-                    )
-                seen.append(key.value)
-            _refuse_repeated_keys(value, where)
-    elif isinstance(node, SequenceNode):
-        for item in node.value:
-            _refuse_repeated_keys(item, where)
-
-
-def _exact_keys(data: object, loc: str, expected: frozenset[str]) -> dict[str, object]:
-    """A mapping with exactly the expected keys: a missing one and an unknown one are both named."""
-    if not isinstance(data, dict):
-        raise DecisionConfigError(f"{loc}: expected a mapping")
+def _exact_keys(data: Mapping[object, object], loc: str, expected: frozenset[str]) -> None:
+    """Exactly the expected keys: a missing one and an unknown one are both named."""
     missing = sorted(expected - set(map(str, data)))
     unknown = sorted(set(map(str, data)) - expected)
     if missing or unknown:
         raise DecisionConfigError(f"{loc}: missing keys {missing}, unknown keys {unknown}")
-    return data
 
 
 def _named(loc: str, identifier: object) -> str:

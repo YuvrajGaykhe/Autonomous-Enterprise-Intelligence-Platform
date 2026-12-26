@@ -42,6 +42,7 @@ from functools import cache
 from pathlib import Path
 
 import pytest
+from slice_grants import later_importers
 
 from app.relationships import EDGE_SPECS, ISOLATED_ENTITIES
 
@@ -87,8 +88,7 @@ THIRD_PARTY = {FACTS: {SESSION_TYPE}, SERVICE: {SESSION_TYPE},
 
 #: Every name the route may import, each from the module that defines it.
 ROUTE_IMPORTS = {
-    ("__future__", "annotations"), ("datetime", "date"), ("http", "HTTPStatus"),
-    ("typing", "Annotated"), ("pydantic", "Field"),
+    ("__future__", "annotations"), ("http", "HTTPStatus"), ("typing", "Annotated"),
     ("fastapi", "APIRouter"), ("fastapi", "Depends"), ("fastapi", "Path"), ("fastapi", "Query"),
     SESSION_TYPE, ("sqlalchemy.orm", "sessionmaker"),
     ("app.accounts.service", "account_view"),
@@ -96,6 +96,8 @@ ROUTE_IMPORTS = {
     ("app.api.errors", "ApiError"), ("app.api.errors", "ErrorCode"),
     ("app.api.errors", "ErrorResponse"),
     ("app.api.v1.accounts_schemas", "AccountViewResponse"),
+    ("app.api.v1.stated", "AsOf"), ("app.api.v1.stated", "SourceId"),
+    ("app.api.v1.stated", "SourceSystem"),
     ("app.relationships", "UnknownCustomerError"),
 }
 #: Every name the response models may import: none is first-party.
@@ -464,7 +466,8 @@ def _isolation_violations(sources: dict[str, str]) -> list[str]:
     the package. Of the package, the route takes service.py alone."""
     found = [path for module in ("app.accounts", QUERIES_MODULE)
              for path in _importers(sources, module)
-             if not path.startswith("app/accounts/") and (path, module) != (ROUTE, "app.accounts")]
+             if not path.startswith("app/accounts/") and (path, module) != (ROUTE, "app.accounts")
+             and not (module == "app.accounts" and path in later_importers(module))]
     found += [f"{ROUTE}: {module}.{name}" for module, name, _ in _imports(_tree(sources[ROUTE]))
               if any(_within(one, ("app.accounts",)) for one in _absolute(ROUTE, module, name))
               and not _within(module, ("app.accounts.service",))]

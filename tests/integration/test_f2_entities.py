@@ -156,6 +156,18 @@ def test_records_can_be_filtered_by_source_system(client, demo, e1_sessions):
     assert _page(client, "deals", source_system="rest_mock")["total"] == 0
 
 
+@pytest.mark.parametrize("entity", TYPES)
+def test_a_blank_source_system_matches_nothing_and_one_with_nul_is_refused(client, demo, entity):
+    # A filter may name a source system no record has. PostgreSQL text cannot hold NUL.
+    assert _page(client, entity, source_system=" ") == {
+        "items": [], "total": 0, "limit": 50, "offset": 0}
+    response = client.get(f"{ENTITIES}/{entity}", params={"source_system": "csv_demo\x00"})
+    assert response.status_code == 422, response.text
+    error = response.json()["error"]
+    assert (error["code"], [detail["loc"] for detail in error["details"]]) == (
+        "INVALID_REQUEST", [["query", "source_system"]])
+
+
 # --- detail --------------------------------------------------------------------
 
 

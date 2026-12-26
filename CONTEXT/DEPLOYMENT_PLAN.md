@@ -1,7 +1,7 @@
 # Deployment of VS-02 and VS-03 — short plan
 
 **Version:** v1, 2026-12-25
-**Status:** APPROVED by the owner on 2026-12-25.
+**Status:** DONE on 2026-12-25 (§6). The owner approved it the same day.
 **Target:** https://ai-ceo-hq-chi.vercel.app, the Vercel project `ai-ceo-hq`
 **Source:** `main` at `5ac5ff7`, and step 1's commit on top of it
 
@@ -66,3 +66,20 @@ needs no token, but the owner runs the commands.
 
 Login for the site, automatic deployment from GitHub, a reset of the demo database, and VS-04, which is
 planned once this is done.
+
+## 6. Record (2026-12-25)
+
+- **The site was updated from `main` at `c40daca`,** and answers with VS-02's and VS-03's routes and screens.
+- **Steps 2 to 4 went another way.** The owner connected the GitHub repository to the Vercel project instead of
+  making a token. A push to the working branch (`cdbeea3`) made a trial build; it succeeded. The merge to
+  `main` then made the production build, which Vercel published itself.
+- **`main` had moved during the work.** It had gained the limit on the configured database's name and the
+  current-state documentation, both from sessions of the owner. They were combined with step 1's changes and
+  tested before the merge: 11247 backend tests, 0 failed, 0 skipped; secret scan 0.
+- **The live site:** the five read-only checks pass. All 50 customers' accounts answer, and each one's hash can
+  be recomputed from the answer. The office, the pipeline and Meridian Textiles' page were looked at, with no
+  error in the browser. The sixth check, which records a decision, was not run there.
+- **From now on every push to `main` publishes the live site,** and a push to another branch makes a trial
+  build behind Vercel's login. This replaces F5's ruling that deployments come from the command line and not
+  from GitHub.
+- **Going back:** Instant Rollback in Vercel, one version back on the free plan.

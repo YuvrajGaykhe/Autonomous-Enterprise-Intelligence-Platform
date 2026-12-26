@@ -13,6 +13,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from slice_grants import later_importers
 
 REPO = Path(__file__).resolve().parents[2]
 INTELLIGENCE_DIR = REPO / "app" / "intelligence"
@@ -217,7 +218,9 @@ def test_only_the_relationship_model_depends_on_the_foundation():
                 importers.append(path.relative_to(REPO).as_posix())
 
     assert importers, "the scan found no importer, so it would pass if M1 were unused"
-    assert all(name.startswith(LAYER2_PACKAGES) for name in importers), importers
+    later = later_importers("app.intelligence")
+    assert all(name.startswith(LAYER2_PACKAGES) for name in importers if name not in later), (
+        importers)
 
 
 @pytest.mark.parametrize("path", [

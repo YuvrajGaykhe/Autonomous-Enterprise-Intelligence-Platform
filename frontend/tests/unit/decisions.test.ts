@@ -150,6 +150,23 @@ describe('the decision request (§7.5)', () => {
   });
 });
 
+/** The details of `409 CONFLICT_UNRESOLVED` (`run_assessments` in app/api/v1/risk.py). */
+const CONFLICT_DETAILS = {
+  customer_source_id: 'CUST-046',
+  object_ref: 'DEAL-002',
+  actions: ['ACCELERATE_DEAL_CLOSE', 'PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED'],
+  rule_id: 'CONF-001',
+};
+
+function unresolved(details: ConstructorParameters<typeof ApiError>[1]['details']): ApiError {
+  return new ApiError(
+    409,
+    { code: 'CONFLICT_UNRESOLVED', message: 'm', details, request_id: 'r9' },
+    'r9',
+    call,
+  );
+}
+
 describe('what a failed write means (§7.6)', () => {
   it.each([
     ['SUPERSEDES_REQUIRED', 'stale-head'],
@@ -227,6 +244,25 @@ describe('what a failed write means (§7.6)', () => {
     expect(failureRequestId(thrown)).toBeNull();
   });
 
+  it('reads CONFLICT_UNRESOLVED as the customer and the deal it names', () => {
+    const conflict = classifyWriteFailure(unresolved(CONFLICT_DETAILS));
+    expect(conflict).toMatchObject({
+      kind: 'conflict-unresolved',
+      customer: 'CUST-046',
+      object: 'DEAL-002',
+    });
+    expect(failureRequestId(conflict)).toBe('r9');
+  });
+
+  it.each([
+    ['no details', null],
+    ['a list', [CONFLICT_DETAILS]],
+    ['no customer', { ...CONFLICT_DETAILS, customer_source_id: null }],
+    ['a deal that is not text', { ...CONFLICT_DETAILS, object_ref: 2 }],
+  ])('reads CONFLICT_UNRESOLVED with %s as nothing written, as before', (_, details) => {
+    expect(classifyWriteFailure(unresolved(details)).kind).toBe('nothing-written');
+  });
+
   it('lists the recorded validation messages by location', () => {
     expect(fieldMessages(refusal('INVALID_REQUEST'))).toEqual([
       'body.actor: String should have at least 1 character',
@@ -253,6 +289,7 @@ describe('what a failed write means (§7.6)', () => {
       'briefChanged',
       'payloadMismatch',
       'scopeUnresolved',
+      'conflictUnresolved',
       'nothingWritten',
       'invalid',
     ]);

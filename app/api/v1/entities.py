@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.api.dependencies import get_sessions, read_snapshot
 from app.api.errors import ApiError, ErrorCode, ErrorResponse
 from app.api.v1.schemas import ENTITY_PAGES, ENTITY_RECORDS, EntityPage, EntityType
+from app.api.v1.stated import StoredText
 from app.persistence.repositories import entity_queries
 from app.schemas.canonical import CanonicalBase
 
@@ -53,7 +54,7 @@ def _register(
     label = entity_type.value.replace("_", " ")
 
     def list_records(
-        source_system: str | None = Query(None, min_length=1, max_length=100),
+        source_system: StoredText | None = Query(None, min_length=1, max_length=100),
         limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT, description="Page size"),
         offset: int = Query(0, ge=0, le=MAX_OFFSET, description="Rows to skip"),
         sessions: sessionmaker[Session] = Depends(get_sessions),

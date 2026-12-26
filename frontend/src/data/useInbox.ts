@@ -12,7 +12,7 @@ import { useCallback } from 'react';
 import { useSearchParams } from 'react-router';
 
 import type { ApiCall } from '@/api/client';
-import { assessmentsQuery, briefQuery, entitiesQuery } from '@/api/queries';
+import { assessmentsQuery, briefQuery, callsBehind, entitiesQuery } from '@/api/queries';
 import type { Brief } from '@/api/risk';
 import type { BriefResponse } from '@/api/schemas/risk';
 import type { AsOf } from '@/domain/asOf';
@@ -82,11 +82,7 @@ export function useInbox(asOf: AsOf, snapshotParam: string | null): InboxState {
   const briefIds = snapshot === null ? [] : snapshotBriefIds(snapshot);
   const briefs = useQueries({ queries: briefIds.map((id) => briefQuery(id)) });
 
-  const calls = [
-    ...(list.data?.calls ?? []),
-    ...(customers.data?.calls ?? []),
-    ...briefs.flatMap((brief) => brief.data?.calls ?? []),
-  ];
+  const calls = [list, customers, ...briefs].flatMap(callsBehind);
   if (date === null) return { status: 'auto-unresolved', calls };
 
   const failed = [list, customers, ...briefs].filter((query) => query.isError);

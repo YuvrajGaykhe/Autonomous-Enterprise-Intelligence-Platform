@@ -221,4 +221,17 @@ def test_every_documented_risk_error_references_the_envelope(spec):
                     schema = response["content"]["application/json"]["schema"]
                     assert schema["$ref"].endswith("/ErrorResponse"), f"{method} {path} {status}"
                     checked += 1
-    assert checked >= 13, "the sweep must cover §0.7.8's thirteen documented risk failures"
+    assert checked >= 14, "the sweep must cover §0.7.8's fourteen documented risk failures"
+
+
+def test_only_the_two_posts_document_a_409_and_each_names_its_codes(spec):
+    """§0.7.8: a run answers CONFLICT_UNRESOLVED, a decision its two history codes."""
+    documented = {(method.upper(), path): operation["responses"]["409"]["description"]
+                  for path, operations in spec["paths"].items() if path in _risk_paths(spec)
+                  for method, operation in operations.items() if "409" in operation["responses"]}
+
+    assert sorted(documented) == [("POST", path) for path in sorted(VALID_BODIES)]
+    run, decision = (documented["POST", path] for path in sorted(VALID_BODIES))
+    assert ErrorCode.CONFLICT_UNRESOLVED in run and "nothing is written" in run
+    assert ErrorCode.PAYLOAD_HASH_CONFLICT in decision
+    assert ErrorCode.DECISION_CONFLICT in decision

@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy.orm import sessionmaker
 
 from app.main import create_app
+from scripts import product_facts
 
 ERROR_REF = {"$ref": "#/components/schemas/ErrorResponse"}
 F1_OPERATIONS = {
@@ -69,10 +70,18 @@ VS02_PIPELINE_OPERATIONS = {("get", "/api/v1/pipeline/view")}
 VS03_ACCOUNT_OPERATIONS = {("get", "/api/v1/accounts/{customer_id}")}
 
 
+# A later slice's writes are named on the approval page alone (scripts/product_facts.toml).
+APPROVED_WRITES = {(verb.lower(), path) for verb, path in product_facts.approved_writes()}
+
+
 def test_exactly_the_f1_and_f2_operations_are_published(spec):
-    assert {(method, path) for method, path, _ in _operations(spec)} == \
+    """Every one of these, and beyond them only a write that is approved."""
+    published = {(method, path) for method, path, _ in _operations(spec)}
+    named = \
         F1_OPERATIONS | F2_ENTITY_OPERATIONS | F2_METRICS_OPERATIONS | M8_RISK_OPERATIONS \
         | VS02_PIPELINE_OPERATIONS | VS03_ACCOUNT_OPERATIONS
+    assert named - published == set()
+    assert published - named - APPROVED_WRITES == set()
 
 
 def test_api_metadata(spec):
@@ -133,6 +142,8 @@ def test_success_responses_reference_named_models(spec):
         expected[("get", f"/api/v1/entities/{entity}")] = ("200", page)
         expected[("get", f"/api/v1/entities/{entity}/{{entity_id}}")] = ("200", record)
     for method, path, operation in _operations(spec):
+        if (method, path) in APPROVED_WRITES - expected.keys():
+            continue  # its lines on the approval page name its model: test_product_facts.py
         status, model = expected[(method, path)]
         assert _schema(operation["responses"][status]) == {
             "$ref": f"#/components/schemas/{model}"}, (method, path)

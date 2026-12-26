@@ -1,0 +1,77 @@
+# What this product is allowed to have: every write, every error code and every migration.
+#
+# The owner approves an addition here, once, by accepting its lines. Nothing else in the
+# repository says "these and no others". tests/unit/test_product_facts.py and
+# tests/integration/test_product_migrations.py compare the running product with this file in both
+# directions, so a line nobody built fails as surely as a thing nobody approved.
+
+[[write]]
+route = "POST /api/v1/ingestion/runs"
+does = "reads a source and stores its records"
+answers = "201 IngestionRunCreatedResponse"
+source = "app/api/v1/ingestion.py: post ''"
+approved = "Layer 1, spec Section 10"
+
+[[write]]
+route = "POST /api/v1/risk/assessments"
+does = "works out churn risk and stores the assessments and briefs"
+answers = "201 AssessmentRunResponse"
+source = "app/api/v1/risk.py: post '/assessments'"
+approved = "VS-01, plan 0.7.8"
+
+[[write]]
+route = "POST /api/v1/risk/briefs/{brief_id}/decision"
+does = "records a person's decision on a brief; nothing carries it out"
+answers = "201 DecisionResponse"
+source = "app/api/v1/risk.py: post '/briefs/{brief_id}/decision'"
+approved = "VS-01, plan 0.7.8"
+
+# In the order the API declares them. A code is added at the end; none is renamed or removed.
+[error_codes]
+"Layer 1" = [
+    "INVALID_REQUEST", "NOT_FOUND", "METHOD_NOT_ALLOWED", "HTTP_ERROR", "INTERNAL_ERROR",
+    "SOURCE_NOT_FOUND", "SOURCE_MISCONFIGURED", "RUN_NOT_FOUND", "UNSUPPORTED_OPTION",
+    "INVALID_INGESTION_REQUEST", "ENTITY_NOT_FOUND",
+]
+"VS-01" = [
+    "ASSESSMENT_NOT_FOUND", "BRIEF_NOT_FOUND", "CUSTOMER_NOT_FOUND", "SCOPE_UNRESOLVED",
+    "PAYLOAD_HASH_CONFLICT", "DECISION_CONFLICT",
+]
+"VS-02" = ["FX_RATE_MISSING"]
+"Clean-up milestone of 2026-12-25" = ["CONFLICT_UNRESOLVED"]
+
+# In the order they run. `adds` and `changes` name tables; the integration test runs each
+# migration and proves both lists.
+[[migration]]
+id = "0001"
+adds = []
+changes = []
+approved = "Layer 1"
+
+[[migration]]
+id = "8bfd73b6af60"
+adds = [
+    "organizations", "employees", "customers", "deals", "projects", "support_tickets",
+    "documents", "ingestion_runs", "ingestion_errors", "source_records", "connector_configs",
+    "ingestion_cursors",
+]
+changes = []
+approved = "Layer 1"
+
+[[migration]]
+id = "c4a1e97d5b02"
+adds = ["document_customer_links"]
+changes = []
+approved = "VS-01, M4"
+
+[[migration]]
+id = "66eddc6b7136"
+adds = ["risk_assessments", "risk_positions", "risk_briefs"]
+changes = []
+approved = "VS-01, M7"
+
+[[migration]]
+id = "070e4968a497"
+adds = ["brief_decisions"]
+changes = []
+approved = "VS-01, M8"

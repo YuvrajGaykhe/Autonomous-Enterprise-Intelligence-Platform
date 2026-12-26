@@ -24,6 +24,13 @@ const [firstRun, repeatRun] = loadExchanges('assessment-runs.json') as [
 const [autoPost, , , ...autoRest] = autoRun();
 const unresolved = autoRest.at(-1) as RecordedExchange;
 
+const CONFLICT_DETAILS = {
+  customer_source_id: 'CUST-046',
+  object_ref: 'DEAL-002',
+  actions: ['ACCELERATE_DEAL_CLOSE', 'PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED'],
+  rule_id: 'CONF-001',
+};
+
 interface Sent {
   path: string;
   body: unknown;
@@ -162,6 +169,41 @@ describe('a run that is refused (§7.6)', () => {
       OUTCOME_MESSAGES.scopeUnresolved,
     );
     expect(router.state.location.pathname).toBe('/classic');
+  });
+
+  // Hand-written in the API's error format (`run_assessments` in app/api/v1/risk.py): the
+  // recorded runs are at dates that answer. The demo data does produce this on 2026-05-05.
+  it.each([
+    ['/classic?as_of=2026-05-05', '2026-05-05'],
+    ['/?as_of=2026-05-05', '2026-05-05'],
+    ['/classic?as_of=auto', "the latest ticket's date (Auto)"],
+  ])('409 CONFLICT_UNRESOLVED at %s: names the conflict, no retry', async (address, date) => {
+    const { sent } = serveRun(() => refuse(409, 'CONFLICT_UNRESOLVED', CONFLICT_DETAILS));
+    renderRoute(address);
+
+    await userEvent.click(runButton());
+
+    const alert = await screen.findByRole('alert', { name: 'Assessment run' });
+    expect(alert).toHaveTextContent(
+      `The policy has no rule for CUST-046's conflict over DEAL-002 at ${date}, ` +
+        'so nothing was written and another date is needed.',
+    );
+    expect(within(alert).getAllByRole('button')).toEqual([
+      within(alert).getByRole('button', { name: 'Dismiss' }),
+    ]);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('409 CONFLICT_UNRESOLVED that names nothing: nothing was written, as for a 500', async () => {
+    serveRun(() => refuse(409, 'CONFLICT_UNRESOLVED', null, 'rid-bare'));
+    renderRoute('/classic');
+
+    await userEvent.click(runButton());
+
+    const alert = await screen.findByRole('alert', { name: 'Assessment run' });
+    expect(alert).toHaveTextContent(OUTCOME_MESSAGES.nothingWritten);
+    expect(alert).toHaveTextContent('request rid-bare');
+    expect(within(alert).getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
 
   it('422 INVALID_REQUEST: the field messages', async () => {

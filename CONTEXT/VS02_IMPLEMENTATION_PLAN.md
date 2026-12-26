@@ -1584,6 +1584,8 @@ commit by one run of `make verify-vs02 ARGS="--with-tests"`: exit 0, 17 passed, 
 - The README's "What each layer covers" table and its "Related checks" section name
   `make verify-vs01` and not `make verify-vs02`. §B3 allows no other README line to change.
 - As in VS-01, `as_of=0` is read as 1970-01-01, and a blank `source_system` answers `500`.
+  (Amended on 2026-12-25, approved by the owner with the clean-up plan: on both routes a blank
+  `source_system`, or one with a null character, is now `422 INVALID_REQUEST`.)
 - Nothing is deployed. The hosted site does not serve the pipeline route.
 
 ---
@@ -1672,7 +1674,8 @@ and therefore `view_hash`, moves when any Layer 1 row changes (§A29).
    (§A10.4); it selects which assessments are joined (§A12.2). It does **not** select deals. The
    view states this as limitation `NO_DEAL_HISTORY`.
 5. [R] (plan §A23 precedent) Any calendar date is accepted. A date before all data or in the future
-   is not an error.
+   is not an error. (Amended on 2026-12-25, approved by the owner with the clean-up plan: a date
+   before 1900-01-01 is `422 INVALID_REQUEST`, as on the other routes that take `as_of` for a scope.)
 6. [MD-6] The size of the response does not depend on `as_of` (§A10.4).
 
 ### A7. The FX model
@@ -1738,6 +1741,12 @@ rates:
 
 1. The loader follows `app/intelligence/config.py`'s discipline: `yaml.safe_load` only; unknown or
    missing keys are refused; a broken file is refused with the broken key named (plan §A23).
+   - Amended on 2026-12-25, approved by the owner with the clean-up plan. `yaml.safe_load` only
+     becomes: the safe loader only, checked for repeated settings first. The loader no longer
+     imports `yaml`. It reads through `read_rules` of `app/intelligence/rules_file.py`, as all four
+     Layer 2 loaders do, which composes the document with the safe loader, refuses a key stated
+     twice in one mapping, and only then loads it. The pipeline rules file (§A22.3) is read the
+     same way.
 2. A rate must be a YAML **string** or integer. A YAML float is refused, because a binary float is
    not the number the author wrote.
 3. **Loading is lazy.** The file is read on first use by a VS-02 code path and cached for the
@@ -2660,6 +2669,9 @@ had said "the scope note alone" of every empty view.)
 | `as_of` | date, **required** | [MD-10] |
 | `source_system` | string, default `csv_demo`, length 1–100 | as VS-01's request field |
 
+   (Amended on 2026-12-25, approved by the owner with the clean-up plan: `as_of` is not before
+   1900-01-01, and `source_system` holds at least one visible character and no null character.)
+
    An unknown query parameter is ignored, as on every existing GET route. No value is echoed in an
    error (F1 convention).
 
@@ -2690,6 +2702,9 @@ had said "the scope note alone" of every empty view.)
 
 6. [R] (frozen `tests/integration/test_h4_api_contract.py`) The API's write operations stay exactly
    three.
+   - Amended on 2026-12-25, approved by the owner with the clean-up plan: they stay exactly the ones
+     approved in `scripts/product_facts.toml`, as `tests/unit/test_product_facts.py` proves. VS-02
+     adds none. On the same terms, a later slice may build its own migration on the head of §B4.
 
 ### A16. Persistence and read-time behaviour
 
@@ -2822,7 +2837,7 @@ does not perform step 6's check of every currency.
 | No assessment for the scope, or partial coverage | `UNASSESSED` | [MD-9] |
 | Assessments at the identity, and no deal | `200`, the empty view, with `data_quality` `[]` (§A14.11) | [OD-M3-3] |
 | Invalid `fx_rates.yaml` or `pipeline_rules.yaml` | refused at first use naming the broken key; `500`; no partial view; other routes unaffected | [R] plan §A23 |
-| `as_of` before all data, or in the future | permitted | [R] plan §A23 |
+| `as_of` before all data, or in the future | permitted, from 1900-01-01 on (amended on 2026-12-25, §A6 item 5) | [R] plan §A23 |
 | Concurrent ingestion during a request | the request sees one REPEATABLE READ snapshot | [R] frozen `read_snapshot` |
 
 ### A18. Evidence and citations
@@ -3158,7 +3173,7 @@ library and the third-party packages VS-01's boundary tests already exempt (`sql
 
 | Module group | May import |
 |---|---|
-| `app/api/v1/pipeline.py` | `app.api.dependencies`, `app.api.errors`, `app.api.v1.pipeline_schemas`, `app.pipeline`, `app.fx.errors` |
+| `app/api/v1/pipeline.py` | `app.api.dependencies`, `app.api.errors`, `app.api.v1.pipeline_schemas`, `app.pipeline`, `app.fx.errors`, and `app.api.v1.stated`, the request types (added on 2026-12-25, approved by the owner with the clean-up plan) |
 | `app/api/v1/pipeline_schemas.py` | nothing first-party |
 | `app/pipeline/*` | `app.pipeline` (siblings), `app.fx`, `app.relationships`, `app.intelligence` **except** `app.intelligence.signals`, `app.intelligence.bands` and `app.intelligence.windows` (VS-02 never computes a signal or a band, §A12.2), `app.normalization.config`, `app.persistence.repositories.pipeline_queries` (`facts.py` alone), `app.core.logging` (`service.py` alone, §A20; no M2 module logs) |
 | `app/fx/*` | `app.fx` (siblings), `app.intelligence`, `app.normalization.config` |

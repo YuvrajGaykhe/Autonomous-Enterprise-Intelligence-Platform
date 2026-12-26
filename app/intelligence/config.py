@@ -39,10 +39,9 @@ from datetime import date, datetime
 from pathlib import Path
 from types import MappingProxyType
 
-import yaml
-
 from app.intelligence.bands import BandRule, parse_band_rules
 from app.intelligence.errors import IntelligenceConfigError
+from app.intelligence.rules_file import read_rules
 from app.normalization.config import default_config
 
 DEFAULT_CONFIG_PATH = (
@@ -94,16 +93,10 @@ def load_risk_rules(path: str | Path) -> RiskRulesConfig:
     """Load and validate a risk-rule configuration file."""
     path = Path(path)
     where = str(path)
-    if not path.is_file():
-        raise IntelligenceConfigError(f"Risk rules configuration file not found: {path}")
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as exc:
-        raise IntelligenceConfigError(f"{where}: invalid YAML: {exc}") from exc
-    data = _section(data, where, {"version", "rules_version", "linker_version",
-                                  "acceptance_as_of", "layer1_fingerprints",
-                                  "lookback_days", "sla_resolution_targets",
-                                  "escalation", "bands"})
+    data = read_rules(path, what="Risk rules configuration", error=IntelligenceConfigError,
+                      keys={"version", "rules_version", "linker_version", "acceptance_as_of",
+                            "layer1_fingerprints", "lookback_days", "sla_resolution_targets",
+                            "escalation", "bands"})
     if data["version"] != 1:
         raise IntelligenceConfigError(f"{where}: unsupported version {data['version']!r}")
     return RiskRulesConfig(
@@ -185,19 +178,6 @@ def _fingerprints(raw: object, loc: str) -> Mapping[str, str]:
             )
         pinned[source_system] = fingerprint
     return MappingProxyType(pinned)
-
-
-def _section(data: object, loc: str, expected: set[str]) -> dict[str, object]:
-    """Return a configuration mapping after checking it has exactly the expected keys."""
-    if not isinstance(data, dict):
-        raise IntelligenceConfigError(f"{loc}: expected a mapping")
-    missing = expected - set(data)
-    unknown = set(map(str, data)) - expected
-    if missing or unknown:
-        raise IntelligenceConfigError(
-            f"{loc}: missing keys {sorted(missing)}, unknown keys {sorted(unknown)}"
-        )
-    return data
 
 
 def _positive_int(value: object, loc: str) -> int:

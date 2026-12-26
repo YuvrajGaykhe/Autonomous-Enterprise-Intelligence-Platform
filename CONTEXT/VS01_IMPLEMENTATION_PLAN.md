@@ -2436,7 +2436,10 @@ object type is `PAUSE`/`ACCELERATE` — so it is exercised by a fixture catalogu
 conflict is CUST-007's, which is `CRITICAL` with `S8 = 3`. The failing shape exists only off the
 dataset, and is proved by fixture. **Recorded in §A29 as a known limitation:** a real snapshot
 holding that shape would abort the run until CONF-001 is extended — by design, since the
-alternative is a silent default.
+alternative is a silent default. **Corrected on 2026-12-25:** the dataset does hold the shape, at
+three dates that are not the acceptance date. On 2026-05-05, 2026-05-06 and 2026-05-07, CUST-046 is
+`WATCH` with a conflict over DEAL-002. The run still aborts, and since then its answer names the
+customer and the deal (§0.7.9).
 
 `UnresolvableConflictError` subclasses `ReconciliationError`, which subclasses M1's
 `IntelligenceError`: a runtime decision failure, distinguishable from a configuration fault.
@@ -2690,7 +2693,7 @@ conflicts:
 | 7 | `because_documents` a non-empty list of document ids — non-empty strings with no surrounding whitespace — none repeated; held ascending |
 | 8 | `rationale` a non-empty string, held stripped |
 | 9 | **No two rules share an unordered `between` pair**, whatever their `when` — two candidate rules for one conflict are ambiguous by construction |
-| 10 | **A YAML mapping that repeats a key is refused** — an authored strengthening over `load_risk_rules`: `yaml.safe_load` keeps the last duplicate silently, so a repeated `resolve_to` would flip the winner unseen, and that is exactly §A25 test 3's lever |
+| 10 | **A YAML mapping that repeats a key is refused** — an authored strengthening over `load_risk_rules`: `yaml.safe_load` keeps the last duplicate silently, so a repeated `resolve_to` would flip the winner unseen, and that is exactly §A25 test 3's lever. **Amended on 2026-12-25, approved by the owner with the clean-up plan:** the rule now holds for every Layer 2 rules file, `load_risk_rules`' included. `app/intelligence/rules_file.py` reads them all and makes the check; no loader reads YAML for itself. A date that cannot exist, bytes that are not UTF-8 and a list that holds itself are refused with the loader's own error too |
 | 11 | Nothing partial: the loader returns a complete `ConflictPolicy` or raises |
 
 **`scope` is removed** from §A15's example. D-M6-B10 fixes every rule's scope to one object
@@ -4543,7 +4546,7 @@ Each is a formal M8 decision. The section named holds its normative detail.
 | OPEN-M8-9 | `decision` ∈ {`APPROVED`, `REJECTED`}; `actor` 1–255 characters and never validated as an email address; `note` optional and bounded; request schemas `extra="forbid"` | §0.7.5, §0.7.8 |
 | OPEN-M8-10 | `vs01.decision_recorded` with exactly `payload_hash`, `decision` and `supersedes`; never actor, note, email, document text or money; timing consistent with §0.6.13.6 | §0.7.10 |
 | OPEN-M8-11 | `POST /risk/assessments` takes `{as_of, source_system, customer_source_id}` and returns M7's results in ranking order, `201`/`200` per X8. Concurrent identical requests collapse to the existing persisted result | §0.7.8 |
-| OPEN-M8-12 | Six M8 error codes. An unresolvable customer or scope named in the POST body is `422`; `404` is reserved for missing path resources (Q-M8-1). Everything else is `500 INTERNAL_ERROR` unless an existing mapping already applies. Messages are fixed | §0.7.9 |
+| OPEN-M8-12 | Six M8 error codes. An unresolvable customer or scope named in the POST body is `422`; `404` is reserved for missing path resources (Q-M8-1). Everything else is `500 INTERNAL_ERROR` unless an existing mapping already applies. Messages are fixed. **Amended 2026-12-25:** a seventh code, `409 CONFLICT_UNRESOLVED`, for a conflict no policy rule applies to | §0.7.9 |
 | OPEN-M8-13 | An exact ordering tuple with explicit casts and `COLLATE "C"`, reconstructing M6's `ranking_key` order, tie-broken by id | §0.7.8 |
 | OPEN-M8-14 | Assessment detail returns **every** brief of the assessment. There is no hidden current-brief selector, and the API never silently selects one of several immutable briefs | §0.7.8 |
 | OPEN-M8-15 | Brief detail returns the stored payload as an opaque object, plus `payload_hash`, `narrative` and the stored payload's citations. Nothing is re-resolved or regenerated during a GET. No credential-shaped typed field is published | §0.7.8 |
@@ -4605,8 +4608,9 @@ re-exports nothing of M8, as it re-exports nothing of M7 (§0.6.2).
 `app.api.dependencies` (`get_sessions`, `read_snapshot`); `app.api.errors` (`ApiError`,
 `ErrorCode`, `ErrorResponse`); `app.api.v1.schemas` (the M8 models); `app.decisions.assessment`
 (`run_assessment`); `app.decisions.approval`; `app.decisions.payload` (`payload_citations`);
-`app.persistence.repositories.risk_queries`; `app.relationships` (`UnknownCustomerError`); and
-`app.intelligence` (`ScopeResolutionError`, `RiskBand`), the last authorised by T-M8-10.
+`app.persistence.repositories.risk_queries`; `app.relationships` (`UnknownCustomerError`);
+`app.intelligence` (`ScopeResolutionError`, `RiskBand`), authorised by T-M8-10; and, since
+2026-12-25, `app.decisions` (`UnresolvableConflictError`, §0.7.9).
 It reads the clock at exactly one site (§0.7.8), catches only named exception types (the F1 rule,
 `tests/unit/test_f1_boundary.py:83`), never logs, never names an ORM model or
 `app.core.database`, and never calls `commit` or `rollback` itself.
@@ -4820,7 +4824,7 @@ The router is `APIRouter(prefix="/risk", tags=["risk"])`, included last in
 
 | # | Method and path | Parameters / body | Success | Documented errors | Session |
 |---|---|---|---|---|---|
-| 1 | `POST /api/v1/risk/assessments` | body `AssessmentRunRequest` | **201** iff some result has `created`, else **200**; `AssessmentRunResponse` | 422 `CUSTOMER_NOT_FOUND`, 422 `SCOPE_UNRESOLVED`, 422 `INVALID_REQUEST`, 500 | write, route-owned |
+| 1 | `POST /api/v1/risk/assessments` | body `AssessmentRunRequest` | **201** iff some result has `created`, else **200**; `AssessmentRunResponse` | 409 `CONFLICT_UNRESOLVED` (since 2026-12-25, §0.7.9), 422 `CUSTOMER_NOT_FOUND`, 422 `SCOPE_UNRESOLVED`, 422 `INVALID_REQUEST`, 500 | write, route-owned |
 | 2 | `GET /api/v1/risk/assessments` | query `as_of: date`, `band: RiskBand`, `executive_worthy: bool`, each optional, combined with AND, exact match; `limit` 1–500, default 50; `offset` 0–2³¹−1, default 0 | 200 `AssessmentListResponse` | 422 | `read_snapshot` |
 | 3 | `GET /api/v1/risk/assessments/{assessment_id}` | path UUID | 200 `AssessmentDetailResponse` | 404 `ASSESSMENT_NOT_FOUND`, 422 | `read_snapshot` |
 | 4 | `GET /api/v1/risk/briefs/{brief_id}` | path UUID | 200 `BriefResponse` | 404 `BRIEF_NOT_FOUND`, 422 | `read_snapshot` |
@@ -4933,8 +4937,14 @@ id
 
 ### 0.7.9 Error mapping (OPEN-M8-12)
 
-Six new `ErrorCode` members, added to `app/api/errors.py`. Messages are fixed; `details` is
-`null` or `{"reason": <a fixed reason name>}`. Nothing is interpolated.
+Six new `ErrorCode` members, added to `app/api/errors.py`, and a seventh, `CONFLICT_UNRESOLVED`,
+added on 2026-12-25. Messages are fixed; `details` is `null`, `{"reason": <a fixed reason name>}`
+or the seventh's four identifiers. Nothing is interpolated.
+
+**Amended on 2026-12-25 (owner's decision).** The route maps **six** exceptions; it was five. The
+sixth is M6's `UnresolvableConflictError`, until then a `500`: the demo data itself reaches it at
+2026-05-05, 2026-05-06 and 2026-05-07, where CUST-046 is `WATCH` and CONF-001 needs `ELEVATED`. The
+run still stops and stores nothing (§0.5.5), and the answer now names the conflict.
 
 | Code | Status | Message (PROPOSED) | `details` | Raised when |
 |---|---|---|---|---|
@@ -4944,19 +4954,24 @@ Six new `ErrorCode` members, added to `app/api/errors.py`. Messages are fixed; `
 | `SCOPE_UNRESOLVED` | 422 | "as_of is null and the scope has no support ticket to resolve it from" | `null` | M1's `ScopeResolutionError` from `run_assessment` |
 | `PAYLOAD_HASH_CONFLICT` | 409 | "payload_hash does not match the brief's decision payload" | `{"reason": HashConflict}` | `PayloadHashConflictError` |
 | `DECISION_CONFLICT` | 409 | "the decision does not extend the brief's decision history" | `{"reason": DecisionConflict}` | `DecisionConflictError` |
+| `CONFLICT_UNRESOLVED` | 409 | "no policy rule applies to one customer's conflict" | `{"customer_source_id", "object_ref", "actions", "rule_id"}`, each a stored id or a catalogue id | M6's `UnresolvableConflictError` from `run_assessment` |
 
 - **Body values against path resources (Q-M8-1).** A customer or a scope that route 1's body
   names but that cannot be resolved is `422`, as an unknown source in an ingestion body already is
   (`tests/integration/test_h4_api_contract.py:223`). `404` is reserved for a missing path
   resource: an assessment or a brief.
+- **`CONFLICT_UNRESOLVED` names the conflict from the exception's fields,** never from its message,
+  which also holds the values the rule compared. `rule_id` is the rule that does not apply. It is
+  `null` for §0.5.5's second shape, more than one declared pair over one object, which VS-01's
+  files cannot produce; `actions` then holds every action in conflict.
 - **Existing mappings still apply:** `INVALID_REQUEST` (422) for request validation, and
   `NOT_FOUND` and `METHOD_NOT_ALLOWED` for unknown routes and verbs.
 - **Everything else is `500 INTERNAL_ERROR`,** through the existing handler, which logs
   `request_failed` with the exception's class name only (`app/api/errors.py`). That covers
-  `UnresolvableConflictError`, `ReconciliationError`, `CitationResolutionError`,
-  `BriefRenderError`, `ContractViolationError`, `IntelligenceConfigError`, `DecisionConfigError`
-  and every database error. The distinct remedy §0.6.13.5 asks for is kept for the operator, in
-  that class name, and hidden from the client, as Layer 1 hides every system failure.
+  every other `ReconciliationError`, `CitationResolutionError`, `BriefRenderError`,
+  `ContractViolationError`, `IntelligenceConfigError`, `DecisionConfigError` and every database
+  error. The distinct remedy §0.6.13.5 asks for is kept for the operator, in that class name, and
+  hidden from the client, as Layer 1 hides every system failure.
 - No error body carries document text, an email address, a money amount, a submitted value or
   exception text. Every mapping happens after the rollback (§0.7.8).
 
@@ -5090,7 +5105,7 @@ implementation stops.
 | `tests/integration/test_m8_migration.py` | **Chain:** `down_revision` `66eddc6b7136`, one head, M8's; the control that M7's head has no `brief_decisions`. **Upgrade:** adds exactly one table, one function and one trigger (`pg_trigger`: row-level, BEFORE, UPDATE and DELETE, enabled; `pg_proc`); exact columns, types and nullability, with only `note` and `supersedes_id` nullable and `decided_at` timezone-aware; both FKs `RESTRICT`; each FK indexed; both partial unique indexes with their `WHERE` clauses (`pg_indexes.indexdef`); no other table changed. **Downgrade:** removes the table, the function and the trigger exactly. Upgrade, downgrade and upgrade again repeats. The migration imports nothing from `app` |
 | `tests/integration/test_m8_approval.py` | **Append-only:** a flushed ORM attribute change, a Core `update()` and a Core `delete()` each raise `IntegrityError` carrying `brief_decisions is append-only`; deleting a decided brief, or its assessment, is refused by the FK. **Partial indexes:** a second first decision and a second successor are each skipped by `insert_decision`, which returns `None`. **Decisions:** first `APPROVED`; first `REJECTED`; a successor naming the head; each of the four `DecisionConflict` reasons; both `HashConflict` reasons, the stored payload being altered in the isolated test database; step 0's three refusals. **Concurrency:** two first decisions, and two successors of one head, in two sessions. The first transaction holds until `pg_stat_activity` shows the second waiting on a lock, then commits; exactly one row exists and the loser raises `CONCURRENT_DECISION`. **History:** chain order; a non-linear history raises; `decision_status` for an empty history and for `APPROVED` and `REJECTED` heads. **Event:** once per recorded decision, INFO, with its fields exactly and in order; nothing on a refusal; canary actor and note strings in no captured log line |
 | `tests/unit/test_m8_api_schemas.py` | Without a database: `extra` fields refused; every bound; the hash pattern; `as_of` required but nullable; the mirrored enums equal `Decision` and `DecisionStatus`; the OpenAPI shapes of the six operations, including the opaque `payload` |
-| `tests/integration/test_m8_api.py` | **Route 1, over the corpus at `ACCEPTANCE_AS_OF`:** the first call answers `201`, with results in the order a direct `run_assessment` returns and M7's measured hashes (CUST-007 `e93c29cf…c946`, CUST-025 `08c99ced…8770`, CUST-036 `a6240ac1…b637`); a repeat answers `200` with identical results and zero rows inserted in every table; one synthetic ticket gives `201` and new rows; two concurrent identical requests, from two TestClients behind a barrier, give one persisted result set and the statuses `{200, 201}`. **Failures:** each §0.7.9 code, status and fixed message; M6's DEAL-037 edit gives `500`, with every table's count unchanged. **Routes 2–6:**<br>• each filter; `as_of=2026-09-18&executive_worthy=true` gives exactly CUST-007;<br>• the order equals `order_reconciliations()`, including on a fixture where code-point order and locale order differ; pagination;<br>• CUST-007's detail, with six positions by `ordinal` and its brief references;<br>• route 4: `canonical_json(payload)` equals the stored `decision_payload`'s, its SHA-256 equals `payload_hash`, `narrative` is byte-identical to `tests/golden/vs01_cust007_brief.txt`, the 36 citations equal the payload's wire list, `status` is `DRAFT` before and after decisions, and `decision_status` is `PENDING` until it follows the head;<br>• route 5 with an overridden clock: `decided_at` equals the injected value; a `REJECTED` decision changes `brief_decisions` by one row and every other table by none;<br>• document-text and email canaries in no error body.<br>**§A28's flow**, replayed through TestClient: assess, list, brief, reject, history, re-run |
+| `tests/integration/test_m8_api.py` | **Route 1, over the corpus at `ACCEPTANCE_AS_OF`:** the first call answers `201`, with results in the order a direct `run_assessment` returns and M7's measured hashes (CUST-007 `e93c29cf…c946`, CUST-025 `08c99ced…8770`, CUST-036 `a6240ac1…b637`); a repeat answers `200` with identical results and zero rows inserted in every table; one synthetic ticket gives `201` and new rows; two concurrent identical requests, from two TestClients behind a barrier, give one persisted result set and the statuses `{200, 201}`. **Failures:** each §0.7.9 code, status and fixed message; M6's DEAL-037 edit gives `409 CONFLICT_UNRESOLVED` (`500` until 2026-12-25), with every table's count unchanged. **Routes 2–6:**<br>• each filter; `as_of=2026-09-18&executive_worthy=true` gives exactly CUST-007;<br>• the order equals `order_reconciliations()`, including on a fixture where code-point order and locale order differ; pagination;<br>• CUST-007's detail, with six positions by `ordinal` and its brief references;<br>• route 4: `canonical_json(payload)` equals the stored `decision_payload`'s, its SHA-256 equals `payload_hash`, `narrative` is byte-identical to `tests/golden/vs01_cust007_brief.txt`, the 36 citations equal the payload's wire list, `status` is `DRAFT` before and after decisions, and `decision_status` is `PENDING` until it follows the head;<br>• route 5 with an overridden clock: `decided_at` equals the injected value; a `REJECTED` decision changes `brief_decisions` by one row and every other table by none;<br>• document-text and email canaries in no error body.<br>**§A28's flow**, replayed through TestClient: assess, list, brief, reject, history, re-run |
 | `tests/integration/test_m8_api_contract.py` | Discovered from OpenAPI and scoped to `/api/v1/risk`: exactly six operations; a request id on every response; the envelope on every error; `405` with `Allow` for write verbs on GET-only risk paths, for PUT, PATCH and DELETE on the two POST paths, and for GET on `/decision`; every documented error references `ErrorResponse` |
 | `tests/unit/test_m8_boundary.py` | §0.7.4 and §0.7.11 in full: the inventory; `approval.py`'s and `risk.py`'s import rows as closed worlds; the clock scan, with the single `_utc_now` site in `risk.py` and none in `approval.py`; no id generator or random source in `approval.py`; `approval.py` writes only through its repositories, holds no `try`, and has one event call site with its three keywords in order; only `risk.py` imports `approval`; `approval` is not re-exported, and importing `app.decisions` does not load it; M8's repositories import no Layer 2 package, name no domain type, contain no `update` or `delete` construct, own no transaction and do not log; `brief_decisions.py` contains no read; `BriefDecision` is not a `ProvenanceMixin`; the no-executor checks 1–5 with every companion. Every scan has a companion, and code is scanned with docstrings stripped, using M4's `_code()` |
 
@@ -5578,6 +5593,18 @@ and committed, at `ACCEPTANCE_AS_OF = 2026-09-18` over the clean full-dataset pa
 | `A27.7` | `named_tests` | The §0.8.6 corpus, run by the A27.7 subprocess, exits 0 with 0 failed and 0 skipped. Its passed count equals the corpus's collected size, which Phase 5 measures | "N passed: §A25 tests 1–14 and 13b" | pytest's summary line |
 | `A27.10` | `regression` | Only under `--with-tests`. The full suite exits 0 with 0 failed and 0 skipped, and `app/` coverage is 100%. `ruff check app/ tests/ scripts/` reports 69, `mypy app/` reports 9, and the secret scan reports 0. The migration history has one head, `070e4968a497`. Without `--with-tests`, the check is `SKIPPED` and names the option. The ruff and mypy counts are the pre-existing baseline finding counts, measured with the pinned versions (§0.8.8). They are a no-regression gate, not a statement that those findings are acceptable in general. M9 adds none and fixes none | "N passed; coverage 100%; ruff 0.16.7: 69; mypy 2.3.1: 9; secret scan 0; head 070e4968a497" | the first measurement that differs |
 | `A28.citations` | `hand_citations` | Always `OPERATOR`, because the command cannot judge meaning. The detail names DOC-003's and DOC-009's cited spans, each as `[start, end)` of the document's citable text, with its phrase. These are the values A27.6 captured when it proved that both resolve. The check reads nothing itself, so A27.8's later snapshot change cannot affect it. The README says exactly what the reviewer checks (§0.8.11) | — | — |
+
+**Amended on 2026-12-25, approved by the owner with the clean-up plan.** The approved writes, error
+codes and migrations are listed on one page, `scripts/product_facts.toml`, and
+`tests/unit/test_product_facts.py` refuses anything it does not list. The table above changes in
+three places:
+- **A27.1 and A27.10, the head:** one head, which is `070e4968a497` or a later migration built on
+  it. A27.1 then also proves that the five tables VS-01 added are as it built them, unless an
+  approved migration says that it changes them.
+- **A27.9 (vi):** the API publishes the three writes of §0.7.14, no other write that the page does
+  not list, and still exactly the six risk operations.
+- **What is given up:** this command, run on its own, no longer stops at a later migration that
+  nobody approved. The test suite still does.
 
 **Execution order (R-M9-2, DIRECTED).** A27.1, A27.1b, A27.2, A27.3, A27.4, A27.5, A27.6, A27.9,
 A27.8, A27.7, A27.10, A28.citations. The report prints them in this order.
@@ -6971,6 +6998,14 @@ reported empty. `as_of` in the future → permitted, recency decays. Invalid rul
 Stale `payload_hash` on a decision → conflict error. Concurrent identical assessments → unique
 constraint makes the second a read.
 
+**Amended 2026-12-25, approved by the owner with the clean-up plan.** "`as_of` before all data"
+now begins at 1900-01-01. `POST /risk/assessments` refuses an earlier date with
+`422 INVALID_REQUEST`, because the signals look back from `as_of` and fail near the calendar's first
+day, and because a mistyped year such as 1026 stored a set of assessments. §0.7.8's request fields
+are narrowed in the same way, with the same answer: `source_system` and `customer_source_id` hold at
+least one visible character, and neither they nor `actor` or `note` holds a null character. A
+refused request stores nothing.
+
 **Three source-key states, two of which produce a note, and the two never collapse.** A NULL carrier key
 is a *missing* relationship: the source named no customer. A non-NULL key that E1 could not
 resolve within the scope is an *unresolved* one: the source named a customer Layer 1 could not
@@ -7918,7 +7953,7 @@ order.
    `ScopeResolutionError`, `UnknownBriefError`, `PayloadHashConflictError` and
    `DecisionConflictError`. Every other exception is left to the existing 500 handler. This is an
    additive M8 boundary contract. F1's rule is unchanged and still forbids bare and broad
-   `except`.
+   `except`. **Since 2026-12-25 the set is six**, with `UnresolvableConflictError` (§0.7.9).
 
 **CLOSED — commit `88771d2`, 2026-09-27** (specification `0f88921`). §0.7.16's Phase 6 gate
 passed on 2026-09-27.

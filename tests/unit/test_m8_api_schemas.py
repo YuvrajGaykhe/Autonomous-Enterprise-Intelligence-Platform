@@ -67,8 +67,8 @@ VS02_ERROR_CODES = ("FX_RATE_MISSING",)
 
 
 def test_m8_adds_exactly_six_error_codes_after_layer_1s():
-    assert [code.value for code in ErrorCode] == [
-        *LAYER_1_ERROR_CODES, *M8_ERROR_CODES, *VS02_ERROR_CODES]
+    ours = [*LAYER_1_ERROR_CODES, *M8_ERROR_CODES, *VS02_ERROR_CODES]
+    assert [code.value for code in ErrorCode][:len(ours)] == ours
     assert all(ErrorCode[name].value == name for name in M8_ERROR_CODES)
 
 
@@ -218,7 +218,8 @@ ERROR_REF = {"$ref": "#/components/schemas/ErrorResponse"}
 
 #: Each operation's documented statuses, and the model its success statuses reference.
 OPERATIONS = {
-    ("post", f"{RISK}/assessments"): ({"200", "201", "422", "500"}, "AssessmentRunResponse"),
+    ("post", f"{RISK}/assessments"): (
+        {"200", "201", "409", "422", "500"}, "AssessmentRunResponse"),
     ("get", f"{RISK}/assessments"): ({"200", "422"}, "AssessmentListResponse"),
     ("get", f"{RISK}/assessments/{{assessment_id}}"): (
         {"200", "404", "422"}, "AssessmentDetailResponse"),

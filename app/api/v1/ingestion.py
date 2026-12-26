@@ -53,6 +53,7 @@ from app.api.v1.schemas import (
     RunListResponse,
 )
 from app.api.v1.sources import resolve_connector
+from app.api.v1.stated import StoredText
 from app.core.logging import log_event
 from app.ingestion.errors import IngestionCode, IngestionRequestError
 from app.ingestion.orchestrator import IngestionRequest, RunSummary, run_ingestion
@@ -160,7 +161,7 @@ def _entity_results(summary: RunSummary) -> list[EntityRunResult]:
     responses={HTTPStatus.UNPROCESSABLE_ENTITY.value: INVALID_REQUEST_RESPONSE},
 )
 def list_runs(
-    source_system: str | None = Query(None, min_length=1, max_length=100),
+    source_system: StoredText | None = Query(None, min_length=1, max_length=100),
     status: RunStatus | None = None,
     limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT, description="Page size"),
     offset: int = Query(0, ge=0, le=MAX_OFFSET, description="Rows to skip"),

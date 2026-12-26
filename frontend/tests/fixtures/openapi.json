@@ -201,7 +201,8 @@
                 {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 100
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -449,7 +450,8 @@
                 {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 100
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -583,7 +585,8 @@
                 {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 100
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -717,7 +720,8 @@
                 {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 100
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -851,7 +855,8 @@
                 {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 100
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -985,7 +990,8 @@
                 {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 100
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -1119,7 +1125,8 @@
                 {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 100
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -1253,7 +1260,8 @@
                 {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 100
+                  "maxLength": 100,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -1426,6 +1434,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AssessmentRunResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No policy rule applies to one customer's conflict, which details names (CONFLICT_UNRESOLVED); nothing is written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1824,10 +1842,10 @@
             "schema": {
               "type": "string",
               "format": "date",
-              "description": "The date the view is stated for",
+              "description": "The date the view is stated for, not before 1900-01-01",
               "title": "As Of"
             },
-            "description": "The date the view is stated for"
+            "description": "The date the view is stated for, not before 1900-01-01"
           },
           {
             "name": "source_system",
@@ -1837,6 +1855,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 100,
+              "pattern": "^[^\\x00]*[^\\x00-\\x20\\s][^\\x00]*$",
               "description": "The one source system included",
               "default": "csv_demo",
               "title": "Source System"
@@ -4483,6 +4502,7 @@
             "type": "string",
             "maxLength": 100,
             "minLength": 1,
+            "pattern": "^[^\\x00]*[^\\x00-\\x20\\s][^\\x00]*$",
             "title": "Source System",
             "default": "csv_demo"
           },
@@ -4491,7 +4511,8 @@
               {
                 "type": "string",
                 "maxLength": 255,
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "^[^\\x00]*[^\\x00-\\x20\\s][^\\x00]*$"
               },
               {
                 "type": "null"
@@ -4506,7 +4527,7 @@
           "as_of"
         ],
         "title": "AssessmentRunRequest",
-        "description": "Assess every customer in scope, or the one named, and persist the results.\n\nas_of is required and may be null, which asks for the scope's fallback\ndate explicitly. The run is unpinned: no expected fingerprint is taken,\nand no rules, linker or policy override is accepted."
+        "description": "Assess every customer in scope, or the one named, and persist the results.\n\nas_of is required and not before 1900-01-01. It may be null, which asks\nfor the scope's fallback date explicitly. The run is unpinned: no expected\nfingerprint is taken, and no rules, linker or policy override is accepted."
       },
       "AssessmentRunResponse": {
         "properties": {
@@ -5023,6 +5044,7 @@
             "type": "string",
             "maxLength": 255,
             "minLength": 1,
+            "pattern": "^[^\\x00]*$",
             "title": "Actor"
           },
           "decision": {
@@ -5032,7 +5054,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 2000
+                "maxLength": 2000,
+                "pattern": "^[^\\x00]*$"
               },
               {
                 "type": "null"

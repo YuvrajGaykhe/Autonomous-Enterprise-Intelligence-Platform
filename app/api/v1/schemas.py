@@ -13,6 +13,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
+from app.api.v1.stated import AsOf, SourceId, SourceSystem, StoredText
 from app.ingestion.orchestrator import ENTITY_ORDER, MAX_PAGE_SIZE, EntityStatus
 from app.persistence.repositories.runs import RunStatus
 from app.schemas.canonical import (
@@ -414,16 +415,16 @@ class RiskDecisionStatus(StrEnum):
 class AssessmentRunRequest(BaseModel):
     """Assess every customer in scope, or the one named, and persist the results.
 
-    as_of is required and may be null, which asks for the scope's fallback
-    date explicitly. The run is unpinned: no expected fingerprint is taken,
-    and no rules, linker or policy override is accepted.
+    as_of is required and not before 1900-01-01. It may be null, which asks
+    for the scope's fallback date explicitly. The run is unpinned: no expected
+    fingerprint is taken, and no rules, linker or policy override is accepted.
     """
 
     model_config = ConfigDict(extra="forbid")
 
-    as_of: date | None
-    source_system: str = Field(default="csv_demo", min_length=1, max_length=100)
-    customer_source_id: str | None = Field(default=None, min_length=1, max_length=255)
+    as_of: AsOf | None
+    source_system: SourceSystem = "csv_demo"
+    customer_source_id: SourceId | None = Field(default=None, min_length=1)
 
 
 class AssessmentRunItem(BaseModel):
@@ -534,9 +535,9 @@ class DecisionRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    actor: str = Field(min_length=1, max_length=255)
+    actor: StoredText = Field(min_length=1, max_length=255)
     decision: RiskDecision
-    note: str | None = Field(default=None, max_length=2000)
+    note: StoredText | None = Field(default=None, max_length=2000)
     payload_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
     supersedes_id: uuid.UUID | None = None
 
