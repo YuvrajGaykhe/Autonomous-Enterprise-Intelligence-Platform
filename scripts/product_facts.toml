@@ -75,3 +75,9 @@ id = "070e4968a497"
 adds = ["brief_decisions"]
 changes = []
 approved = "VS-01, M8"
+
+[[migration]]
+id = "5d39d5ba6828"
+adds = ["situations", "situation_decisions"]
+changes = []
+approved = "VS-04"

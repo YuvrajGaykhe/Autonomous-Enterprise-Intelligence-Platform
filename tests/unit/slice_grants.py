@@ -24,9 +24,14 @@ class Slice:
 #: One entry per slice after VS-03.
 SLICES: dict[str, Slice] = {
     "VS-04": Slice(
-        owns=("app/situations/", "app/persistence/repositories/situation_queries.py"),
+        owns=("app/situations/", "app/persistence/models/situation.py",
+              "app/persistence/repositories/situation_queries.py",
+              "app/persistence/repositories/situations.py"),
         imports={
+            "app/persistence/models/situation.py": ("app.core.database",),
             "app/persistence/repositories/situation_queries.py": ("app.persistence.models",),
+            "app/persistence/repositories/situations.py": (
+                "app.persistence.models", "app.persistence.repositories.brief_decisions"),
             "app/situations/facts.py": (
                 "app.analysts", "app.evidence", "app.fx", "app.intelligence",
                 "app.intelligence.signals", "app.relationships"),

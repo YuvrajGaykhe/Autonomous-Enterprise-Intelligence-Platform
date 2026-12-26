@@ -19,13 +19,17 @@ no-executor boundary is checked structurally:
                        every unique index, the partial ones included, skips
                        a conflicting row (OPEN-M8-4, §0.7.6).
     Raw DDL            the M8 migration's op.execute calls create and drop
-                       its one function and one trigger, and nothing else; no
-                       other migration executes raw SQL (OPEN-M8-4).
+                       its one function and one trigger, and nothing else
+                       (OPEN-M8-4). VS-04's one migration is held to the same
+                       rule for its own function and its two triggers (VS-04
+                       plan §6, D4); no other migration executes raw SQL.
     No provenance      BriefDecision is not a ProvenanceMixin (§0.7.5).
     Approval           approval.py imports exactly its row, as a closed world,
                        and names datetime, UUID and Session as types only. It
                        reads no clock, generates no id, reaches no random
-                       source, calls no session method and holds no try, and
+                       source, calls no session method and holds no try. It
+                       reaches its two repositories through its one
+                       DecisionBook and in no other way (VS-04 plan §6), and
                        it has one vs01.decision_recorded call site with its
                        three fields in order (§0.7.10). Only the risk route
                        imports it; app.decisions neither re-exports nor loads it.
@@ -63,6 +67,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 from slice_grants import later_importers
@@ -92,8 +97,30 @@ SCHEMAS = APP_DIR / "api" / "v1" / "schemas.py"
 EARLIER_DECISION_MODULES = {"__init__.py", "policy.py", "conflicts.py", "reconciler.py",
                             "assessment.py", "payload.py", "brief.py"}
 
-#: §0.7.5: the one function and the one trigger raw DDL may name.
-APPEND_ONLY = "brief_decisions_append_only"
+
+class AppendOnly(NamedTuple):
+    """The raw DDL one migration may execute: a function, and a trigger of its name per table."""
+
+    name: str
+    tables: tuple[str, ...]
+
+    def allows(self, statement: str) -> bool:
+        """Whether the whole statement creates or drops the function or one of the triggers."""
+        statement = " ".join(statement.split())
+        return bool(re.fullmatch(
+            rf"CREATE FUNCTION {self.name}\(\) RETURNS trigger LANGUAGE plpgsql AS \$\$ "
+            r"BEGIN RAISE EXCEPTION [^;]*; END; \$\$", statement)) or statement in {
+                f"DROP FUNCTION {self.name}()",
+                *(f"DROP TRIGGER {self.name} ON {table}" for table in self.tables),
+                *(f"CREATE TRIGGER {self.name} BEFORE UPDATE OR DELETE ON {table} "
+                  f"FOR EACH ROW EXECUTE FUNCTION {self.name}()" for table in self.tables)}
+
+
+M8_DDL = AppendOnly("brief_decisions_append_only", ("brief_decisions",))
+VS04_DDL = AppendOnly("situations_append_only", ("situations", "situation_decisions"))
+#: The only migrations that may execute raw DDL, each by its file's name: M8's (§0.7.5) and
+#: VS-04's (its plan's §6, D4). Exactly one file has each name.
+RAW_DDL = {M8_MIGRATION.name: M8_DDL, "*_vs04_situations.py": VS04_DDL}
 
 LAYER2_PACKAGES = ("app.intelligence", "app.evidence", "app.analysts", "app.decisions",
                    "app.relationships")
@@ -150,6 +177,19 @@ APPROVAL_GRANTS: Grants = {
 }
 #: §0.7.4: the three names approval.py may use as types, and only as types.
 APPROVAL_TYPES = {"datetime", "UUID", "Session"}
+
+#: VS-04 plan §6: approval.py's one book, and the calls that lead from its functions through a
+#: book to the repositories: the function, and how the call in it begins.
+BOOK = "RISK_BRIEFS = DecisionBook('risk brief', get_brief, decisions_for, insert_decision)"
+BOOK_CALLS = (
+    ("record_decision", "append_decision(session, RISK_BRIEFS, "),
+    ("append_decision", "book.find(session, brief_id)"),
+    ("append_decision", "history_of(session, book, brief_id)"),
+    ("append_decision", "book.insert(session, NewDecision("),
+    ("decision_history", "history_of(session, RISK_BRIEFS, brief_id)"),
+    ("history_of", "book.find(session, brief_id)"),
+    ("history_of", "book.decisions(session, brief_id)"),
+)
 
 #: The models and mirrored enums M8 adds to app/api/v1/schemas.py (§0.7.4, §0.7.8).
 M8_SCHEMA_NAMES = frozenset({
@@ -386,36 +426,53 @@ def _surface_violations(tree: ast.Module) -> list[str]:
     return sorted(public ^ {"NewDecision", "insert_decision"})
 
 
-def _raw_ddl_violations(tree: ast.Module, *, authorised: bool) -> list[str]:
+def _raw_statements(tree: ast.Module) -> list[tuple[int, str | None]]:
     """
-    OPEN-M8-4: op.execute only in M8's migration, only for its function and
-    trigger. Each call's argument is a string, directly or through a module
-    constant, that names the function and creates or drops only it or the
-    trigger.
+    Every raw execution by line, on op or on a connection, with its statement: a string given
+    directly or through a module constant, and None for anything else.
     """
     constants, found = _constants(tree), []
-    calls = [call for call in ast.walk(tree)
-             if isinstance(call, ast.Call) and _dotted(call.func) in {"op.execute", "execute"}]
-    if not authorised:
-        return [f"{call.lineno}: op.execute" for call in calls]
-    for call in calls:
+    for call in ast.walk(tree):
+        if not isinstance(call, ast.Call) or _callee(call) not in {"execute", "exec_driver_sql"}:
+            continue
         argument = call.args[0] if len(call.args) == 1 and not call.keywords else None
+        statement = None
         if isinstance(argument, ast.Name):
             statement = constants.get(argument.id)
         elif isinstance(argument, ast.Constant) and isinstance(argument.value, str):
             statement = argument.value
-        else:
-            statement = None
-        if statement is None:
-            found.append(f"{call.lineno}: an argument that is not a string constant")
-            continue
-        lead = " ".join(statement.split()[:3]).upper()
-        if APPEND_ONLY not in statement or lead not in {
-                "CREATE FUNCTION " + APPEND_ONLY.upper() + "()",
-                "CREATE TRIGGER " + APPEND_ONLY.upper(),
-                "DROP TRIGGER " + APPEND_ONLY.upper(),
-                "DROP FUNCTION " + APPEND_ONLY.upper() + "()"}:
-            found.append(f"{call.lineno}: {lead}")
+        found.append((call.lineno, statement))
+    return found
+
+
+def _raw_ddl_violations(tree: ast.Module, authorised: AppendOnly | None) -> list[str]:
+    """
+    OPEN-M8-4: raw SQL only in an authorised migration, and there only the
+    statements that create and drop its function and its triggers.
+    """
+    found = []
+    for line, statement in _raw_statements(tree):
+        if authorised is None:
+            found.append(f"{line}: raw SQL")
+        elif statement is None:
+            found.append(f"{line}: an argument that is not a string constant")
+        elif not authorised.allows(statement):
+            found.append(f"{line}: {' '.join(statement.split())}")
+    return found
+
+
+def _migration_violations(directory: Path) -> list[str]:
+    """The raw SQL rule over a directory: each name in RAW_DDL authorises exactly one file."""
+    authorised: dict[Path, AppendOnly] = {}
+    found = []
+    for name, ddl in RAW_DDL.items():
+        paths = list(directory.glob(name))
+        if len(paths) != 1:
+            found.append(f"{len(paths)} migrations are named {name}")
+        authorised |= dict.fromkeys(paths, ddl)
+    for path in sorted(directory.glob("*.py")):
+        found += [f"{path.name}:{one}"
+                  for one in _raw_ddl_violations(_tree(path), authorised.get(path))]
     return found
 
 
@@ -536,6 +593,28 @@ def _session_violations(tree: ast.AST) -> list[str]:
              if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
              and node.value.id == "session"]
     found += [f"calls {name}()" for name in sorted(_called_names(tree) & SESSION_METHODS)]
+    return found
+
+
+def _book_violations(tree: ast.Module) -> list[str]:
+    """
+    VS-04 plan §6: record_decision and decision_history reach the repositories,
+    through the module's one book. Outside it no repository function is named,
+    so what VS-04 stores can never be read or written as a risk brief's.
+    """
+    functions = _functions(tree)
+    found = [f"{name} does not call {beginning}" for name, beginning in BOOK_CALLS
+             if name not in functions or not any(
+                 ast.unparse(call).startswith(beginning)
+                 for call in ast.walk(functions[name]) if isinstance(call, ast.Call))]
+    if BOOK not in [ast.unparse(node) for node in tree.body]:
+        found.append(f"the module's book is not {BOOK}")
+    if len(_calls(tree, "DecisionBook")) != 1:
+        found.append(f"{len(_calls(tree, 'DecisionBook'))} books")
+    named = [node.id for node in ast.walk(tree) if isinstance(node, ast.Name)]
+    found += [f"{name} is named outside the book"
+              for name in ("get_brief", "decisions_for", "insert_decision")
+              if named.count(name) > 1]
     return found
 
 
@@ -913,8 +992,39 @@ ROUTE_SCANS = (_route_import_violations, _route_clock_violations, _transaction_s
                _route_handler_violations, _repository_log_violations, _model_violations)
 #: §0.7.10's one event call, as approval.py writes it; _event_violations passes it.
 EVENT_CALL = ("log_event(logger, logging.INFO, 'vs01.decision_recorded', "
-              "payload_hash=payload_hash, decision=chosen.value, "
+              "payload_hash=payload_hash, decision=record.decision.value, "
               "supersedes=supersedes_id is not None)\n")
+
+
+#: The shape of approval.py's way to its repositories; _book_violations passes it.
+APPROVAL_SHAPE = (
+    "def append_decision(session, book, *, brief_id, **fields):\n"
+    "    brief = book.find(session, brief_id)\n"
+    "    history = history_of(session, book, brief_id)\n"
+    "    return book.insert(session, NewDecision(brief_id=brief_id, **fields))\n"
+    "\n"
+    "\n"
+    "def history_of(session, book, brief_id):\n"
+    "    missing = book.find(session, brief_id) is None\n"
+    "    return book.decisions(session, brief_id)\n"
+    "\n"
+    "\n"
+    f"{BOOK}\n"
+    "\n"
+    "\n"
+    "def record_decision(session, *, brief_id, **fields):\n"
+    "    return append_decision(session, RISK_BRIEFS, brief_id=brief_id, **fields)\n"
+    "\n"
+    "\n"
+    "def decision_history(session, brief_id):\n"
+    "    return history_of(session, RISK_BRIEFS, brief_id)\n"
+)
+
+
+def _approval_with(old: str, new: str) -> str:
+    """APPROVAL_SHAPE with exactly one change."""
+    assert APPROVAL_SHAPE.count(old) == 1, old
+    return APPROVAL_SHAPE.replace(old, new)
 
 
 def _route_with(old: str, new: str) -> str:
@@ -999,18 +1109,42 @@ REINTRODUCTIONS: list[tuple[str, Callable[[ast.Module], list[str]], str]] = [
      _surface_violations,
      "class NewDecision: pass\ndef insert_decision(): pass\nlatest = None\n"),
     ("another migration executes raw SQL",
-     lambda tree: _raw_ddl_violations(tree, authorised=False),
+     lambda tree: _raw_ddl_violations(tree, None),
      "op.execute('CREATE INDEX x ON y (z)')\n"),
     ("the M8 migration alters another table",
-     lambda tree: _raw_ddl_violations(tree, authorised=True),
+     lambda tree: _raw_ddl_violations(tree, M8_DDL),
      "op.execute('ALTER TABLE risk_briefs DISABLE TRIGGER ALL')\n"),
     ("the M8 migration creates a second function",
-     lambda tree: _raw_ddl_violations(tree, authorised=True),
+     lambda tree: _raw_ddl_violations(tree, M8_DDL),
      "SQL = 'CREATE FUNCTION other() RETURNS trigger AS $$ brief_decisions_append_only $$'\n"
      "op.execute(SQL)\n"),
     ("the M8 migration builds its SQL",
-     lambda tree: _raw_ddl_violations(tree, authorised=True),
+     lambda tree: _raw_ddl_violations(tree, M8_DDL),
      "op.execute('DROP TRIGGER ' + name)\n"),
+    ("the M8 migration drops a table behind its function",
+     lambda tree: _raw_ddl_violations(tree, M8_DDL),
+     "op.execute('DROP FUNCTION brief_decisions_append_only(); DROP TABLE risk_briefs')\n"),
+    ("the M8 migration's function writes",
+     lambda tree: _raw_ddl_violations(tree, M8_DDL),
+     "op.execute('CREATE FUNCTION brief_decisions_append_only() RETURNS trigger LANGUAGE plpgsql '\n"
+     "           'AS $$ BEGIN DELETE FROM risk_briefs; END; $$')\n"),
+    ("another migration executes on its connection",
+     lambda tree: _raw_ddl_violations(tree, None),
+     "op.get_bind().execute(sa.text('DROP TABLE risk_briefs'))\n"),
+    ("another migration executes through the driver",
+     lambda tree: _raw_ddl_violations(tree, None),
+     "op.get_bind().exec_driver_sql('DROP TABLE risk_briefs')\n"),
+    ("the VS-04 migration drops VS-01's trigger",
+     lambda tree: _raw_ddl_violations(tree, VS04_DDL),
+     "op.execute('DROP TRIGGER brief_decisions_append_only ON brief_decisions')\n"),
+    ("the VS-04 migration puts its trigger on VS-01's table",
+     lambda tree: _raw_ddl_violations(tree, VS04_DDL),
+     "op.execute('CREATE TRIGGER situations_append_only BEFORE UPDATE OR DELETE ON risk_briefs '\n"
+     "           'FOR EACH ROW EXECUTE FUNCTION situations_append_only()')\n"),
+    ("the VS-04 migration's trigger lets a delete through",
+     lambda tree: _raw_ddl_violations(tree, VS04_DDL),
+     "op.execute('CREATE TRIGGER situations_append_only BEFORE UPDATE ON situations '\n"
+     "           'FOR EACH ROW EXECUTE FUNCTION situations_append_only()')\n"),
     ("a repository imports the API",
      _upward_violations,
      "from app.api.errors import ErrorCode\n"),
@@ -1130,6 +1264,32 @@ REINTRODUCTIONS: list[tuple[str, Callable[[ast.Module], list[str]], str]] = [
     ("approval retries in a finally",
      _try_violations,
      "try:\n    insert()\nfinally:\n    insert()\n"),
+    # approval.py's one way to its repositories (VS-04 plan §6)
+    ("approval no longer reads the brief",
+     _book_violations,
+     _approval_with("    brief = book.find(session, brief_id)\n", "")),
+    ("approval no longer reads the decisions",
+     _book_violations,
+     _approval_with("book.decisions(session, brief_id)", "()")),
+    ("approval no longer inserts",
+     _book_violations,
+     _approval_with("book.insert(session, NewDecision(brief_id=brief_id, **fields))", "None")),
+    ("approval inserts past the book",
+     _book_violations,
+     _approval_with("    return book.insert(session,",
+                    "    insert_decision(session, history)\n    return book.insert(session,")),
+    ("record_decision answers without its book",
+     _book_violations,
+     _approval_with("append_decision(session, RISK_BRIEFS, brief_id=brief_id, **fields)", "None")),
+    ("decision_history answers without its book",
+     _book_violations,
+     _approval_with("history_of(session, RISK_BRIEFS, brief_id)", "()")),
+    ("the book of risk briefs inserts elsewhere",
+     _book_violations,
+     _approval_with("decisions_for, insert_decision)", "decisions_for, insert_brief)")),
+    ("approval keeps a second book",
+     _book_violations,
+     APPROVAL_SHAPE + "SITUATIONS = DecisionBook('situation', find, decisions, insert)\n"),
     # approval.py's one event (§0.7.10)
     ("a second event call site",
      _event_violations,
@@ -1142,8 +1302,8 @@ REINTRODUCTIONS: list[tuple[str, Callable[[ast.Module], list[str]], str]] = [
      _event_with("logging.INFO", "logging.WARNING")),
     ("the event's fields are out of order",
      _event_violations,
-     _event_with("payload_hash=payload_hash, decision=chosen.value",
-                 "decision=chosen.value, payload_hash=payload_hash")),
+     _event_with("payload_hash=payload_hash, decision=record.decision.value",
+                 "decision=record.decision.value, payload_hash=payload_hash")),
     ("the event's fields pass through **",
      _event_violations,
      "log_event(logger, logging.INFO, 'vs01.decision_recorded', **fields)\n"),
@@ -1482,23 +1642,41 @@ def test_the_repository_exposes_the_row_type_and_the_insert_only():
         (imported, name) for imported, name, _ in _imports(tree)}
 
 
-def test_the_m8_migration_executes_only_its_function_and_trigger_ddl():
-    """OPEN-M8-4: the create and drop of each, four statements, and nothing else raw."""
-    tree = _tree(M8_MIGRATION)
+@pytest.mark.parametrize(("name", "statements"), [
+    (M8_MIGRATION.name, 4), ("*_vs04_situations.py", 6)], ids=["m8", "vs04"])
+def test_an_authorised_migration_executes_only_its_function_and_trigger_ddl(name, statements):
+    """OPEN-M8-4: the create and drop of its function and of each trigger, once, and nothing raw."""
+    (path,) = MIGRATIONS_DIR.glob(name)
+    tree = _tree(path)
     calls = [call for call in ast.walk(tree)
              if isinstance(call, ast.Call) and _dotted(call.func) == "op.execute"]
 
-    assert len(calls) == 4
-    assert _raw_ddl_violations(tree, authorised=True) == []
+    assert len(calls) == statements
+    assert len({statement for _, statement in _raw_statements(tree)}) == statements
+    assert _raw_ddl_violations(tree, RAW_DDL[name]) == []
 
 
 def test_no_other_migration_executes_raw_sql():
-    """The trigger's raw DDL is authorised once and is not generalised (OPEN-M8-4)."""
-    others = [path for path in sorted(MIGRATIONS_DIR.glob("*.py")) if path != M8_MIGRATION]
+    """The raw DDL is authorised for two named migrations and is not generalised (OPEN-M8-4, D4)."""
+    assert len(list(MIGRATIONS_DIR.glob("*.py"))) > len(RAW_DDL), "there must be others to scan"
+    assert _migration_violations(MIGRATIONS_DIR) == []
 
-    assert others
-    for path in others:
-        assert _raw_ddl_violations(_tree(path), authorised=False) == [], path.name
+
+@pytest.mark.parametrize(("name", "source"), [
+    ("1_vs05_rooms.py", "op.execute('CREATE INDEX x ON y (z)')\n"),
+    ("1_vs05_rooms.py", "op.execute('DROP FUNCTION situations_append_only()')\n"),
+    ("1_vs04_situations.py", ""),
+], ids=["other-raw-sql", "the-authorised-ddl-in-another-file", "a-second-file-of-the-name"])
+def test_the_migration_rule_authorises_two_files_and_no_third(tmp_path, name, source):
+    assert len(_migration_violations(tmp_path)) == 2, "both authorised migrations are missing"
+    for authorised, ddl in RAW_DDL.items():
+        (tmp_path / authorised.replace("*", "0")).write_text(
+            f"op.execute('DROP FUNCTION {ddl.name}()')\n", encoding="utf-8")
+    assert _migration_violations(tmp_path) == []
+
+    (tmp_path / name).write_text(source, encoding="utf-8")
+
+    assert len(_migration_violations(tmp_path)) == 1
 
 
 def test_the_m8_model_carries_no_provenance_mixin():
@@ -1601,11 +1779,12 @@ def test_approval_generates_no_id_and_reaches_no_random_source():
 
 
 def test_approval_writes_only_through_its_repositories():
-    """§0.7.4: no session method; the caller owns the session and the transaction (§0.7.7)."""
+    """§0.7.4: no session method; the caller owns the session and the transaction (§0.7.7).
+    The repositories are the one book's, and both functions for risk briefs go through it."""
     tree = _tree(APPROVAL)
 
     assert _session_violations(tree) == []
-    assert {"insert_decision", "get_brief", "decisions_for"} <= _called_names(tree)
+    assert _book_violations(tree) == []
 
 
 def test_approval_holds_no_try():
@@ -1729,6 +1908,11 @@ def test_the_synthetic_route_and_event_pass_their_scans():
     for scan in ROUTE_SCANS:
         assert scan(ast.parse(ROUTE)) == [], scan.__name__
     assert _event_violations(ast.parse(EVENT_CALL)) == []
+
+
+def test_the_synthetic_approval_passes_its_scan():
+    """As above, for the companions built from APPROVAL_SHAPE."""
+    assert _book_violations(ast.parse(APPROVAL_SHAPE)) == []
 
 
 # ---------------------------------------------------------------------------

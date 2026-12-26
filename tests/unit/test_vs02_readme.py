@@ -104,7 +104,7 @@ def test_the_readme_example_quotes_the_scripts_constants():
     pin = default_risk_rules().pinned_fingerprint(vs02.SOURCE_SYSTEM)
 
     for label, quoted in {
-            "V2.1": [f"head {vs02.EXPECTED_HEAD}",
+            "V2.1": [f"head {vs02.head_after(vs02.EXPECTED_HEAD)}",
                      ", ".join(f"{entity} {vs02.CANONICAL_COUNTS[entity]}"
                                for entity in vs02.ENTITY_TYPES),
                      f"{vs02.DEMO_ROWS} fetched, 0 rejected"],
@@ -151,7 +151,7 @@ def test_the_readme_quotes_the_baselines_and_defaults_the_script_holds():
     section = _flat(_section())
 
     assert f"({vs02.RUFF_FINDINGS} and {vs02.MYPY_ERRORS}:" in section
-    assert f"`{vs02.EXPECTED_HEAD}`" in section
+    assert f"`{vs02.head_after(vs02.EXPECTED_HEAD)}`" in section
     assert f"(default {vs02.DEFAULT_TIMEOUT:g})" in section
     assert f"`{Settings.model_fields['postgres_db'].default}{vs02.ACCEPTANCE_SUFFIX}`" in section
     assert "`python scripts/vs02_acceptance.py`" in section

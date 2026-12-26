@@ -1266,14 +1266,14 @@ Run everything:
 make test
 ```
 
-`make test` runs `pytest` over `tests/`, which is 11811 tests in four layers
+`make test` runs `pytest` over `tests/`, which is 11881 tests in four layers
 (spec Section 15). The layers differ in what they need, so select them by path:
 
 | Layer | Command | Tests | Needs |
 |---|---|---|---|
-| Unit | `pytest tests/unit` | 9630 | nothing |
+| Unit | `pytest tests/unit` | 9670 | nothing |
 | Connector contract | `pytest tests/contract` | 185 | nothing |
-| Database integration | `pytest tests/integration` | 1806 | PostgreSQL |
+| Database integration | `pytest tests/integration` | 1836 | PostgreSQL |
 | End-to-end | `pytest tests/e2e` | 190 | PostgreSQL |
 
 The unit and contract layers run with no database at all: the contract suite
@@ -1385,7 +1385,7 @@ dataset, step A–C reports how many records it found and steps E–F report `NO
 | Validation | The bad fixture produces structured errors and quarantine | `validation`: `PARTIAL_SUCCESS`, structured errors readable at `GET /ingestion/runs/{id}/errors`, and every non-rejected fixture row still queryable |
 | API | Canonical records are queryable with pagination | `api_query`: `limit`/`offset` are echoed, `total` is stable across pages and pages do not overlap |
 | Safety | No source write operations are executed | `read_only`: all 14 committed source files are byte-identical (SHA-256) after the scenario. Structurally: no connector exposes a write method, no connector module names a mutating HTTP verb, and the live mock source records only `GET` (`tests/contract/`) |
-| Tests | All required automated tests pass | `make test` — 11811 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
+| Tests | All required automated tests pass | `make test` — 11881 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
 | Reproducibility | A clean rebuild reproduces the same demo behaviour | Step O: `make docker-down && make docker-build && make docker-up`, then run the command again. The dataset regenerates byte-identically, canonical ids are UUID5 of the source identity, and record hashes cover normalized business fields only |
 | Documentation | The README enables a new developer to run Layer 1 | [Prerequisites](#prerequisites) → [Environment Setup](#environment-setup) → [Running with Docker Compose](#running-with-docker-compose) or [Running Locally](#running-locally-without-docker) → [Ingestion Commands](#ingestion-commands) → [API Usage Examples](#api-usage-examples) → [Test Commands](#test-commands) |
 
@@ -1467,7 +1467,8 @@ verify-vs01: 10 passed, 0 failed, 1 skipped, 1 operator
 With `--with-tests`, A27.10 reports the passed count, `app/` coverage, the ruff and mypy finding
 counts with their versions (69 and 9: baseline counts measured with the pinned tools, a
 no-regression gate rather than a claim that those findings are acceptable), the secret scan's 0
-findings and the head `070e4968a497`.
+findings and the head `070e4968a497`. The example is from the day VS-01 was finished: A27.1 and A27.10
+now name the newest migration, which builds on that one.
 
 ### The checks
 
@@ -1630,7 +1631,7 @@ names, and no run id, timestamp, duration or port, so two runs print the same li
 settings it reports:
 
 ```
-verify-vs02: V2.1  clean_dataset         PASS    sqlalchemy 2.0.59; head 070e4968a497; organizations 1, employees 24, customers 50, deals 44, projects 22, support_tickets 80, documents 12; 233 fetched, 0 rejected: SUCCESS then NOOP
+verify-vs02: V2.1  clean_dataset         PASS    sqlalchemy 2.0.59; head 5d39d5ba6828; organizations 1, employees 24, customers 50, deals 44, projects 22, support_tickets 80, documents 12; 233 fetched, 0 rejected: SUCCESS then NOOP
 verify-vs02: V2.1b pinned_fingerprint    PASS    pinned 1d891b0b matched; scope csv_demo at 2026-09-18, EXPLICIT, 233 records; pipeline, rules and linker versions 1, 1, 1
 verify-vs02: V2.1c rate_set              PASS    rate set 1, digest 61313648 matched; base INR; EUR 100, INR 1, USD 85
 verify-vs02: V2.2  unassessed_view       PASS    0 assessments stored; 30 deals of 23 customers UNASSESSED; NO_ASSESSMENT_FOR_SCOPE noted; totals as pinned, INR 73,442,577.10 unweighted
@@ -1641,7 +1642,7 @@ verify-vs02: V2.6  base_labelling        PASS    58 base amounts and 4 concentra
 verify-vs02: V2.7  reconciliation        PASS    INR 73,442,577.10 and 32,375,999.45 weighted are exactly the sums of 3 currencies and of 30 deals worked again; hand check differs by EUR 0.00 and 0.00 (bound 0.005), INR 0.00 and 0.00 (bound 0.105), USD 0.00 and 0.00 (bound 0.04)
 verify-vs02: V2.8  lost_stage_limitation PASS    NO_LOST_STAGE is the first of 9 limitations, each with its exact text; the stages are negotiation, qualification, won
 verify-vs02: V2.9  risk_band_crosstab    PASS    CRITICAL deals 1, customers 1, INR 455,722.40; WATCH deals 1, customers 1, INR 499,000.00; NONE deals 28, customers 21, INR 72,487,854.70; the other 3 buckets are empty; coincidence CUST-007, CUST-036
-verify-vs02: V2.10 determinism           PASS    2 requests, one view_hash and one body; since before the first view request the row counts of 17 tables changed only by the assessment run's document_customer_links 11, risk_assessments 50, risk_briefs 3, risk_positions 15
+verify-vs02: V2.10 determinism           PASS    2 requests, one view_hash and one body; since before the first view request the row counts of 19 tables changed only by the assessment run's document_customer_links 11, risk_assessments 50, risk_briefs 3, risk_positions 15
 verify-vs02: V2.11 served_hash           PASS    sha256 of the served view's canonical JSON is its view_hash, 614e0ff8
 verify-vs02: V2.12 citations             PASS    298 citations over 44 deals resolve to the served records; every stated deal value is cited
 verify-vs02: V2.13 named_tests           PASS    131 passed: A25 named tests 1-22 and 24-27
@@ -1653,7 +1654,7 @@ verify-vs02: 15 passed, 0 failed, 2 skipped
 With `--with-tests`, V2.14 reports the summary line of VS-01's command. V2.15 reports the passed
 count, `app/` coverage, the ruff and mypy finding counts with their versions (69 and 9: baseline
 counts measured with the pinned tools, a no-regression gate rather than a claim that those findings
-are acceptable), the secret scan's 0 findings and the head `070e4968a497`.
+are acceptable), the secret scan's 0 findings and the head `5d39d5ba6828`.
 
 ### The VS-02 checks
 
@@ -1874,7 +1875,7 @@ The report is deterministic: it carries no run id, timestamp, duration or port, 
 the same lines. On the default settings it reports:
 
 ```
-verify-vs03: V3.1  clean_dataset         PASS    sqlalchemy 2.0.59; head 070e4968a497; organizations 1, employees 24, customers 50, deals 44, projects 22, support_tickets 80, documents 12; 233 fetched, 0 rejected: SUCCESS then NOOP
+verify-vs03: V3.1  clean_dataset         PASS    sqlalchemy 2.0.59; head 5d39d5ba6828; organizations 1, employees 24, customers 50, deals 44, projects 22, support_tickets 80, documents 12; 233 fetched, 0 rejected: SUCCESS then NOOP
 verify-vs03: V3.2  unassessed_accounts   PASS    50 accounts answered 200 before any assessment, each with risk UNASSESSED and a null count; the other 7 sections and their citations are what they are after it
 verify-vs03: V3.3  all_accounts          PASS    50 accounts of 8 sections in order over snapshot 1d891b0b, each ASSESSED; with records: support 35, deals 28, projects 16, contract 2, people 50, documents 3, timeline 50; every row is cited, every other section states NONE_RECORDED, and the glance agrees
 verify-vs03: V3.4  meridian_textiles     PASS    CUST-007 Meridian Textiles at 2026-09-18: CRITICAL by 6 rules, brief e93c29cf PENDING; 5 tickets in 9 days, 4 open, 3 of them high priority; DEAL-001 negotiation USD 5,361.44 (INR 455,722.40), 90%, expected 2027-03-05; projects NONE_RECORDED; DOC-006 effective 2023-03-08, 36 months, renews 2027-03-08, notice by 2026-12-08 (81 days, OPEN); 7 people; DOC-005, DOC-006, DOC-009; renewal 3 days after the expected close
@@ -1884,7 +1885,7 @@ verify-vs03: V3.7  citations             PASS    2965 record citations and 19 do
 verify-vs03: V3.8  same_numbers          PASS    50 customers: 5 support counts, the busiest window's count and the escalation state equal the signals VS-01 stored for each, and the ticket total equals the served tickets; bands (CRITICAL 1, NONE 47, WATCH 2), rules and 3 briefs equal the stored assessments; 30 open deals and 23 customers' totals equal VS-02's view
 verify-vs03: V3.9  isolation             PASS    44 deals, 22 projects, 80 tickets and 7 document ids over 50 pages are each their own customer's by the entity routes (a document belongs to the customers its text names); EMP-007 owns DOC-006 and DOC-007, and DOC-007 is on CUST-021's page and not on CUST-007's
 verify-vs03: V3.10 refusals              PASS    an unknown customer 404 CUSTOMER_NOT_FOUND; no date 422 INVALID_REQUEST; a date before 1900 422 INVALID_REQUEST; a blank source system 422 INVALID_REQUEST
-verify-vs03: V3.11 read_only             PASS    since before the first account request the row counts of 17 tables changed only by the assessment run's document_customer_links 11, risk_assessments 50, risk_briefs 3, risk_positions 15
+verify-vs03: V3.11 read_only             PASS    since before the first account request the row counts of 19 tables changed only by the assessment run's document_customer_links 11, risk_assessments 50, risk_briefs 3, risk_positions 15
 verify-vs03: V3.12 named_tests           PASS    6 passed: a missing rate removes the INR amounts only; a decision changes the hash; another process gives the same hash; another source system is never mixed in
 verify-vs03: V3.13 earlier_slices        PASS    scripts/vs01_acceptance.py exited 0: 10 passed, 0 failed, 1 skipped, 1 operator; scripts/vs02_acceptance.py exited 0: 15 passed, 0 failed, 2 skipped
 verify-vs03: V3.14 regression            SKIPPED not run; pass --with-tests

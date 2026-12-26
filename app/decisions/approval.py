@@ -1,5 +1,13 @@
 """
-Recording and reading decisions on risk briefs (VS-01 M8, §0.7.7).
+Recording and reading decisions on stored briefs (VS-01 M8, §0.7.7; VS-04 plan §5.1).
+
+A **brief** here is one stored thing that a person decides on: a payload and
+its hash. VS-01's risk briefs are one kind and VS-04's situations another. A
+`DecisionBook` holds all that differs between kinds, which is where the brief
+and its decisions are stored. Every rule below holds for every kind, and the
+names and messages here say brief for all of them. `record_decision` and
+`decision_history` are the two functions for risk briefs, `append_decision`
+and `history_of` the same two for any book.
 
 A decision binds an asserted actor's APPROVED or REJECTED to one **immutable
 stored brief**, identified by its id and its payload hash (OPEN-M8-7). The
@@ -18,26 +26,30 @@ and is the head is checked here, because a plain self-FK cannot express it
 (§0.7.18 Q-M8-2). The chain, not `decided_at`, orders a brief's history.
 
 **Impure, like the assessment run** (OPEN-M8-17). It reads and writes
-through its two repositories only, and neither opens nor ends a transaction:
-the caller owns both. It reads no clock -- `decided_at` is the caller's
-argument (X7) -- generates no id, reaches no random source, speaks no HTTP,
-and catches nothing. It is not re-exported by `app.decisions`; the one
-module that imports it is the risk route.
+through the book's three functions only, which for risk briefs are its two
+repositories', and neither opens nor ends a transaction: the caller owns
+both. It reads no clock -- `decided_at` is the caller's argument (X7) --
+generates no id, reaches no random source, speaks no HTTP, and catches
+nothing. It is not re-exported by `app.decisions`: whoever needs it imports
+this module.
 
-**One event**, `vs01.decision_recorded` (§0.7.10), once per recorded
-decision, after the row is inserted and before this returns, with exactly
-`payload_hash`, `decision` and `supersedes`. A refused decision emits
-nothing. The actor and the note are never logged, and no error message
-carries them, the payload or an email address.
+**One event**, `vs01.decision_recorded` (§0.7.10), once per decision recorded
+on a risk brief, after the row is inserted and before `record_decision`
+returns, with exactly `payload_hash`, `decision` and `supersedes`. A refused
+decision emits nothing. An event carries its slice's name, so
+`append_decision` emits none and its caller emits its own. The actor and the
+note are never logged, and no error message carries them, the payload or an
+email address.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
+from typing import Any, Protocol
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -105,10 +117,10 @@ class ApprovalError(IntelligenceError):
 
 
 class UnknownBriefError(ApprovalError):
-    """No brief has the id the decision names."""
+    """No brief of the book's kind has the id the decision names."""
 
-    def __init__(self) -> None:
-        super().__init__("risk brief does not exist")
+    def __init__(self, kind: str) -> None:
+        super().__init__(f"{kind} does not exist")
 
 
 _HASH_MESSAGES = {
@@ -143,8 +155,64 @@ class DecisionConflictError(ApprovalError):
         self.reason = reason
 
 
-def record_decision(
+class BriefColumns(Protocol):
+    """What is read of a stored brief."""
+
+    @property
+    def decision_payload(self) -> Any: ...
+
+    @property
+    def payload_hash(self) -> str: ...
+
+
+class DecisionColumns(Protocol):
+    """What is read of a stored decision: all of a DecisionRecord but which brief it is on."""
+
+    @property
+    def id(self) -> UUID: ...
+
+    @property
+    def payload_hash(self) -> str: ...
+
+    @property
+    def actor(self) -> str: ...
+
+    @property
+    def decision(self) -> str: ...
+
+    @property
+    def note(self) -> str | None: ...
+
+    @property
+    def decided_at(self) -> datetime: ...
+
+    @property
+    def supersedes_id(self) -> UUID | None: ...
+
+
+@dataclass(frozen=True)
+class DecisionBook:
+    """
+    Where one kind of brief and its decisions are stored: all that differs between kinds.
+
+    `kind` names the kind in the message for a brief that does not exist.
+    `find` gives one brief's row, or None. `decisions` gives every decision
+    row of that brief and of no other, in any order. `insert` writes one row,
+    whose `brief_id` is that brief's id, and returns the row's new id, or None
+    when a unique index skipped it because another decision was there first.
+    A column that only one kind has is bound into its `insert` before the
+    book is handed over, so nothing here knows of it.
+    """
+
+    kind: str
+    find: Callable[[Session, UUID], BriefColumns | None]
+    decisions: Callable[[Session, UUID], Sequence[DecisionColumns]]
+    insert: Callable[[Session, NewDecision], UUID | None]
+
+
+def append_decision(
     session: Session,
+    book: DecisionBook,
     *,
     brief_id: UUID,
     payload_hash: str,
@@ -155,7 +223,7 @@ def record_decision(
     decided_at: datetime,
 ) -> DecisionRecord:
     """
-    Record one decision on a stored brief, in §0.7.7's order; the first failure raises.
+    Record one decision on a brief of the book, in §0.7.7's order; the first failure raises.
 
     0. The arguments: `decided_at` timezone-aware, the actor 1-255
        characters, the note None or at most 2000, the decision APPROVED or
@@ -169,19 +237,19 @@ def record_decision(
        PREDECESSOR_NOT_HEAD.
     6. The row is inserted -- a concurrent first decision or successor that
        committed first makes it CONCURRENT_DECISION.
-    7. The event is emitted, and 8. the record returned.
+    7. The record is returned. The event is the caller's to emit.
     """
     chosen = _checked_arguments(actor=actor, decision=decision, note=note, decided_at=decided_at)
-    brief = get_brief(session, brief_id)
+    brief = book.find(session, brief_id)
     if brief is None:
-        raise UnknownBriefError()
+        raise UnknownBriefError(book.kind)
     if payload_hash != brief.payload_hash:
         raise PayloadHashConflictError(HashConflict.REQUEST_HASH_MISMATCH)
     if hash_payload(brief.decision_payload) != brief.payload_hash:
         raise PayloadHashConflictError(HashConflict.STORED_PAYLOAD_MISMATCH)
-    history = decision_history(session, brief_id)
+    history = history_of(session, book, brief_id)
     _check_supersession(history, supersedes_id)
-    identifier = insert_decision(session, NewDecision(
+    identifier = book.insert(session, NewDecision(
         brief_id=brief_id,
         payload_hash=payload_hash,
         actor=actor,
@@ -192,12 +260,6 @@ def record_decision(
     ))
     if identifier is None:
         raise DecisionConflictError(DecisionConflict.CONCURRENT_DECISION)
-    log_event(
-        logger, logging.INFO, "vs01.decision_recorded",
-        payload_hash=payload_hash,
-        decision=chosen.value,
-        supersedes=supersedes_id is not None,
-    )
     return DecisionRecord(
         id=identifier,
         brief_id=brief_id,
@@ -210,18 +272,18 @@ def record_decision(
     )
 
 
-def decision_history(session: Session, brief_id: UUID) -> tuple[DecisionRecord, ...]:
+def history_of(session: Session, book: DecisionBook, brief_id: UUID) -> tuple[DecisionRecord, ...]:
     """
     The brief's decisions from its first to its head, following each one's successor.
 
     A missing brief raises UnknownBriefError. Rows that do not form one linear
     chain from one first decision raise ContractViolationError; the database
-    constraints and `record_decision` make that unreachable, except by writing
+    constraints and `append_decision` make that unreachable, except by writing
     around this module.
     """
-    if get_brief(session, brief_id) is None:
-        raise UnknownBriefError()
-    rows = decisions_for(session, brief_id)
+    if book.find(session, brief_id) is None:
+        raise UnknownBriefError(book.kind)
+    rows = book.decisions(session, brief_id)
     if not rows:
         return ()
     firsts = [row for row in rows if row.supersedes_id is None]
@@ -240,7 +302,7 @@ def decision_history(session: Session, brief_id: UUID) -> tuple[DecisionRecord, 
     return tuple(
         DecisionRecord(
             id=row.id,
-            brief_id=row.brief_id,
+            brief_id=brief_id,
             payload_hash=row.payload_hash,
             actor=row.actor,
             decision=Decision(row.decision),
@@ -250,6 +312,39 @@ def decision_history(session: Session, brief_id: UUID) -> tuple[DecisionRecord, 
         )
         for row in chain
     )
+
+
+#: VS-01's risk briefs, decided in brief_decisions.
+RISK_BRIEFS = DecisionBook("risk brief", get_brief, decisions_for, insert_decision)
+
+
+def record_decision(
+    session: Session,
+    *,
+    brief_id: UUID,
+    payload_hash: str,
+    actor: str,
+    decision: Decision,
+    note: str | None,
+    supersedes_id: UUID | None,
+    decided_at: datetime,
+) -> DecisionRecord:
+    """Record one decision on a risk brief, by `append_decision`'s steps, then emit the event."""
+    record = append_decision(
+        session, RISK_BRIEFS, brief_id=brief_id, payload_hash=payload_hash, actor=actor,
+        decision=decision, note=note, supersedes_id=supersedes_id, decided_at=decided_at)
+    log_event(
+        logger, logging.INFO, "vs01.decision_recorded",
+        payload_hash=payload_hash,
+        decision=record.decision.value,
+        supersedes=supersedes_id is not None,
+    )
+    return record
+
+
+def decision_history(session: Session, brief_id: UUID) -> tuple[DecisionRecord, ...]:
+    """The risk brief's decisions from its first to its head, as `history_of` reads them."""
+    return history_of(session, RISK_BRIEFS, brief_id)
 
 
 def decision_status(history: Sequence[DecisionRecord]) -> DecisionStatus:

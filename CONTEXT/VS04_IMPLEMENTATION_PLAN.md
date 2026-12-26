@@ -2,7 +2,8 @@
 
 **Version:** v1, 2026-12-26
 **Status:** APPROVED by the owner on 2026-12-26, with D1 to D6 as recommended, §6's edits and all four milestones.
-M1 is built (§7.1). The owner reviews the result before any merge.
+M1 is built (§7.1), and the first half of M2 (§7.2). The owner stopped the work there on the same day and reviews the
+result before any merge.
 **Baseline:** `main` at `77727ab` (VS-03 closed, clean-up merged)
 **Brief:** `AI_CEO_POST_LAYER1_STRATEGY.md` §10.4. Where this plan differs from it, §10 asks.
 
@@ -200,6 +201,31 @@ with VS-01's three hashes unchanged.
 - **Gate:** 11811 tests (9630 unit, 185 contract, 1806 integration, 190 end-to-end), 0 failed, 0 skipped; `app/` coverage
   100% over 9718 statements; ruff 69, mypy 9; secret scan 0; head `070e4968a497`. `make verify-vs01`, `verify-vs02` and
   `verify-vs03` pass, and VS-01's three payload hashes are unchanged. Measured as in §7.1 of VS-03's plan.
+
+### 7.2 M2, first half (2026-12-26)
+
+The owner stopped the work after its first wave. These two parts of M2 are built and reviewed. The rest of M2 is not
+started: `decide`, the two routes, their error code, and the README's "three writes".
+
+- **`DecisionBook` in `app/decisions/approval.py`:** VS-01's order of checks now serves any kind of decided thing. For
+  risk briefs nothing changed: the old and the new module gave the same records, errors, messages and log lines on
+  60,000 generated histories. A situation's decision emits its own event, so `append_decision` emits none.
+- **Two tables and one migration,** `5d39d5ba6828`, with the append-only trigger of D4 on both. The database also refuses
+  a decision that is neither an approval with its action nor a rejection without one.
+- **Tried on PostgreSQL:** of four first decisions at once one is stored, in 200 rounds; the migration goes down and up
+  with decisions stored, and removing it leaves the schema as it was before.
+- **The version that is live today** (`main` at `77727ab`) answers its GET routes as before with the two tables present.
+- **For the deployment:** once the live database is upgraded, a checkout without this migration can no longer run any
+  migration command there. Taking the tables away again deletes the decisions, and must be done from a checkout that has
+  the migration. Going back to the earlier version of the site needs neither.
+- **One frozen test beyond §6,** `test_vs02_readme.py`, was approved by the owner on 2026-12-26. It demanded the older
+  migration's name in the README, where VS-02's own scenario demands what its command prints now. Two lines of it now
+  ask for the current migration, which must build on VS-02's. VS-01's example in the README keeps the older name, as
+  its own frozen test asks, and says so.
+- **Gate:** 11881 tests (9670 unit, 185 contract, 1836 integration, 190 end-to-end), 0 failed, 0 skipped; `app/` coverage
+  100% over 9804 statements; ruff 69, mypy 9; secret scan 0; head `5d39d5ba6828`. The three acceptance commands pass, and
+  VS-01's three payload hashes are unchanged. Two tests failed in the full run on a line of the README. It was put back,
+  and those tests and every other test that reads the README then passed.
 
 ## 8. The War Room (M4)
 
