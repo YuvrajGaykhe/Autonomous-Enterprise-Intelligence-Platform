@@ -147,6 +147,7 @@ class Function(StrEnum):
 
     SUPPORT = "SUPPORT"
     SALES = "SALES"
+    FINANCE = "FINANCE"
 
 
 class Stance(StrEnum):
@@ -173,6 +174,7 @@ class ActionId(StrEnum):
     REVIEW_INVOICE_DISPUTE = "REVIEW_INVOICE_DISPUTE"
     ACCELERATE_DEAL_CLOSE = "ACCELERATE_DEAL_CLOSE"
     NO_ACTION = "NO_ACTION"
+    RENEW_CONTRACT_BEFORE_DEAL = "RENEW_CONTRACT_BEFORE_DEAL"
 
 
 class EvidenceKind(StrEnum):

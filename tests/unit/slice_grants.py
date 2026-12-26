@@ -21,8 +21,30 @@ class Slice:
     imports: Mapping[str, tuple[str, ...]]
 
 
-#: One entry per slice after VS-03. Empty until VS-04 adds the first.
+#: One entry per slice after VS-03.
 SLICES: dict[str, Slice] = {
+    "VS-04": Slice(
+        owns=("app/situations/", "app/persistence/repositories/situation_queries.py"),
+        imports={
+            "app/persistence/repositories/situation_queries.py": ("app.persistence.models",),
+            "app/situations/facts.py": (
+                "app.analysts", "app.evidence", "app.fx", "app.intelligence",
+                "app.intelligence.signals", "app.relationships"),
+            "app/situations/finance.py": (
+                "app.accounts.contract_terms", "app.analysts.base", "app.intelligence.contract"),
+            "app/situations/rules.py": (
+                "app.decisions", "app.decisions.policy", "app.intelligence.contract",
+                "app.intelligence.rules_file"),
+            "app/situations/service.py": (
+                "app.analysts", "app.analysts.base", "app.core.logging", "app.decisions",
+                "app.decisions.approval", "app.decisions.payload", "app.intelligence",
+                "app.persistence.repositories.risk_queries"),
+            "app/situations/settle.py": (
+                "app.decisions", "app.decisions.conflicts", "app.decisions.policy",
+                "app.decisions.reconciler", "app.intelligence.contract"),
+            "app/situations/view.py": ("app.intelligence",),
+        },
+    ),
 }
 
 

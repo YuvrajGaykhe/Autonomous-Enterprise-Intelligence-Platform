@@ -42,7 +42,7 @@ def test_no_file_repeats_a_key(path):
 
 def test_every_configuration_file_is_read():
     """A new file is counted here, so that one the search does not see is noticed."""
-    assert len(FILES) == 13
+    assert len(FILES) == 14
     assert {path.relative_to(CONFIG).parts[0] for path in FILES} == {
         "connectors", "intelligence", "mappings", "validation"}
 

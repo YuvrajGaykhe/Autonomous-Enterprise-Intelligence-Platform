@@ -1,0 +1,62 @@
+# =============================================================================
+# The VS-04 situation rules (CONTEXT/VS04_IMPLEMENTATION_PLAN.md, section 5.2).
+#
+# Loaded and validated by app/situations/rules.py, on top of the rules in
+# conflict_policy.yaml, which are read from there and never repeated here.
+#
+# A rule names the whole set of actions it settles in `among`: at least two,
+# each of a different function, all over one type of object. It decides when
+# exactly those actions are proposed for one object and every `when` condition
+# holds. Otherwise, or when no rule names the set, the situation is undecided
+# and the CEO chooses. Rules are never chained, and no two rules of either
+# file may name the same set.
+#
+# `when` may be left out, and then the rule always applies.
+#
+# A rule cites the same documents whichever deal it settles. DOC-006 and DOC-009
+# are about Meridian Textiles, whose DEAL-001 is the only deal in the demo data
+# that SIT-001 or SIT-002 settles. Before new data lets either rule settle
+# another customer's deal, its documents must be looked at again, and SIT-002's
+# rationale with them.
+# =============================================================================
+
+# The file format. Read by the loader and nowhere else.
+version: 1
+
+# Part of every situation that is shown and hashed. Bump it whenever a change
+# to this file can alter an outcome or its wording.
+rules_version: 1
+
+rules:
+  # No `when`: Finance proposes this only while notice can still be given and
+  # the deal is expected to close after the last day for it.
+  - id: SIT-001
+    among: [ACCELERATE_DEAL_CLOSE, RENEW_CONTRACT_BEFORE_DEAL]
+    resolve_to: RENEW_CONTRACT_BEFORE_DEAL
+    # DOC-006 is the contract, which renews unless notice is given.
+    because_documents: [DOC-006]
+    rationale: >
+      The customer can still give notice, which stops the contract from
+      renewing, and the deal is expected to close only after the last day for
+      that notice. Renewing first secures the contract before the deal is
+      pursued.
+
+  # The conditions are CONF-001's. Finance's position does not change them.
+  - id: SIT-002
+    among:
+      - ACCELERATE_DEAL_CLOSE
+      - PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED
+      - RENEW_CONTRACT_BEFORE_DEAL
+    resolve_to: PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED
+    when:
+      support_band_at_least: ELEVATED
+      open_sla_breach_high_count_at_least: 1
+    # DOC-003 states the target for a high-priority ticket, and DOC-009 records
+    # the customer tying the deal to the tickets.
+    because_documents: [DOC-003, DOC-009]
+    rationale: >
+      The customer has tied this deal to resolving the support tickets, and at
+      least one high-priority ticket is open past its target, so the tickets
+      come first. Neither document cited here places the renewal above them.
+      Finance's position still matters: until the last day for notice, the
+      customer can stop the contract from renewing.

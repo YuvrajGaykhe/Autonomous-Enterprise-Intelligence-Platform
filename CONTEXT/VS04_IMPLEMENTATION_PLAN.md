@@ -1,7 +1,8 @@
 # VS-04 — Cross-Functional CEO Decision — plan
 
 **Version:** v1, 2026-12-26
-**Status:** PROPOSED. Nothing is built. §10 holds the questions for the owner.
+**Status:** APPROVED by the owner on 2026-12-26, with D1 to D6 as recommended, §6's edits and all four milestones.
+M1 is built (§7.1). The owner reviews the result before any merge.
 **Baseline:** `main` at `77727ab` (VS-03 closed, clean-up merged)
 **Brief:** `AI_CEO_POST_LAYER1_STRATEGY.md` §10.4. Where this plan differs from it, §10 asks.
 
@@ -29,14 +30,14 @@ The demo data's main case is Meridian Textiles (CUST-007) and DEAL-001, a sale o
 | **Finance** (new) | Renew the contract before pursuing the deal | The customer can give notice until 2026-12-08. The deal is expected to close on 2027-03-05, almost three months later |
 
 The rule recommends **pausing the deal** (D1). Sales's and Finance's positions stay on the page, whole and
-cited. Finance's date is the most useful of the three: it tells the CEO how long a pause can last.
+cited. Finance's date is the most useful of the three: it tells the CEO until when the customer can give notice.
 
 Moving the date shows every kind of case. This was measured on the demo data, for every day from 2026-01-01 to
 2027-03-31:
 
 | Dates | What the room shows |
 |---|---|
-| Until 2026-03-08 | Nothing: no two functions disagree |
+| From 2025-12-09 to 2026-03-08 | Nothing: no two functions disagree |
 | From 2026-03-09 | DEAL-001: Sales against Finance. Renew first (D2) |
 | 5 to 7 May 2026 | Also DEAL-002 (Keystone Motors): Sales against Support, **undecided**. The CEO chooses. VS-01 cannot assess these three days at all |
 | From 2026-08-24 | DEAL-001: all three functions. Pause |
@@ -177,6 +178,29 @@ Each needs the owner's go.
 mypy 9, unchanged; the secret scan at 0; one migration head; `make verify-vs01`, `verify-vs02` and `verify-vs03` pass,
 with VS-01's three hashes unchanged.
 
+### 7.1 M1 record (2026-12-26)
+
+- **Built:** `app/situations/`, `app/persistence/repositories/situation_queries.py` and
+  `config/intelligence/situation_rules.yaml`. There is no route yet, and nothing is stored.
+- **§2's date table holds** in a second calculation, `tests/integration/vs04_oracle.py`, which works from the CSV files
+  and imports nothing from `app`. The two agree on all 455 days of the table, and on 304 answers over randomly changed
+  data sets, a run that is not part of the suite.
+- **Every task was reviewed by a second author,** who planted faults in a copy. The reviews found real gaps, all
+  closed: the second calculation did not compare what each position cites; no test would have noticed the reading
+  service recording a decision, or the churn assessment being looked up for the wrong date's data.
+- **Finance's wording was corrected.** The plan said that the customer can end the contract until 8 December. Notice by
+  then stops the renewal of 2027-03-08, three days after the deal's expected close. §2 and D2 now say so.
+- **Before 2025-12-09 the room is not always empty:** the notice of the first renewal was then still open, so Finance
+  also speaks on DEAL-001. §2's first row now starts on that date.
+- **One request takes 212 database queries** in place of 356, and a test refuses more than 215. Most of them are VS-01's
+  own reading of the 13 customers with a deal in negotiation.
+- **A known limit, stated in the answer:** a rule gives the same reason and cites the same documents for every deal, and
+  some of those are Meridian's own. On another customer's deal they would not be that customer's. The demo data has no
+  such case, and VS-01's `CONF-001` has the same limit.
+- **Gate:** 11811 tests (9630 unit, 185 contract, 1806 integration, 190 end-to-end), 0 failed, 0 skipped; `app/` coverage
+  100% over 9718 statements; ruff 69, mypy 9; secret scan 0; head `070e4968a497`. `make verify-vs01`, `verify-vs02` and
+  `verify-vs03` pass, and VS-01's three payload hashes are unchanged. Measured as in §7.1 of VS-03's plan.
+
 ## 8. The War Room (M4)
 
 - **First, two small preparations** from the architecture review, in commits of their own: tests that a new agent is
@@ -213,7 +237,7 @@ as undecided, and the CEO chooses; the War Room opens as the last milestone.
 | # | Question | Recommendation |
 |---|---|---|
 | **D1** | Which position wins when all three disagree on DEAL-001? | **Support's: pause the deal.** The customer tied the deal to the tickets (DOC-009), and no document ranks the renewal above them. It also agrees with VS-01's brief on the same deal. Finance's date stays in view |
-| **D2** | Which wins when only Sales and Finance disagree? | **Finance's: renew first.** Until 8 December the customer can end the contract that the extra seats would be added to |
+| **D2** | Which wins when only Sales and Finance disagree? | **Finance's: renew first.** Until 8 December the customer can give notice, which stops the contract that the extra seats would be added to from renewing |
 | **D3** | If the churn brief is already decided and VS-04 recommends something else, do both decisions stand? | **Yes, both.** They answer different questions. The page shows the churn decision beside the situation |
 | **D4** | May the database itself refuse to edit or delete a VS-04 decision? It needs raw SQL in one migration, which was allowed once, for VS-01 | **Yes,** for one named trigger. Otherwise VS-04's record is weaker than VS-01's |
 | **D5** | The strategy puts the first generated text in VS-04: a language model that explains the decision, never makes it. Build it now? | **Not now.** The rules and positions already explain it. It would send customer data to an outside provider, and the live site has no login, so any visitor could spend its budget. It can follow later as a step of its own |
@@ -250,16 +274,27 @@ history_of(session, book, brief_id) -> tuple[DecisionRecord, …]
 ```
 
 **What a caller must know.** The caller owns the session and its transaction. `situations_at` writes nothing. The order
-is undecided first, then by risk band, then by deal id; no amount is ever part of it. `decide` reads no clock.
+is undecided first, then the highest risk band, then the deal id by code point; no amount is ever part of it. The answer
+is one consistent state only inside one snapshot, which the route provides. `decide` reads no clock.
 
-**One situation's payload,** which the hash covers: `situation_version`, `scope` (source system, date, data fingerprint),
-`rules` (both rule files' versions, by name), `customer`, `object_ref`, `positions` in VS-01's form, and `outcome`:
+**One situation's payload,** which the hash covers. Every key is always present:
 
-- decided: `state`, `rule`, `recommended_action`, `rationale`, `evidence`
-- undecided: `state`, and `why`: each condition that does not hold with the value found, or that no rule names these actions
+| Key | Holds |
+|---|---|
+| `situation_version`, `rules` | 1, and both rule files' versions by name |
+| `scope` | VS-01's scope whole: source system, date and how it was given, data fingerprint, record counts |
+| `customer`, `risk_band` | The entity, id and name, and VS-01's band |
+| `object_ref`, `object_name` | The deal |
+| `positions` | In VS-01's form, one per function |
+| `outcome` | `state`, `rule`, `recommended_action`, `rationale`, `evidence`, `conditions`, `why` |
 
-**Beside it, and outside the hash:** the decisions, the churn brief's id and status, the limitation texts, and what was
-looked at.
+In a *decided* outcome `why` is empty. In an *undecided* one the recommendation and the rationale are null, `rule` is the
+rule that was tried or null, and `why` says in sentences what does not hold. `conditions` lists every condition of the
+rule with what it requires, what was found and whether it holds.
+
+**Beside it, and outside the hash:** the decisions; `churn`, with the id of the stored assessment at exactly this scope or
+null, and each of its briefs with its hash, policy version and decision status; the limitation texts; and what was looked
+at. The fingerprint covers the whole source system, so a change to any of its records changes every situation's hash.
 
 | `decide` answers | When |
 |---|---|

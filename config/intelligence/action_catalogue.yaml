@@ -57,3 +57,10 @@ actions:
     function: null
     object: customers
     stance: NEUTRAL
+
+  # VS-04's one entry. app/situations/finance.py decides when it is proposed, not
+  # M5, and no rule in conflict_policy.yaml names it.
+  - id: RENEW_CONTRACT_BEFORE_DEAL
+    function: FINANCE
+    object: deals
+    stance: RESTRAIN

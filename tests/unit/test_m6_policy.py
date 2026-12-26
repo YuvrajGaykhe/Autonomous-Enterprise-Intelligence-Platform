@@ -58,6 +58,7 @@ CATALOGUE = {
     ActionId.REVIEW_INVOICE_DISPUTE: (Function.SUPPORT, "support_tickets", Stance.NEUTRAL),
     ACCELERATE: (Function.SALES, "deals", Stance.ADVANCE),
     ActionId.NO_ACTION: (None, "customers", Stance.NEUTRAL),
+    ActionId.RENEW_CONTRACT_BEFORE_DEAL: (Function.FINANCE, "deals", Stance.RESTRAIN),
 }
 
 
@@ -230,7 +231,7 @@ def test_an_action_declared_twice_is_refused_by_name(tmp_path):
     data = catalogue_data()
     data["actions"].append(dict(data["actions"][5]))
 
-    with refused(r"actions\[7\] \(ACCELERATE_DEAL_CLOSE\): already declared"):
+    with refused(r"actions\[8\] \(ACCELERATE_DEAL_CLOSE\): already declared"):
         load_catalogue(tmp_path, data)
 
 
@@ -254,7 +255,7 @@ def test_only_no_action_may_be_proposed_by_no_function(tmp_path):
 
 @pytest.mark.parametrize("function", ["MARKETING", "sales", "Sales", 1])
 def test_a_function_outside_the_frozen_vocabulary_is_refused(tmp_path, function):
-    with refused(r"\.function: .* is not one of \['SALES', 'SUPPORT'\]"):
+    with refused(r"\.function: .* is not one of \['FINANCE', 'SALES', 'SUPPORT'\]"):
         load_catalogue(tmp_path, catalogue_with(5, function=function))
 
 
