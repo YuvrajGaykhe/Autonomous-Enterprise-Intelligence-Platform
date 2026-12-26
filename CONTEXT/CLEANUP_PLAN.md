@@ -1,6 +1,6 @@
 # Clean-up milestone before VS-04
 
-Date: 2026-12-25. Status: built, on the branch `claude/relaxed-knuth-8ft6ld`. The owner approved the plan on 2026-12-25 with every recommended answer. Merging to `main` needs a separate approval, because every push to `main` publishes the live site.
+Date: 2026-12-25. Status: built, merged to `main` (`77727ab`) and live since 2026-12-26. The owner approved the plan on 2026-12-25 with every recommended answer, and the merge separately on 2026-12-26, because every push to `main` publishes the live site. The five read-only checks of the hosted site pass on the new version.
 
 The plan below is the approved one. What was built, measured and done differently is under *Results*, at the end.
 
@@ -154,7 +154,7 @@ One commit for each step, in this order: 1, 2, 7, 4, 6, 3, 5, 8, 9. Steps 4, 6 a
 | 2 | `053379f` | A setting VS-01's command cannot use ends in one line and exit status 2, and never shows the password |
 | 3 | `7bb3261` | One page, `scripts/product_facts.toml`, holds every approved write, error code and migration |
 | 4 | `4805a8e` | A blank name, a null character and a date before 1900 are `422 INVALID_REQUEST` wherever a request can state one |
-| 5 | `7dee7e1` | 5, 6 and 7 May 2026 answer `409 CONFLICT_UNRESOLVED`, which names CUST-046 and DEAL-002 |
+| 5 | `7dee7e1` | An assessment run for 5, 6 or 7 May 2026 answers `409 CONFLICT_UNRESOLVED`, which names CUST-046 and DEAL-002 |
 | 6 | `c086d96` | A setting written twice in a rules file is refused with its line number |
 | 7 | `ac7d57f` | "Show the API call" lists a request that failed, in every panel |
 | 8 | `caa15db` | A new slice states its imports once, in `tests/unit/slice_grants.py` |
