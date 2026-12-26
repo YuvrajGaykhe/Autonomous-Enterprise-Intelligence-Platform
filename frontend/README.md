@@ -129,7 +129,9 @@ PIPELINE_AGENT is the worked example for every step.
 7. **Screen,** if the room has one: a `Screen` with its own painter, and its text in
    `OfficeText.tsx`, because the canvas is hidden from screen readers.
 8. **Welcome.** Nothing to build: step 2's `NEW_HIRES` entry plays the ceremony.
-9. **Tests and records.** Update the tests that count agents and locked rooms, and add the panel's
+9. **Tests and records.** `tests/unit/hired.test.ts` and `tests/component/hired.test.tsx` walk the
+   whole roster, and a new query key is listed in the former. Update the tests that count agents
+   and locked rooms, and add the panel's
    browser tests with axe. Look at the office from all four sides, re-record the reference
    screenshots, and add the phase's record to the specification's §19.
 

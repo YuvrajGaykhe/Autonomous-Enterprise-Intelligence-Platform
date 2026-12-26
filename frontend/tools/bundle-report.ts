@@ -76,6 +76,13 @@ const initialGzip = rows
 const panels = rows.filter((row) => isPanel(row.name));
 // A renamed or merged panel chunk must not pass unmeasured.
 if (panels.length !== 1) throw new Error(`expected one AccountPanel chunk, found ${panels.length}`);
+// Nor may a second lazily loaded panel: add its name to `isPanel` and give it a budget.
+const unbudgeted = rows.filter(
+  (row) => /^assets\/\w*Panel-[^/]+\.js$/.test(row.name) && !isPanel(row.name),
+);
+if (unbudgeted.length > 0) {
+  throw new Error(`a panel chunk with no budget: ${unbudgeted.map((row) => row.name).join(', ')}`);
+}
 const panelGzip = panels.reduce((sum, row) => sum + row.gzip, 0);
 const worldGzip = rows
   .filter((row) => row.name.endsWith('.js') && !initial.has(row.name) && !isPanel(row.name))

@@ -18,7 +18,7 @@ import {
   Search,
   type LucideIcon,
 } from 'lucide-react';
-import { Suspense, lazy, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useState, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { ApiError, type ApiCall } from '@/api/client';
@@ -742,7 +742,7 @@ function Framed({ body, xray = true }: { body: Body; xray?: boolean }) {
   );
 }
 
-function Content({ agent }: { agent: Agent }) {
+function Content({ agent }: { agent: Agent }): ReactElement {
   switch (agent.kind) {
     case 'connector':
       return <ConnectorBody source={agent.id} />;
