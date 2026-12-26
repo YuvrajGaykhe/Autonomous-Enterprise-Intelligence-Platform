@@ -792,6 +792,7 @@ def every_other_get(client: TestClient) -> dict[str, tuple[int, object]]:
         "assessment_id": [assessments[0]["id"], MISSING_ID],
         "brief_id": [assessments[0]["brief_ids"][0], MISSING_ID],
     }
+    dated = {"/api/v1/situations": AT}
     answers = {}
     for template, operations in client.app.openapi()["paths"].items():
         if "get" not in operations or template in (VIEW, "/api/v1/accounts/{customer_id}"):
@@ -805,7 +806,7 @@ def every_other_get(client: TestClient) -> dict[str, tuple[int, object]]:
         else:
             paths = [template.replace(name[0], one) for one in values[name[1]]]
         for path in paths:
-            response = client.get(path)
+            response = client.get(path, params=dated.get(template))
             answers[path] = (response.status_code, stable(response.json()))
     return answers
 

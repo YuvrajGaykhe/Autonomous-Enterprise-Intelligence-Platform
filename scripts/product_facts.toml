@@ -26,6 +26,13 @@ answers = "201 DecisionResponse"
 source = "app/api/v1/risk.py: post '/briefs/{brief_id}/decision'"
 approved = "VS-01, plan 0.7.8"
 
+[[write]]
+route = "POST /api/v1/situations/decisions"
+does = "records a person's decision on a situation; nothing carries it out"
+answers = "201 SituationDecisionResponse"
+source = "app/api/v1/situations.py: post '/decisions'"
+approved = "VS-04, plan section 5.3"
+
 # In the order the API declares them. A code is added at the end; none is renamed or removed.
 [error_codes]
 "Layer 1" = [
@@ -39,6 +46,7 @@ approved = "VS-01, plan 0.7.8"
 ]
 "VS-02" = ["FX_RATE_MISSING"]
 "Clean-up milestone of 2026-12-25" = ["CONFLICT_UNRESOLVED"]
+"VS-04" = ["SITUATION_NOT_FOUND"]
 
 # In the order they run. `adds` and `changes` name tables; the integration test runs each
 # migration and proves both lists.

@@ -2,8 +2,8 @@
 
 **Version:** v1, 2026-12-26
 **Status:** APPROVED by the owner on 2026-12-26, with D1 to D6 as recommended, §6's edits and all four milestones.
-M1 is built (§7.1), the first half of M2 (§7.2), and M4's two preparations (§7.3). The owner stopped the work there on
-the same day and reviews the result before any merge.
+M1 (§7.1), M2 (§7.2 and §7.4) and M4's two preparations (§7.3) are built. M3 and the War Room are not started. The owner
+reviews the result before any merge.
 **Baseline:** `main` at `77727ab` (VS-03 closed, clean-up merged)
 **Brief:** `AI_CEO_POST_LAYER1_STRATEGY.md` §10.4. Where this plan differs from it, §10 asks.
 
@@ -204,8 +204,7 @@ with VS-01's three hashes unchanged.
 
 ### 7.2 M2, first half (2026-12-26)
 
-The owner stopped the work after its first wave. These two parts of M2 are built and reviewed. The rest of M2 is not
-started: `decide`, the two routes, their error code, and the README's "three writes".
+The first of two waves. The second half is in §7.4.
 
 - **`DecisionBook` in `app/decisions/approval.py`:** VS-01's order of checks now serves any kind of decided thing. For
   risk briefs nothing changed: the old and the new module gave the same records, errors, messages and log lines on
@@ -242,6 +241,26 @@ started: `decide`, the two routes, their error code, and the README's "three wri
 - **Gate:** type, lint and format checks clean; 928 unit, component and contract tests pass, with `src/api` and `src/domain`
   at their 100% limit; all 123 browser tests pass, without the picture comparison, because the reference pictures are
   the owner's Mac's; first load 209.9 of 250 KB.
+
+### 7.4 M2, second half (2026-12-26)
+
+- **Built:** `decide`; the two routes, `app/api/v1/situations.py`, with response types that describe the whole payload;
+  the error code; the README's rows and its section on the routes. M2 is complete.
+- **What is stored is what was shown.** A test commits a change to the data before every single statement of `decide`, for
+  five kinds of change. Each time the decision is refused with no row, or recorded with exactly the shown payload.
+- **Two people at once:** of several first decisions, or several successors, one is stored. The others get
+  `409 DECISION_CONFLICT`: `SUPERSEDES_REQUIRED` for a first decision, `CONCURRENT_DECISION` for a successor. Both mean that
+  somebody was first, and the War Room must say so in its own words, because the inbox's text speaks of a brief.
+- **No secret and no typed text comes back:** a test plants a marker in seven stored columns, in the request and in the
+  database password, and searches the answers, their headers and the log.
+- **Queries:** reading the decisions costs one more for each situation, and two more once it is decided. On 2026-09-18 a
+  request now takes 213, or 215 with its situation decided, which is the limit that the test sets for that date.
+- **Every task was reviewed by a second author,** who planted 48 faults in copies. Seven were caught only
+  after the reviewers added tests, among them a GET that ignores `source_system`, a person's name in the log, and a
+  reading function that writes through the decision book.
+- **Gate:** 12,039 tests pass (9,728 unit, 185 contract, 1,936 integration, 190 end to end), none failed or skipped. The
+  three earlier acceptance commands pass, VS-01's brief hash is unchanged, there is one migration head, `5d39d5ba6828`,
+  and the linter, type and secret counts are the baseline's (69, 9, 0).
 
 ## 8. The War Room (M4)
 
@@ -301,7 +320,7 @@ A question this plan does not answer is brought to the owner and is not settled 
 
 ---
 
-# Appendix A — the contract, to be fixed at M1 and M2
+# Appendix A — the contract, fixed at M1 and M2
 
 ```python
 def situations_at(session, *, as_of: date, source_system: str) -> SituationsView
@@ -315,9 +334,11 @@ append_decision(session, book, *, brief_id, payload_hash, …) -> DecisionRecord
 history_of(session, book, brief_id) -> tuple[DecisionRecord, …]
 ```
 
-**What a caller must know.** The caller owns the session and its transaction. `situations_at` writes nothing. The order
+**What a caller must know.** The caller owns the session and its transaction, and an error that `decide` raises must end
+that transaction, because the situation may already have been stored in it. `situations_at` writes nothing. The order
 is undecided first, then the highest risk band, then the deal id by code point; no amount is ever part of it. The answer
-is one consistent state only inside one snapshot, which the route provides. `decide` reads no clock.
+of `situations_at` is one consistent state only inside one snapshot, which the route provides. `decide` runs in an
+ordinary READ COMMITTED transaction and relies on the hash instead. It reads no clock.
 
 **One situation's payload,** which the hash covers. Every key is always present:
 
@@ -334,7 +355,7 @@ In a *decided* outcome `why` is empty. In an *undecided* one the recommendation 
 rule that was tried or null, and `why` says in sentences what does not hold. `conditions` lists every condition of the
 rule with what it requires, what was found and whether it holds.
 
-**Beside it, and outside the hash:** the decisions; `churn`, with the id of the stored assessment at exactly this scope or
+**Beside it, and outside the hash:** the decisions and `decision_status`; `churn`, with the id of the stored assessment at exactly this scope or
 null, and each of its briefs with its hash, policy version and decision status; the limitation texts; and what was looked
 at. The fingerprint covers the whole source system, so a change to any of its records changes every situation's hash.
 
@@ -342,6 +363,6 @@ at. The fingerprint covers the whole source system, so a change to any of its re
 |---|---|
 | `201` | Recorded, with `approved_action`, or null for a rejection |
 | `404 SITUATION_NOT_FOUND` | No two functions disagree on that deal at that date |
-| `409 PAYLOAD_HASH_CONFLICT` | The situation is no longer the one that was shown |
+| `409 PAYLOAD_HASH_CONFLICT` | The situation is no longer the one that was shown, or a stored one no longer matches its hash |
 | `409 DECISION_CONFLICT` | The decision does not follow the latest one, or somebody else was first |
-| `422 INVALID_REQUEST` | An action that nobody proposed, none for an undecided situation, or one with a rejection |
+| `422 INVALID_REQUEST` | An action that nobody proposed, none for an undecided situation, one with a rejection, or another than the recommendation for a decided one. Also a request that cannot be read |

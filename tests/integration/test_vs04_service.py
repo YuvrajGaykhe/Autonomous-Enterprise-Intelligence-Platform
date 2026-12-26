@@ -12,7 +12,7 @@ What is here:
     What is asked      customers with no deal in negotiation are not, and lose nothing by it;
                        and one request stays under a number of statements.
     Beside it          VS-01's assessment and its decisions, which move no hash in either
-                       direction.
+                       direction, and the decisions on the situation itself.
     Odd records        a deal without a customer, a contract that cannot be read, ids that
                        repeat across records and across source systems.
     Reading            the same bytes every time, and nothing is written.
@@ -27,6 +27,7 @@ import re
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import ROUND_UP, Context, Decimal, Inexact, Rounded, localcontext
 from typing import Any
@@ -39,7 +40,7 @@ from app.analysts import CommercialAnalyst, SupportRiskAnalyst, build_contexts
 from app.api.dependencies import read_snapshot
 from app.connectors.registry import build_connector
 from app.core.database import Base
-from app.decisions.approval import Decision, record_decision
+from app.decisions.approval import Decision, DecisionStatus, record_decision
 from app.decisions.assessment import run_assessment
 from app.ingestion.orchestrator import IngestionRequest, run_ingestion
 from app.intelligence import default_risk_rules, resolve_scope
@@ -52,7 +53,13 @@ from app.persistence.models import (
     SupportTicket,
 )
 from app.situations import facts as facts_module
-from app.situations.service import Situation, SituationsView, situations_at
+from app.situations.service import (
+    Situation,
+    SituationDecision,
+    SituationsView,
+    decide,
+    situations_at,
+)
 from tests.fixtures.vs02 import store_assessment, store_customer, store_deal
 
 pytestmark = pytest.mark.integration
@@ -136,6 +143,16 @@ def change(session: Session, entity: str, stored_id: str, /, **values: Any) -> N
     done = session.execute(update(model).where(
         model.source_system == SOURCE_SYSTEM, model.source_id == stored_id).values(**values))
     assert done.rowcount == 1
+
+
+def approve(session: Session, one: Situation, **changes: Any) -> SituationDecision:
+    """Approve what a situation recommends. test_vs04_decide.py holds what decide promises."""
+    return decide(session, **({
+        "as_of": date.fromisoformat(one.payload["scope"]["as_of"]),
+        "source_system": SOURCE_SYSTEM, "object_ref": one.payload["object_ref"],
+        "payload_hash": one.payload_hash, "actor": "An actor", "decision": Decision.APPROVED,
+        "action": None, "note": None, "supersedes_id": None,
+        "decided_at": datetime(2026, 9, 19, 9, 0, tzinfo=UTC)} | changes))
 
 
 def row(one: Situation) -> tuple[str, str, str, str | None, str | None]:
@@ -361,15 +378,27 @@ def test_leaving_out_customers_with_no_deal_in_negotiation_loses_no_position(dem
     assert both <= {one.payload["object_ref"] for one in view.situations}
 
 
-def test_one_request_stays_under_its_number_of_statements(demo):
+def test_one_request_stays_under_its_number_of_statements(demo, scratch):
     """
-    It takes 212: some fifteen for each of the 13 customers with a deal in negotiation, and
-    the rest once. One more read per customer, or VS-01's contexts for the ten customers whose
-    open deals are all elsewhere, goes over.
-    """
-    with demo() as session, statements(demo) as seen:
-        at(session)
+    At this date it takes 213: some fifteen for each of the 13 customers with a deal in
+    negotiation, one for the situation, and the rest once. One more read per customer, or VS-01's
+    contexts for the ten customers whose open deals are all elsewhere, goes over. A situation
+    that was decided takes two more, however many decisions there are.
 
+    So 215 leaves no room, on purpose. If this fails, look for a read that is made once per
+    customer or per decision, and make it once. Raise the number only for a read that every
+    request needs once, and say here what it is.
+    """
+    with statements(demo) as seen:
+        [one] = at(scratch).situations
+    assert len(seen) <= 215
+
+    head = None
+    for _ in range(3):
+        head = approve(scratch, one, supersedes_id=head and head.id)
+    with statements(demo) as seen:
+        [decided] = at(scratch).situations
+    assert len(decided.decisions) == 3
     assert len(seen) <= 215
 
 
@@ -422,6 +451,29 @@ def test_an_assessment_and_a_decision_move_no_situation_and_the_room_moves_no_br
     assert at(scratch, date(2026, 9, 17)).situations[0].churn == NOBODY_ASSESSED
     run_assessment(scratch, as_of=AS_OF)
     assert briefs() == BRIEF_HASHES
+
+
+def test_a_decision_stands_beside_its_own_situation_and_no_other(scratch):
+    """
+    The deal's situation of the day before is another one. So is the other deal's of the same
+    day, and nothing else in the answer moves.
+    """
+    before = {day: at(scratch, day) for day in (AS_OF, date(2026, 9, 17), BOTH)}
+    assert {(one.decision_status, one.decisions) for view in before.values()
+            for one in view.situations} == {(DecisionStatus.PENDING, ())}
+
+    made = {day: approve(scratch, before[day].situations[-1]) for day in (AS_OF, BOTH)}
+
+    after = {day: at(scratch, day) for day in before}
+    assert {(day, one.payload["object_ref"]): (one.decision_status.value, one.decisions)
+            for day, view in after.items() for one in view.situations} == {
+        (AS_OF, "DEAL-001"): ("APPROVED", (made[AS_OF],)),
+        (date(2026, 9, 17), "DEAL-001"): ("PENDING", ()),
+        (BOTH, "DEAL-002"): ("PENDING", ()),
+        (BOTH, "DEAL-001"): ("APPROVED", (made[BOTH],))}
+    assert {day: replace(view, situations=tuple(
+        replace(one, decision_status=DecisionStatus.PENDING, decisions=())
+        for one in view.situations)) for day, view in after.items()} == before
 
 
 def test_an_assessment_is_shown_only_at_exactly_this_scope_and_with_every_brief(scratch):

@@ -39,7 +39,7 @@ the others:
 | Validate | `app/validation/` | Pydantic canonical schemas plus `config/validation/quality_gate.yaml`: each record is accepted or quarantined with structured findings |
 | Persist | `app/persistence/` | Upsert on `(source_system, source_entity, source_id)`; `ingestion_runs`, `ingestion_errors`, `ingestion_cursors` |
 | Orchestrate | `app/ingestion/orchestrator.py` | One transaction per fetched page; run status, counts and checkpoints (see [Ingestion Orchestration](#ingestion-orchestration-e1)) |
-| Serve | `app/api/v1/` | Read-only routes plus three writes: `POST /ingestion/runs`, `POST /risk/assessments` and `POST /risk/briefs/{brief_id}/decision` (see [API Usage Examples](#api-usage-examples)) |
+| Serve | `app/api/v1/` | Read-only routes plus four writes: `POST /ingestion/runs`, `POST /risk/assessments`, `POST /risk/briefs/{brief_id}/decision` and `POST /situations/decisions` (see [API Usage Examples](#api-usage-examples)) |
 | Observe | `app/core/logging.py`, `app/observability/` | Structured events keyed by run id, in-process counters, `GET /metrics/ingestion` |
 | Guard | `app/core/security.py` | The read-only same-origin HTTP client and the import-file checks every connector goes through |
 
@@ -927,6 +927,8 @@ served at `/docs` and the schema at `/openapi.json`. The examples assume the API
 | GET | `/api/v1/risk/briefs/{brief_id}/decisions` | A brief's decision history, from its first decision to its head | `200` |
 | GET | `/api/v1/pipeline/view` | The open pipeline of one source system at one date (`as_of`, `source_system`) | `200` |
 | GET | `/api/v1/accounts/{customer_id}` | One customer's account at one date, by its source id (`as_of`, `source_system`) | `200` |
+| GET | `/api/v1/situations` | Every open deal on which two or more of Support, Sales and Finance want different things at one date, how it is settled or why it is not, and the decisions on it (`as_of`, `source_system`) | `200` |
+| POST | `/api/v1/situations/decisions` | Record an `APPROVED` or `REJECTED` decision on a situation | `201` |
 
 `entity_type` is one of `organizations`, `employees`, `customers`, `deals`, `projects`,
 `support_tickets` or `documents`.
@@ -1190,6 +1192,48 @@ curl 'http://localhost:8000/api/v1/accounts/{customer_id}?as_of=2026-09-18'
 - **Ids with a slash**: a customer id that contains `/` cannot be addressed, because the path ends
   there. The answer is `404 NOT_FOUND`, also when the slash is sent as `%2F`.
 
+### Situations between functions
+
+```bash
+curl 'http://localhost:8000/api/v1/situations?as_of=2026-09-18'
+# {"scope": {"source_system": "csv_demo", "as_of": "2026-09-18", ...},
+#  "looked_at": {"open_deals": 30, "positions": [{"function": "FINANCE", "open_deals": 1},
+#    {"function": "SALES", "open_deals": 8}, {"function": "SUPPORT", "open_deals": 1}]},
+#  "situations": [{"payload_hash": "1824f202...",
+#    "payload": {..., "object_ref": "DEAL-001", "risk_band": "CRITICAL",
+#      "positions": [{"function": "FINANCE", "proposed_action": "RENEW_CONTRACT_BEFORE_DEAL", ...},
+#                    {"function": "SALES", "proposed_action": "ACCELERATE_DEAL_CLOSE", ...},
+#                    {"function": "SUPPORT",
+#                     "proposed_action": "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED", ...}],
+#      "outcome": {"state": "DECIDED", "rule": "SIT-002",
+#                  "recommended_action": "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED", ...}},
+#    "decision_status": "PENDING", "decisions": [],
+#    "churn": {"assessment_id": null, "briefs": []}}],
+#  "limitation_texts": [...]}
+
+curl -X POST http://localhost:8000/api/v1/situations/decisions \
+  -H 'Content-Type: application/json' \
+  -d '{"as_of": "2026-09-18", "object_ref": "DEAL-001", "payload_hash": "{payload_hash}", "actor": "The CEO", "decision": "APPROVED", "note": "Tickets first."}'
+# 201 {"id": "e936...", "object_ref": "DEAL-001", "payload_hash": "1824f202...", ...,
+#      "approved_action": "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED", "supersedes_id": null}
+```
+
+- **What it states**: every open deal on which two or more of Support, Sales and Finance want
+  different things, with each function's position and citations, and the rule that settles it. When no
+  rule does, `state` is `UNDECIDED`, nothing is recommended, and `why` names the condition that does
+  not hold, or says that no rule covers these positions. `2026-05-06` has one.
+- **An empty list** means that no two of the three disagree about the same deal. `looked_at` says how
+  many deals are open, and on how many of them each function has a position.
+- **Deciding**: `payload_hash` is the full hash of the situation as it was shown. The server works the
+  situation out again, and if anything in it has changed the answer is `409 PAYLOAD_HASH_CONFLICT`
+  and nothing is recorded. An approval of a settled situation approves its recommendation. An
+  approval of an undecided one names one of the proposed actions in `action`. A rejection names none.
+- **Changing a decision**: `supersedes_id` names the latest one. Decisions are never edited or deleted.
+- **One date**: a decision belongs to the situation as shown for its `as_of`, and to those records.
+- **Hash**: `payload_hash` is the SHA-256 of the payload's canonical JSON. The fingerprint in `scope`
+  covers the whole source system, so a change to any of its records changes every situation's hash.
+- **Nothing is carried out**: an approval is a record, and the name is as typed, not verified.
+
 ### Error responses
 
 Every error has one shape, and the same `request_id` is sent in the `X-Request-ID` header (a
@@ -1203,7 +1247,7 @@ client-supplied `X-Request-ID` of 1–64 characters `[A-Za-z0-9._-]` is reused):
 
 | Code | Status | Meaning |
 |---|---|---|
-| `INVALID_REQUEST` | 422 | Parameter or body validation failed (`details` lists location, message and type) |
+| `INVALID_REQUEST` | 422 | Parameter or body validation failed (`details` lists location, message and type), or a decision on a situation names an action that does not fit it (`details.reason`) |
 | `NOT_FOUND` / `METHOD_NOT_ALLOWED` | 404 / 405 | Unknown route or method |
 | `HTTP_ERROR` | any other | The fallback code for any other HTTP failure the framework raises |
 | `SOURCE_NOT_FOUND` | 404 (path) · 422 (`POST` body) | The source is not configured |
@@ -1215,9 +1259,10 @@ client-supplied `X-Request-ID` of 1–64 characters `[A-Za-z0-9._-]` is reused):
 | `ASSESSMENT_NOT_FOUND` | 404 | The risk assessment does not exist |
 | `BRIEF_NOT_FOUND` | 404 | The risk brief does not exist |
 | `CUSTOMER_NOT_FOUND` | 404 (path) · 422 (`POST` body) | The source system holds no customer with the id in the `/accounts` path, or the customer `POST /risk/assessments` names is not in the assessment scope |
+| `SITUATION_NOT_FOUND` | 404 (`POST` body) | No two functions want different things for the deal at that date, so there is nothing to decide |
 | `SCOPE_UNRESOLVED` | 422 (`POST` body) | `as_of` is `null` and the scope has no support ticket to resolve it from |
-| `PAYLOAD_HASH_CONFLICT` | 409 | `payload_hash` does not match the brief's decision payload (`details.reason` says which check failed) |
-| `DECISION_CONFLICT` | 409 | The decision does not extend the brief's history: `supersedes_id` must name its current head (`details.reason`) |
+| `PAYLOAD_HASH_CONFLICT` | 409 | `payload_hash` does not match the brief's decision payload (`details.reason` says which check failed), or the situation is no longer the one that was shown |
+| `DECISION_CONFLICT` | 409 | The decision does not extend the history of the brief or the situation: `supersedes_id` must name its current head (`details.reason`) |
 | `FX_RATE_MISSING` | 409 | The rate set holds no rate for a currency of an open deal (`details` lists every such currency and the `rate_set_version`) |
 | `CONFLICT_UNRESOLVED` | 409 | `POST /risk/assessments` met a conflict between Support and Sales that no policy rule applies to. The whole run stops and stores nothing (`details` names the `customer_source_id`, the deal as `object_ref`, the `actions` in conflict and the `rule_id` that does not apply) |
 | `INTERNAL_ERROR` | 500 | Unexpected failure; the message is generic and details are never exposed |
@@ -1229,10 +1274,10 @@ returns `500 INTERNAL_ERROR` after E1 has marked the run `FAILED`.
 
 - **No authentication or authorization**: Layer 1 is a prototype, and anyone who can reach the
   API can start runs. Deploy it only on a trusted network.
-- **Approval is a governance record**: a brief decision records the actor exactly as the request
-  asserts it, unauthenticated. The approval boundary is a governance record, not a security or
-  authentication control, and anyone who can reach the API can run an assessment and record a
-  decision. Authentication is a prerequisite for any future executor.
+- **Approval is a governance record**: a decision on a brief or a situation records the actor
+  exactly as the request asserts it, unauthenticated. The approval boundary is a governance
+  record, not a security or authentication control, and anyone who can reach the API can run an
+  assessment and record a decision. Authentication is a prerequisite for any future executor.
 - **Synchronous runs**: `POST /ingestion/runs` holds the request open for the whole run. There is
   no server-side timeout, and a client disconnect does not cancel the run.
 - **No dry run and full mode only**: E1 has neither dry-run semantics nor incremental sync.
@@ -1266,14 +1311,14 @@ Run everything:
 make test
 ```
 
-`make test` runs `pytest` over `tests/`, which is 11881 tests in four layers
+`make test` runs `pytest` over `tests/`, which is 12039 tests in four layers
 (spec Section 15). The layers differ in what they need, so select them by path:
 
 | Layer | Command | Tests | Needs |
 |---|---|---|---|
-| Unit | `pytest tests/unit` | 9670 | nothing |
+| Unit | `pytest tests/unit` | 9728 | nothing |
 | Connector contract | `pytest tests/contract` | 185 | nothing |
-| Database integration | `pytest tests/integration` | 1836 | PostgreSQL |
+| Database integration | `pytest tests/integration` | 1936 | PostgreSQL |
 | End-to-end | `pytest tests/e2e` | 190 | PostgreSQL |
 
 The unit and contract layers run with no database at all: the contract suite
@@ -1385,7 +1430,7 @@ dataset, step A–C reports how many records it found and steps E–F report `NO
 | Validation | The bad fixture produces structured errors and quarantine | `validation`: `PARTIAL_SUCCESS`, structured errors readable at `GET /ingestion/runs/{id}/errors`, and every non-rejected fixture row still queryable |
 | API | Canonical records are queryable with pagination | `api_query`: `limit`/`offset` are echoed, `total` is stable across pages and pages do not overlap |
 | Safety | No source write operations are executed | `read_only`: all 14 committed source files are byte-identical (SHA-256) after the scenario. Structurally: no connector exposes a write method, no connector module names a mutating HTTP verb, and the live mock source records only `GET` (`tests/contract/`) |
-| Tests | All required automated tests pass | `make test` — 11881 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
+| Tests | All required automated tests pass | `make test` — 12039 tests in four layers; or `make verify-layer1 ARGS="--with-tests"` |
 | Reproducibility | A clean rebuild reproduces the same demo behaviour | Step O: `make docker-down && make docker-build && make docker-up`, then run the command again. The dataset regenerates byte-identically, canonical ids are UUID5 of the source identity, and record hashes cover normalized business fields only |
 | Documentation | The README enables a new developer to run Layer 1 | [Prerequisites](#prerequisites) → [Environment Setup](#environment-setup) → [Running with Docker Compose](#running-with-docker-compose) or [Running Locally](#running-locally-without-docker) → [Ingestion Commands](#ingestion-commands) → [API Usage Examples](#api-usage-examples) → [Test Commands](#test-commands) |
 

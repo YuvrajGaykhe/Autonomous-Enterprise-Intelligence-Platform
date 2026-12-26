@@ -70,6 +70,10 @@ VS02_PIPELINE_OPERATIONS = {("get", "/api/v1/pipeline/view")}
 VS03_ACCOUNT_OPERATIONS = {("get", "/api/v1/accounts/{customer_id}")}
 
 
+# VS04-M2 adds one read of the situations (VS-04 plan §5, §6).
+VS04_SITUATION_OPERATIONS = {("get", "/api/v1/situations")}
+
+
 # A later slice's writes are named on the approval page alone (scripts/product_facts.toml).
 APPROVED_WRITES = {(verb.lower(), path) for verb, path in product_facts.approved_writes()}
 
@@ -79,7 +83,7 @@ def test_exactly_the_f1_and_f2_operations_are_published(spec):
     published = {(method, path) for method, path, _ in _operations(spec)}
     named = \
         F1_OPERATIONS | F2_ENTITY_OPERATIONS | F2_METRICS_OPERATIONS | M8_RISK_OPERATIONS \
-        | VS02_PIPELINE_OPERATIONS | VS03_ACCOUNT_OPERATIONS
+        | VS02_PIPELINE_OPERATIONS | VS03_ACCOUNT_OPERATIONS | VS04_SITUATION_OPERATIONS
     assert named - published == set()
     assert published - named - APPROVED_WRITES == set()
 
@@ -129,6 +133,8 @@ def test_success_responses_reference_named_models(spec):
         ("get", "/api/v1/pipeline/view"): ("200", "PipelineViewResponse"),
         # The VS-03 plan's one account operation (§5).
         ("get", "/api/v1/accounts/{customer_id}"): ("200", "AccountViewResponse"),
+        # The VS-04 plan's one read (§5).
+        ("get", "/api/v1/situations"): ("200", "SituationsResponse"),
     }
     for entity, (page, record) in {
         "organizations": ("OrganizationListResponse", "OrganizationCanonical"),

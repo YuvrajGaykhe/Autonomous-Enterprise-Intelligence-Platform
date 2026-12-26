@@ -79,6 +79,7 @@ def read_records(session: Session, scope: Scope, *, rules: RiskRulesConfig) -> R
             deals.setdefault(customer_of[row.source_id], []).append(OpenDeal(*row))
     names = customer_names(session, scope.source_system, deals.keys())
     contracts = _contracts(session, scope, rules)
+    # By the names that were found: outside a snapshot a customer can be gone by its second read.
     return Records(
         open_deals=len(rows),
         customers=tuple(
@@ -88,7 +89,7 @@ def read_records(session: Session, scope: Scope, *, rules: RiskRulesConfig) -> R
                 deals=tuple(deals[source_id]),
                 contracts=tuple(contracts.get(source_id, ())),
             )
-            for source_id in sorted(deals)),
+            for source_id in sorted(names)),
     )
 
 

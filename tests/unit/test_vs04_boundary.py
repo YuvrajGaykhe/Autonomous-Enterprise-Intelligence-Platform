@@ -1,5 +1,5 @@
 """
-VS-04 static boundaries (CONTEXT/VS04_IMPLEMENTATION_PLAN.md §3, §5 and §9), as far as M1.
+VS-04 static boundaries (CONTEXT/VS04_IMPLEMENTATION_PLAN.md §3, §5 and §9), as far as M2.
 
     Where it exists    app/situations/ holds its seven modules and no eighth.
     Imports            each module imports what VS-04's entry in slice_grants grants it,
@@ -10,9 +10,11 @@ VS-04 static boundaries (CONTEXT/VS04_IMPLEMENTATION_PLAN.md §3, §5 and §9), 
                        settle.py, finance.py and view.py have no session, ORM model,
                        repository, file, clock, randomness or environment.
     Read-only          facts.py and service.py are handed the caller's session and only
-                       pass it on, and name nothing that writes: no link and no decision.
-                       situation_queries.py holds selects only, and names every column:
-                       no model is selected whole and no email address.
+                       pass it on, and name nothing that writes: no link and no risk brief's
+                       decision. situation_queries.py holds selects only, and names every
+                       column: no model is selected whole and no email address.
+    One writer         a situation and its decision are written in `decide` and nowhere
+                       else, so no way of reading can reach a write.
     What each sees     what Finance holds is a closed list to the bottom, so no ticket,
                        band, stage, probability or amount has a place in it. Nothing
                        Support or Sales holds speaks of a contract's terms or its notice.
@@ -20,8 +22,8 @@ VS-04 static boundaries (CONTEXT/VS04_IMPLEMENTATION_PLAN.md §3, §5 and §9), 
     No way out         the static import closure reaches no connector, ingestion,
                        security or API module, no outbound client, and no package
                        beyond a closed list, so no model library.
-    No way in          nothing outside VS-04 imports the package or its repository module.
-                       The route of M2 will be the first, by name.
+    No way in          of the package, only the route is let in from outside, and only to
+                       service.py. Nobody outside imports the two repository modules.
 
 Each rule is a function returning its violations. The real files must return none, and each
 rule is also run over a copy of a real file with one forbidden addition or change, so no
@@ -70,6 +72,8 @@ PACKAGE, FACTS, FINANCE, RULES, SERVICE, SETTLE, VIEW = MODULES = tuple(
     for name in ("__init__", "facts", "finance", "rules", "service", "settle", "view"))
 QUERIES = "app/persistence/repositories/situation_queries.py"
 QUERIES_MODULE = "app.persistence.repositories.situation_queries"
+STORE_MODULE = "app.persistence.repositories.situations"
+ROUTE = "app/api/v1/situations.py"
 FILES = (*MODULES, QUERIES)
 PURE = (FINANCE, RULES, SETTLE, VIEW)
 CONTEXT = "app/analysts/context.py"
@@ -77,18 +81,23 @@ CONTEXT = "app/analysts/context.py"
 #: What each file may import of VS-04 itself. What it may import of others is its grant.
 INTERNAL: dict[str, tuple[str, ...]] = {
     FACTS: (QUERIES_MODULE, "app.situations.finance"),
-    SERVICE: (QUERIES_MODULE, "app.situations.facts", "app.situations.finance",
+    SERVICE: (QUERIES_MODULE, STORE_MODULE, "app.situations.facts", "app.situations.finance",
               "app.situations.rules", "app.situations.settle", "app.situations.view"),
     SETTLE: ("app.situations.rules",),
     VIEW: ("app.situations.settle",),
 }
 STDLIB = {"__future__", "collections", "dataclasses", "datetime", "decimal", "enum", "functools",
           "types", "typing"}
-#: rules.py names a path, service.py a logger, situation_queries.py the type of a stored id.
-STDLIB_EXTRA = {RULES: {"pathlib"}, SERVICE: {"logging"}, QUERIES: {"uuid"}}
+#: rules.py names a path, service.py a logger, and it and situation_queries.py the type of an id.
+STDLIB_EXTRA = {RULES: {"pathlib"}, SERVICE: {"logging", "uuid"}, QUERIES: {"uuid"}}
 SESSION_TYPE = ("sqlalchemy.orm", "Session")
 THIRD_PARTY = {FACTS: {SESSION_TYPE}, SERVICE: {SESSION_TYPE},
                QUERIES: {SESSION_TYPE, ("sqlalchemy", "select")}}
+#: What writes, and the one function of service.py that may name it. `_book` only binds the
+#: insert that `append_decision` calls, and no function here calls the book's `insert` itself.
+#: Reading must not reach `decide` either.
+WRITERS = {"store_situation": "decide", "append_decision": "decide",
+           "insert_situation_decision": "_book", "decide": "decide", "insert": "nowhere"}
 #: Every first-party name finance.py may take. None of them leads to a ticket, a band or a deal.
 FINANCE_NAMES = {
     "app.accounts.contract_terms": {"NoticeState", "read_contract", "renewal"},
@@ -163,6 +172,15 @@ def _session_violations(path: str, tree: ast.Module) -> list[str]:
             ] + _named(tree, WRITES | WRITING_NAMES)
 
 
+def _writer_violations(path: str, tree: ast.Module) -> list[str]:
+    """What writes is named in one function of service.py each, and imported there alone."""
+    if path != SERVICE:
+        return _named(tree, set(WRITERS))
+    return [found for node in tree.body if not isinstance(node, ast.ImportFrom)
+            for found in _named(node, {name for name, place in WRITERS.items()
+                                       if getattr(node, "name", None) != place})]
+
+
 def _session_name_violations(path: str, tree: ast.Module) -> list[str]:
     """A session is called session wherever it is accepted, or no rule here would see it."""
     return [f"{node.lineno}: a session called {node.arg}" for node in ast.walk(tree)
@@ -219,8 +237,9 @@ def _finance_import_violations(path: str, tree: ast.Module) -> list[str]:
 
 FILE_RULES: tuple[Rule, ...] = (
     _first_party_violations, _package_violations, _disguise_violations, _purity_violations,
-    _session_violations, _session_name_violations, _query_violations, _email_violations,
-    _determinism_violations, _float_violations, _output_violations, _finance_import_violations)
+    _session_violations, _writer_violations, _session_name_violations, _query_violations,
+    _email_violations, _determinism_violations, _float_violations, _output_violations,
+    _finance_import_violations)
 
 
 def _closure(sources: dict[str, str]) -> dict[str, str]:
@@ -258,9 +277,15 @@ def _closure_violations(sources: dict[str, str]) -> list[str]:
 
 
 def _isolation_violations(sources: dict[str, str]) -> list[str]:
-    """Nothing outside the package imports it, or the repository module that reads for it."""
-    return sorted(f"{path}: {module}" for module in ("app.situations", QUERIES_MODULE)
-                  for path in _importers(sources, module) if path not in MODULES)
+    """Nothing outside the package imports it, or a repository module of its own, but the route.
+    Of the package, the route takes service.py alone."""
+    found = [f"{path}: {module}" for module in ("app.situations", QUERIES_MODULE, STORE_MODULE)
+             for path in _importers(sources, module)
+             if path not in MODULES and (path, module) != (ROUTE, "app.situations")]
+    found += [f"{ROUTE}: {module}.{name}" for module, name, _ in _imports(_tree(sources[ROUTE]))
+              if any(_within(one, ("app.situations",)) for one in _absolute(ROUTE, module, name))
+              and module != "app.situations.service"]
+    return sorted(found)
 
 
 # ---------------------------------------------------------------------------
@@ -343,8 +368,9 @@ def test_the_real_import_closure_has_no_way_out():
     assert _closure_violations(SOURCES) == []
 
 
-def test_nothing_outside_vs04_imports_it():
-    assert _importers(SOURCES, "app.situations") >= {SERVICE, VIEW}
+def test_nothing_outside_vs04_imports_it_but_the_route():
+    assert _importers(SOURCES, "app.situations") >= {SERVICE, VIEW, ROUTE}
+    assert _importers(SOURCES, STORE_MODULE) == {SERVICE}
     assert _isolation_violations(SOURCES) == []
 
 
@@ -386,6 +412,17 @@ PLANTED: list[tuple[Rule, str, str]] = [
     (_session_violations, SERVICE, "def end(session):\n    with session:\n        pass\n"),
     (_session_violations, SERVICE, "from app.decisions.approval import record_decision\n"),
     (_session_violations, SERVICE, "def keep(session):\n    approval.record_decision(session)\n"),
+    (_writer_violations, SERVICE, "def look(session, one):\n    return store_situation(session)\n"),
+    (_writer_violations, SERVICE, "def look(session):\n"
+                                  "    append_decision(session, _book(None))\n"),
+    (_writer_violations, SERVICE, "def look(session, row):\n"
+                                  "    _book(None).insert(session, row)\n"),
+    (_writer_violations, SERVICE, "def look(session, row):\n"
+                                  "    insert_situation_decision(session, row)\n"),
+    (_writer_violations, SERVICE, "def look(session, **shown):\n    decide(session, **shown)\n"),
+    (_writer_violations, SERVICE, "KEEP = store_situation\n"),
+    (_writer_violations, FACTS, "from app.persistence.repositories.situations import "
+                                "store_situation\n"),
     (_session_name_violations, FACTS, "def look(unit: Session):\n    return unit.query(1)\n"),
     (_session_name_violations, QUERIES, "def run(unit: Session | None, one):\n"
                                         "    return unit.execute(one)\n"),
@@ -432,6 +469,12 @@ def test_a_planted_way_out_is_found(path, addition):
     ("app/connectors/csv.py", "from app.situations.view import DECIDED\n"),
     ("app/api/v1/risk.py", "def late():\n    from app import situations\n"),
     ("app/api/v1/metrics.py", f"from {QUERIES_MODULE} import open_deal_rows\n"),
+    (ROUTE, f"from {QUERIES_MODULE} import open_deal_rows\n"),
+    (ROUTE, f"from {STORE_MODULE} import store_situation\n"),
+    (ROUTE, "from app.situations.facts import read_records\n"),
+    (ROUTE, "from app.situations import view\n"),
+    ("app/api/v1/risk.py", "from app.situations.service import decide\n"),
+    ("app/accounts/service.py", f"from {STORE_MODULE} import decisions_on\n"),
 ])
 def test_a_planted_way_in_is_found(path, addition):
     planted = {**SOURCES, path: SOURCES[path] + "\n" + addition}
