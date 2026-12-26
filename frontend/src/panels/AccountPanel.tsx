@@ -16,10 +16,8 @@ import { SOURCE_SYSTEM } from '@/api/risk';
 import type { AccountViewResponse } from '@/api/schemas/accounts';
 import { COPY, fill } from '@/copy';
 import { useAccountCustomer } from '@/data/useAccountCustomer';
-import { shownDate } from '@/data/useInbox';
+import { useShownDate } from '@/data/shownDate';
 import { NOTE_WORDS, customerOptions, type CustomerOption } from '@/domain/account';
-import { useAsOf } from '@/hud/useAsOf';
-import { useSession } from '@/state/session';
 import { EmptyState, ErrorState, LoadingState } from '@/states/states';
 
 import { DealsSection } from './AccountDeals';
@@ -34,9 +32,8 @@ import {
 } from './AccountSections';
 import { TimelineSection } from './AccountTimeline';
 import { ApiXray } from './ApiXray';
-import { Facts, Section, mono } from './BriefDetail';
-import { AUTO_UNRESOLVED } from './CeoInbox';
 import { RecordLink } from './evidence';
+import { AUTO_UNRESOLVED, Facts, Limitations, Section, mono } from './parts';
 
 function CustomerPicker({
   options,
@@ -82,36 +79,26 @@ function CustomerPicker({
 function LimitationsSection({ response }: { response: AccountViewResponse }) {
   const { view, limitation_texts: limitations } = response;
   return (
-    <Section id="account-limitations" title="What this page cannot say">
-      <ul aria-label="Limitations" className="list-disc space-y-1 pl-5 text-sm">
-        {limitations.map((limitation) => (
-          <li key={limitation.code}>{limitation.text}</li>
-        ))}
-      </ul>
-      <h3 className="text-sm font-semibold">Data-quality notes</h3>
-      {view.data_quality.length === 0 ? (
-        <p className="text-sm text-muted-foreground">The API states none for this customer.</p>
-      ) : (
-        <ul aria-label="Data-quality notes" className="space-y-1 text-sm">
-          {view.data_quality.map((note, index) => (
-            <li key={index} className="flex flex-wrap items-baseline gap-x-2">
-              <RecordLink
-                entity={note.entity}
-                id={note.id}
-                sourceSystem={view.scope.source_system}
-              />
-              <span>{NOTE_WORDS[note.code]}</span>
-              <span className={`${mono} text-muted-foreground`}>
-                {[note.code, ...note.fields].join(', ')}
-              </span>
-              {note.key !== null && (
-                <span className={`${mono} text-muted-foreground`}>key {note.key}</span>
-              )}
-            </li>
-          ))}
-        </ul>
+    <Limitations
+      id="account-limitations"
+      title="What this page cannot say"
+      limitations={limitations}
+      notes={view.data_quality}
+      none="The API states none for this customer."
+    >
+      {(note) => (
+        <>
+          <RecordLink entity={note.entity} id={note.id} sourceSystem={view.scope.source_system} />
+          <span>{NOTE_WORDS[note.code]}</span>
+          <span className={`${mono} text-muted-foreground`}>
+            {[note.code, ...note.fields].join(', ')}
+          </span>
+          {note.key !== null && (
+            <span className={`${mono} text-muted-foreground`}>key {note.key}</span>
+          )}
+        </>
       )}
-    </Section>
+    </Limitations>
   );
 }
 
@@ -170,9 +157,7 @@ const isUnknownCustomer = (error: unknown) =>
   error instanceof ApiError && error.code === 'CUSTOMER_NOT_FOUND';
 
 export function AccountPanel() {
-  const [asOf] = useAsOf();
-  const lastRun = useSession((state) => state.lastRun);
-  const date = shownDate(asOf, lastRun);
+  const date = useShownDate();
   const [customerId, choose] = useAccountCustomer();
   const customers = useQuery(entitiesQuery('customers'));
   const account = useQuery({

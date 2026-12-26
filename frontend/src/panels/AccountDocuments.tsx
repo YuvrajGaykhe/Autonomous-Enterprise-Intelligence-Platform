@@ -17,7 +17,7 @@ import {
 } from '@/domain/account';
 
 import { AccountSection, NamedRecord, Words } from './AccountParts';
-import { Facts } from './BriefDetail';
+import { Facts } from './parts';
 import { DocumentSpanLink } from './evidence';
 
 /** The words as the API quoted them. They are part of the account, so nothing more is loaded. */

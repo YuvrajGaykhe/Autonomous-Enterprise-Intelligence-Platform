@@ -13,7 +13,7 @@ import {
 } from '@/domain/account';
 
 import { AccountSection, Words } from './AccountParts';
-import { mono } from './BriefDetail';
+import { mono } from './parts';
 import { RecordLink } from './evidence';
 
 function Event({ view, event }: { view: AccountView; event: AccountEvent }) {

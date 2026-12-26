@@ -45,22 +45,15 @@ import { shortFingerprint } from '@/domain/inbox';
 import { isMockSource, type Agent, type AgentKind } from '@/domain/roster';
 import { useSelectedRow, type SelectedRowState } from '@/data/useSelectedRow';
 import { HOSTED } from '@/lib/hosting';
-import { AUTO_UNRESOLVED, CeoInbox } from '@/panels/CeoInbox';
+import { CeoInbox } from '@/panels/CeoInbox';
 import { EmptyState, ErrorState, LoadingState } from '@/states/states';
 import { Button } from '@/ui/button';
 
 import { ApiXray } from './ApiXray';
-import {
-  CitedQuote,
-  ConflictSection,
-  DissentSection,
-  Facts,
-  PositionItem,
-  Section,
-  mono,
-} from './BriefDetail';
+import { CitedQuote, ConflictSection, DissentSection, PositionItem } from './BriefDetail';
 import { BandChip, DecisionStatusChip, ExecutiveBadge, NameTag } from './chips';
 import { DocumentSpanLink, EvidenceList, RecordLink, RecordLinks } from './evidence';
+import { AUTO_UNRESOLVED, Facts, Section, mono } from './parts';
 import { PipelinePanel } from './PipelinePanel';
 import { RunIngestion } from './RunIngestion';
 

@@ -25,7 +25,9 @@ import {
   type InboxRow,
   type Snapshot,
 } from '@/domain/inbox';
-import { useSession, type LastRun } from '@/state/session';
+import { useSession } from '@/state/session';
+
+import { shownDate } from './shownDate';
 
 export const SNAPSHOT_PARAM = 'snapshot';
 
@@ -42,12 +44,6 @@ export type InboxState =
       names: ReadonlyMap<string, string>;
       calls: ApiCall[];
     };
-
-/** The date the inbox shows: the chosen one, or the one this session's Auto run resolved to. */
-export function shownDate(asOf: AsOf, lastRun: LastRun | null): string | null {
-  if (asOf.kind === 'date') return asOf.date;
-  return lastRun?.requested.kind === 'auto' ? lastRun.asOf : null;
-}
 
 /** The `snapshot` URL parameter (§8.1) and a setter that clears it with null. */
 export function useSnapshotParam(): [string | null, (next: string | null) => void] {

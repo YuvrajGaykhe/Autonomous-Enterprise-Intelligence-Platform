@@ -8,7 +8,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
 import { COPY } from '@/copy';
-import { AUTO_UNRESOLVED } from '@/panels/CeoInbox';
+import { AUTO_UNRESOLVED } from '@/panels/parts';
 import { useSession } from '@/state/session';
 
 import { briefId, hang, listBody, refuse } from '../support/api';

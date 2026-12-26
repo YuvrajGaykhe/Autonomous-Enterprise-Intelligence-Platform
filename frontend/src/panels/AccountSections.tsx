@@ -26,10 +26,9 @@ import { isRiskBand, labelFor } from '@/domain/pipeline';
 import { RunAssessmentButton } from '@/hud/RunAssessmentControls';
 
 import { AccountSection, Figures, NamedRecord, Words } from './AccountParts';
-import { Facts, Section, mono } from './BriefDetail';
 import { BandChip, DecisionStatusChip, ExecutiveBadge } from './chips';
 import { RecordLink } from './evidence';
-import { Labelled, ScrollTable } from './PipelineTables';
+import { Facts, Labelled, ScrollTable, Section, mono } from './parts';
 
 /** The band as its word, and the executive badge. Nothing at all before an assessment. */
 function RiskChips({ risk }: { risk: AccountView['risk'] }) {

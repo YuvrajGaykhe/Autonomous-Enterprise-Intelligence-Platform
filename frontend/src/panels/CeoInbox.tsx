@@ -18,10 +18,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/states/states';
 
 import { ApiXray } from './ApiXray';
 import { BandChip, BandLegend, DecisionStatusChip, ExecutiveBadge } from './chips';
-
-/** Under Auto, before any Auto run in this session (PROPOSED copy). */
-export const AUTO_UNRESOLVED =
-  'Auto takes its date from the latest support ticket when an assessment runs. Run one from the top bar, or choose a date.';
+import { AUTO_UNRESOLVED, AccountLink } from './parts';
 
 function snapshotLabel(snapshot: Snapshot): string {
   const { key } = snapshot;
@@ -81,20 +78,6 @@ function SnapshotHeader({
       )}
       <BandLegend />
     </div>
-  );
-}
-
-/** A customer's name that opens the customer's account, in the view the reader is in. */
-export function AccountLink({ customerId, name }: { customerId: string; name: string }) {
-  const links = useViewLinks();
-  return (
-    <Link
-      to={links.account(customerId)}
-      aria-label={`Open the account of ${name}`}
-      className="relative inline-block underline"
-    >
-      {name}
-    </Link>
   );
 }
 

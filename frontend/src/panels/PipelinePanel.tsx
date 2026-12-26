@@ -13,17 +13,14 @@ import { ApiError } from '@/api/client';
 import { callsBehind, entitiesQuery, pipelineQuery } from '@/api/queries';
 import type { PipelineView, PipelineViewResponse } from '@/api/schemas/pipeline';
 import { COPY, fill } from '@/copy';
-import { shownDate } from '@/data/useInbox';
+import { useShownDate } from '@/data/shownDate';
 import { formatMoney, formatMoneyPadded } from '@/domain/money';
 import { missingRates, namesBySourceId, type Names } from '@/domain/pipeline';
-import { useAsOf } from '@/hud/useAsOf';
-import { useSession } from '@/state/session';
 import { EmptyState, ErrorState, LoadingState } from '@/states/states';
 
 import { ApiXray } from './ApiXray';
-import { Facts, Section, mono } from './BriefDetail';
-import { AUTO_UNRESOLVED } from './CeoInbox';
 import { RecordLink } from './evidence';
+import { AUTO_UNRESOLVED, Facts, Limitations, Section, mono } from './parts';
 import { ConcentrationSection, OpenDealsSection } from './PipelineShares';
 import { AtRiskSection, BreakdownsSection } from './PipelineTables';
 
@@ -66,39 +63,33 @@ function Headline({ view }: { view: PipelineView }) {
   );
 }
 
-function Limitations({ response }: { response: PipelineViewResponse }) {
+function ViewLimitations({ response }: { response: PipelineViewResponse }) {
   const { view, limitation_texts: limitations } = response;
   return (
-    <Section id="pipeline-limitations" title="What this view cannot say">
-      <ul aria-label="Limitations" className="list-disc space-y-1 pl-5 text-sm">
-        {limitations.map((limitation) => (
-          <li key={limitation.code}>{limitation.text}</li>
-        ))}
-      </ul>
-      <h3 className="text-sm font-semibold">Data-quality notes</h3>
-      {view.data_quality.length === 0 ? (
-        <p className="text-sm text-muted-foreground">The API states none for this view.</p>
-      ) : (
-        <ul aria-label="Data-quality notes" className="space-y-1 text-sm">
-          {view.data_quality.map((note, index) => (
-            <li key={index} className="flex flex-wrap items-baseline gap-x-2">
-              <span className={`${mono} break-all`}>{note.code}</span>
-              {note.id === null ? (
-                <span>the whole view</span>
-              ) : (
-                <RecordLink entity="deals" id={note.id} sourceSystem={view.scope.source_system} />
-              )}
-              {note.fields.length > 0 && (
-                <span className={`${mono} text-muted-foreground`}>{note.fields.join(', ')}</span>
-              )}
-              {note.key !== null && (
-                <span className={`${mono} text-muted-foreground`}>key {note.key}</span>
-              )}
-            </li>
-          ))}
-        </ul>
+    <Limitations
+      id="pipeline-limitations"
+      title="What this view cannot say"
+      limitations={limitations}
+      notes={view.data_quality}
+      none="The API states none for this view."
+    >
+      {(note) => (
+        <>
+          <span className={`${mono} break-all`}>{note.code}</span>
+          {note.id === null ? (
+            <span>the whole view</span>
+          ) : (
+            <RecordLink entity="deals" id={note.id} sourceSystem={view.scope.source_system} />
+          )}
+          {note.fields.length > 0 && (
+            <span className={`${mono} text-muted-foreground`}>{note.fields.join(', ')}</span>
+          )}
+          {note.key !== null && (
+            <span className={`${mono} text-muted-foreground`}>key {note.key}</span>
+          )}
+        </>
       )}
-    </Section>
+    </Limitations>
   );
 }
 
@@ -165,7 +156,7 @@ function Loaded({
         <p className="text-sm">
           Closed deals at {view.scope.as_of}: {view.deal_counts.closed}.
         </p>
-        <Limitations response={response} />
+        <ViewLimitations response={response} />
         <Technical response={response} />
       </>
     );
@@ -177,7 +168,7 @@ function Loaded({
       <ConcentrationSection view={view} customers={customers} employees={employees} />
       <BreakdownsSection view={view} employees={employees} />
       <OpenDealsSection view={view} customers={customers} employees={employees} />
-      <Limitations response={response} />
+      <ViewLimitations response={response} />
       <Technical response={response} />
     </>
   );
@@ -202,9 +193,7 @@ function Failed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
 }
 
 export function PipelinePanel() {
-  const [asOf] = useAsOf();
-  const lastRun = useSession((state) => state.lastRun);
-  const date = shownDate(asOf, lastRun);
+  const date = useShownDate();
   const pipeline = useQuery({ ...pipelineQuery(date ?? ''), enabled: date !== null });
   const customers = useQuery(entitiesQuery('customers'));
   const employees = useQuery(entitiesQuery('employees'));

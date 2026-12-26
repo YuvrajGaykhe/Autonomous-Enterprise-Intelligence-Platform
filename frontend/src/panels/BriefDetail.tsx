@@ -34,38 +34,7 @@ import { BandChip, DecisionStatusChip, ExecutiveBadge } from './chips';
 import { DecisionChain } from './DecisionChain';
 import { DecisionPanel } from './DecisionPanel';
 import { DocumentSpanLink, EvidenceList, RecordLink, RecordLinks } from './evidence';
-
-export function Section({
-  id,
-  title,
-  children,
-}: {
-  id: string;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <Card aria-labelledby={id} className="space-y-3">
-      <CardTitle id={id}>{title}</CardTitle>
-      {children}
-    </Card>
-  );
-}
-
-export function Facts({ rows }: { rows: readonly (readonly [string, ReactNode])[] }) {
-  return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-      {rows.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 break-words">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-export const mono = 'font-mono text-xs';
+import { Facts, Section, mono } from './parts';
 
 export function PositionItem({
   position,

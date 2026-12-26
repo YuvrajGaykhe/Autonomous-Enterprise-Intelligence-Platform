@@ -9,7 +9,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
 import { COPY, ROLE_LINES } from '@/copy';
-import { AUTO_UNRESOLVED } from '@/panels/CeoInbox';
+import { AUTO_UNRESOLVED } from '@/panels/parts';
 import { useSession } from '@/state/session';
 
 import { briefBodies, briefId, hang, listBody, refuse } from '../support/api';

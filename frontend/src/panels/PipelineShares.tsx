@@ -20,9 +20,9 @@ import {
 } from '@/domain/pipeline';
 import { formatProbability, formatShare, shareWidth } from '@/domain/share';
 
-import { Section, mono } from './BriefDetail';
 import { RecordLink } from './evidence';
-import { CustomerName, Labelled, ScrollTable } from './PipelineTables';
+import { Labelled, ScrollTable, Section, mono } from './parts';
+import { CustomerName } from './PipelineTables';
 
 const segment =
   'rounded px-2.5 py-0.5 text-sm font-medium hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground';

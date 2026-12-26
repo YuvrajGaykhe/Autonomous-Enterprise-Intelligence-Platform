@@ -25,7 +25,8 @@ import {
   pipelineQuery,
   sourceHealthQuery,
 } from '@/api/queries';
-import { shownDate, useInbox, useSnapshotParam } from '@/data/useInbox';
+import { useShownDate } from '@/data/shownDate';
+import { useInbox, useSnapshotParam } from '@/data/useInbox';
 import { useRoster } from '@/data/useRoster';
 import { useSelectedRow, type SelectedRowState } from '@/data/useSelectedRow';
 import { combine, officeStatus, type Readiness } from '@/domain/agentLook';
@@ -36,7 +37,6 @@ import type { Agent } from '@/domain/roster';
 import { useAsOf } from '@/hud/useAsOf';
 import { newcomer, ownWork, type Arrow, type Directive } from '@/domain/director';
 import { useDirector } from '@/state/director';
-import { useSession } from '@/state/session';
 
 import { useAccountRequest } from './useAccountRequest';
 import type {
@@ -135,8 +135,7 @@ export function useOfficeModel(newHires: readonly Newcomer[] = []): OfficeModel 
   const decisions = useQuery({ ...decisionsQuery(row?.briefId ?? ''), enabled: row !== null });
   // The pipeline follows the shown date, not the selected brief. Auto has no date until a run
   // resolves one; until then there is nothing to read, so its agent is idle.
-  const lastRun = useSession((state) => state.lastRun);
-  const pipelineDate = shownDate(asOf, lastRun);
+  const pipelineDate = useShownDate();
   const pipeline = useQuery({
     ...pipelineQuery(pipelineDate ?? ''),
     enabled: pipelineDate !== null,

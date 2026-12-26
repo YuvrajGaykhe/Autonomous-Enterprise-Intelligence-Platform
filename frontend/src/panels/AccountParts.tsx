@@ -5,8 +5,8 @@ import type { ReactNode } from 'react';
 import type { AccountView } from '@/api/schemas/accounts';
 import { ABSENCE, NONE_RECORDED, SECTION_TITLES } from '@/domain/account';
 
-import { Section } from './BriefDetail';
 import { RecordLink } from './evidence';
+import { Section } from './parts';
 
 /**
  * One section of the page. Where the API says that nothing is recorded, the section says so in

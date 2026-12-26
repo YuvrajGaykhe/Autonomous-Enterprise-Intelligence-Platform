@@ -20,100 +20,10 @@ import {
   type Names,
 } from '@/domain/pipeline';
 import { RunAssessmentButton } from '@/hud/RunAssessmentControls';
-import { cn } from '@/lib/utils';
 
-import { Section, mono } from './BriefDetail';
-import { AccountLink } from './CeoInbox';
 import { BandChip, ExecutiveBadge } from './chips';
 import { RecordLink } from './evidence';
-
-export interface Column {
-  label: string;
-  /** Amounts and counts align right, so their digits line up. */
-  numeric?: boolean;
-}
-
-export interface TableRow {
-  key: string;
-  /** One cell per column; the first is the row's header. */
-  cells: readonly ReactNode[];
-}
-
-/**
- * A table that scrolls sideways inside its own box, so the page never does. The box takes focus,
- * because a keyboard can only scroll what is focused.
- */
-export function ScrollTable({
-  caption,
-  columns,
-  rows,
-}: {
-  caption: string;
-  columns: readonly Column[];
-  rows: readonly TableRow[];
-}) {
-  const align = (index: number) => (columns[index]?.numeric === true ? 'text-right' : 'text-left');
-  return (
-    <div
-      role="region"
-      aria-label={`${caption}, scrollable table`}
-      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-      className="overflow-x-auto rounded-lg border"
-    >
-      <table className="w-full text-sm">
-        <caption className="px-3 py-2 text-left font-semibold">{caption}</caption>
-        <thead className="text-xs text-muted-foreground">
-          <tr className="border-t">
-            {columns.map((column, index) => (
-              <th
-                key={column.label}
-                scope="col"
-                className={cn('px-3 py-1.5 font-normal whitespace-nowrap', align(index))}
-              >
-                {column.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.key} className="border-t align-baseline">
-              {row.cells.map((cell, index) =>
-                index === 0 ? (
-                  <th key={index} scope="row" className="px-3 py-1.5 text-left font-normal">
-                    {cell}
-                  </th>
-                ) : (
-                  <td
-                    key={index}
-                    className={cn(
-                      'px-3 py-1.5',
-                      align(index),
-                      columns[index]?.numeric === true && `${mono} whitespace-nowrap`,
-                    )}
-                  >
-                    {cell}
-                  </td>
-                ),
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** A name or a bucket's words, with the id or key they stand for. */
-export function Labelled({ label, id }: { label: ReactNode; id: ReactNode }) {
-  return (
-    <>
-      <span className="block min-w-32">{label}</span>
-      <span className={`${mono} block text-muted-foreground`}>{id}</span>
-    </>
-  );
-}
+import { AccountLink, Labelled, ScrollTable, Section, mono, type Column } from './parts';
 
 /**
  * A customer's name, which opens the customer's account. A bucket that is no customer and a

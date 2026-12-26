@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AccountView, AccountViewResponse } from '@/api/schemas/accounts';
 import { COPY, ROLE_LINES } from '@/copy';
-import { AUTO_UNRESOLVED } from '@/panels/CeoInbox';
+import { AUTO_UNRESOLVED } from '@/panels/parts';
 import { useSession } from '@/state/session';
 
 import { briefId, hang, refuse } from '../support/api';

@@ -119,10 +119,12 @@ PIPELINE_AGENT is the worked example for every step.
    of the furniture. A new kind of furniture needs its parts and its footprint
    (`src/domain/walkGrid.ts`).
 4. **Look.** Give it clothes and a prop no other agent has, in `src/world/kit/characters.ts`.
-5. **Panel.** Build it in its own file, in all four states, and open it from `AgentPanel.tsx`. It
-   then works in both views. Every figure comes from the API, with its notices beside it. If the
-   first load is near its budget, load the panel only when it is opened, as `AgentPanel.tsx` does for
-   the account panel, and give its chunk a budget in `tools/bundle-report.ts`.
+5. **Panel.** Build it in its own file, in all four states, and open it from `AgentPanel.tsx`. Take
+   sections, facts, tables and limitations from `src/panels/parts.tsx`, and the date from
+   `src/data/shownDate.ts`. It then works in both views. Every figure comes from the API, with its
+   notices beside it. If the first load is near its budget, load the panel only when it is opened,
+   as `AgentPanel.tsx` does for the account panel, and give its chunk a budget in
+   `tools/bundle-report.ts`.
 6. **State.** In `src/office/useOfficeModel.ts`, say which request is behind the agent. It may be
    WORKING only while that request is in flight (`ownWork`) or in a bannered replay. If it has no
    part in an assessment, leave it out of `ASSESSMENT_CAST` in `src/data/shows.ts`.
@@ -130,10 +132,9 @@ PIPELINE_AGENT is the worked example for every step.
    `OfficeText.tsx`, because the canvas is hidden from screen readers.
 8. **Welcome.** Nothing to build: step 2's `NEW_HIRES` entry plays the ceremony.
 9. **Tests and records.** `tests/unit/hired.test.ts` and `tests/component/hired.test.tsx` walk the
-   whole roster, and a new query key is listed in the former. Update the tests that count agents
-   and locked rooms, and add the panel's
-   browser tests with axe. Look at the office from all four sides, re-record the reference
-   screenshots, and add the phase's record to the specification's §19.
+   whole roster, and a new query key is listed in the former. Update the tests that count agents and
+   locked rooms, and add the panel's browser tests with axe. Look at the office from all four sides,
+   re-record the reference screenshots, and add the phase's record to the specification's §19.
 
 ## The tour and small screens
 

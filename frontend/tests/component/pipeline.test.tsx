@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { PipelineView, PipelineViewResponse } from '@/api/schemas/pipeline';
 import { COPY, ROLE_LINES } from '@/copy';
-import { AUTO_UNRESOLVED } from '@/panels/CeoInbox';
+import { AUTO_UNRESOLVED } from '@/panels/parts';
 import { useSession } from '@/state/session';
 
 import { hang, refuse } from '../support/api';

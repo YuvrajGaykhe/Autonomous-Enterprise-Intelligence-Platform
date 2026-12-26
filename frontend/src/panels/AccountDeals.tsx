@@ -17,7 +17,7 @@ import { formatProbability } from '@/domain/share';
 
 import { AccountSection, Notice, Words } from './AccountParts';
 import { RecordLink } from './evidence';
-import { Labelled, ScrollTable } from './PipelineTables';
+import { Labelled, ScrollTable } from './parts';
 
 type Deal = AccountView['deals']['closed'][number];
 
