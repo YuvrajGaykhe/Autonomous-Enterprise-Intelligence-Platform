@@ -2406,6 +2406,15 @@ No route and no fixed string changes. The War Room's form already did this.
 without the picture comparison. Initial JavaScript 213.3 KB of 250 KB gzip. Four new tests cover the fault, and each
 failed before the fix.
 
+### Leaving the office and coming back: 2026-12-27
+
+**The fault.** React Three Fiber gives up the WebGL context once the office's canvas has unmounted, and the app counted
+that as a fault. The second visit to Classic view failed the office until a reload, with the notice that the device
+could not start it.
+
+**The change.** A lost context counts only while the office is mounted. Losses inside the office are treated as before
+(§9.11). A component test and a browser test, which switches view three times, cover it.
+
 ---
 
 ## Appendix A: fixed copy
