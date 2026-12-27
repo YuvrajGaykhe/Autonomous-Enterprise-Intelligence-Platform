@@ -2,8 +2,8 @@
 
 **Version:** v1, 2026-12-26
 **Status:** APPROVED by the owner on 2026-12-26, with D1 to D6 as recommended, §6's edits and all four milestones.
-All four are built: M1 (§7.1), M2 (§7.2 and §7.4), M3 (§7.5) and M4 (§7.3 and §7.6). The owner reviews the result before
-any merge.
+All four are built: M1 (§7.1), M2 (§7.2 and §7.4), M3 (§7.5) and M4 (§7.3 and §7.6). The owner reviewed and
+approved M1 to M4 on 2026-12-27. Merging and deployment need their own approval.
 **Baseline:** `main` at `77727ab` (VS-03 closed, clean-up merged)
 **Brief:** `AI_CEO_POST_LAYER1_STRATEGY.md` §10.4. Where this plan differs from it, §10 asks.
 

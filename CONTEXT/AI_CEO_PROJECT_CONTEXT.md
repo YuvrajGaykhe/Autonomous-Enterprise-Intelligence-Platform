@@ -1166,7 +1166,7 @@ nothing, and 7 were left on purpose. None exposed a defect. The full record is t
 
 ### 22.4 Closure state
 
-- **VS-04 is COMPLETE.** All nine items of the plan's §9 hold. The owner reviews it before any merge.
+- **VS-04 is COMPLETE.** All nine items of the plan's §9 hold, and the owner approved M1 to M4 on 2026-12-27.
 - **The earlier slices are unharmed.** Their acceptance commands pass inside V4.14, and VS-01's three payload
   hashes are unchanged.
 - **Where the evidence was measured.** In a Linux cloud container, as in §20.4. The Docker image was not
