@@ -2,6 +2,9 @@
  * Every Zod response schema is at least as strict as the API's own OpenAPI schema: its output
  * type is assignable to the type openapi-typescript generated from the recorded `/openapi.json`.
  * The check happens when `tsc` type-checks this file; the test only makes it a counted test.
+ *
+ * The situations' vocabularies are closed in the API too, so their schemas are held to it both
+ * ways: a word or a null that the API can state and the page would refuse does not type-check.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -31,11 +34,18 @@ import type {
   decisionRequest,
   decisionResponse,
 } from '@/api/schemas/risk';
+import type {
+  situationDecisionRequest,
+  situationDecisionResponse,
+  situationsResponse,
+} from '@/api/schemas/situations';
 
 type Schemas = components['schemas'];
 type Out<S extends z.ZodType> = z.infer<S>;
 /** True only when From is assignable to To (no distribution over unions). */
 type Assignable<From, To> = [From] extends [To] ? true : false;
+/** True only when each is assignable to the other. */
+type Same<A, B> = Assignable<A, B> extends true ? Assignable<B, A> : false;
 
 const checks = {
   health: true satisfies Assignable<Out<typeof healthResponse>, Schemas['HealthResponse']>,
@@ -114,11 +124,20 @@ const checks = {
     Out<typeof accountViewResponse>,
     Schemas['AccountViewResponse']
   >,
+  situations: true satisfies Same<Out<typeof situationsResponse>, Schemas['SituationsResponse']>,
+  situationDecisionRequest: true satisfies Assignable<
+    Out<typeof situationDecisionRequest>,
+    Schemas['SituationDecisionRequest']
+  >,
+  situationDecision: true satisfies Same<
+    Out<typeof situationDecisionResponse>,
+    Schemas['SituationDecisionResponse']
+  >,
 };
 
 describe('the Zod schemas against the generated OpenAPI types', () => {
   it('type-check as assignable for every route the frontend calls', () => {
     expect(Object.values(checks).every(Boolean)).toBe(true);
-    expect(Object.keys(checks)).toHaveLength(25);
+    expect(Object.keys(checks)).toHaveLength(28);
   });
 });

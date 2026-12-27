@@ -5,8 +5,8 @@
 
 import type { AccountView } from '@/api/schemas/accounts';
 import { COPY } from '@/copy';
+import { counted } from '@/domain/counted';
 import {
-  counted,
   documentWords,
   isRead,
   linkWords,

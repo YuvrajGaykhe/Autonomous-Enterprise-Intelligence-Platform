@@ -1,7 +1,7 @@
 [
   {
     "method": "POST",
-    "path": "/api/v1/risk/briefs/cf97d0c9-5cc5-484d-b64c-fb9b29524108/decision",
+    "path": "/api/v1/risk/briefs/231a41d5-5646-41aa-ae7b-824ba44cd305/decision",
     "request_body": {
       "actor": "Fixture Recorder",
       "decision": "APPROVED",
@@ -11,19 +11,19 @@
     },
     "status": 201,
     "body": {
-      "id": "070c8f51-5617-4aea-801a-66021e206317",
-      "brief_id": "cf97d0c9-5cc5-484d-b64c-fb9b29524108",
+      "id": "b9738b47-d627-4744-a7bb-1e063824ff02",
+      "brief_id": "231a41d5-5646-41aa-ae7b-824ba44cd305",
       "payload_hash": "e93c29cfb6094284d7ea6fe84bf966ad0b40995fccdc4e2a671b502a7f16c946",
       "actor": "Fixture Recorder",
       "decision": "APPROVED",
       "note": "Recorded by the fixture tool.",
-      "decided_at": "2026-12-26T17:01:09.914568Z",
+      "decided_at": "2026-12-27T07:01:04.274860Z",
       "supersedes_id": null
     }
   },
   {
     "method": "POST",
-    "path": "/api/v1/risk/briefs/cf97d0c9-5cc5-484d-b64c-fb9b29524108/decision",
+    "path": "/api/v1/risk/briefs/231a41d5-5646-41aa-ae7b-824ba44cd305/decision",
     "request_body": {
       "actor": "Fixture Recorder",
       "decision": "REJECTED",
@@ -39,19 +39,19 @@
         "details": {
           "reason": "SUPERSEDES_REQUIRED"
         },
-        "request_id": "5aa17549368644c394fc36e7b025fe17"
+        "request_id": "db7b1c9c392a4f53a0f2303d4603340f"
       }
     }
   },
   {
     "method": "POST",
-    "path": "/api/v1/risk/briefs/cf97d0c9-5cc5-484d-b64c-fb9b29524108/decision",
+    "path": "/api/v1/risk/briefs/231a41d5-5646-41aa-ae7b-824ba44cd305/decision",
     "request_body": {
       "actor": "Fixture Recorder",
       "decision": "APPROVED",
       "note": "Recorded by the fixture tool.",
       "payload_hash": "0000000000000000000000000000000000000000000000000000000000000000",
-      "supersedes_id": "070c8f51-5617-4aea-801a-66021e206317"
+      "supersedes_id": "b9738b47-d627-4744-a7bb-1e063824ff02"
     },
     "status": 409,
     "body": {
@@ -61,13 +61,13 @@
         "details": {
           "reason": "REQUEST_HASH_MISMATCH"
         },
-        "request_id": "568b76fb4a0144768a025c3280702af1"
+        "request_id": "a7a78a4c2cda40dd9ac1e62835dc2758"
       }
     }
   },
   {
     "method": "POST",
-    "path": "/api/v1/risk/briefs/cf97d0c9-5cc5-484d-b64c-fb9b29524108/decision",
+    "path": "/api/v1/risk/briefs/231a41d5-5646-41aa-ae7b-824ba44cd305/decision",
     "request_body": {
       "actor": "Fixture Recorder",
       "decision": "APPROVED",
@@ -83,19 +83,19 @@
         "details": {
           "reason": "PREDECESSOR_NOT_ON_BRIEF"
         },
-        "request_id": "0b7675711a414ed5b0a8fecafc6e6278"
+        "request_id": "d4ec2db8e971472d97669da59fd69769"
       }
     }
   },
   {
     "method": "POST",
-    "path": "/api/v1/risk/briefs/cf97d0c9-5cc5-484d-b64c-fb9b29524108/decision",
+    "path": "/api/v1/risk/briefs/231a41d5-5646-41aa-ae7b-824ba44cd305/decision",
     "request_body": {
       "actor": "",
       "decision": "APPROVED",
       "note": "Recorded by the fixture tool.",
       "payload_hash": "e93c29cfb6094284d7ea6fe84bf966ad0b40995fccdc4e2a671b502a7f16c946",
-      "supersedes_id": "070c8f51-5617-4aea-801a-66021e206317"
+      "supersedes_id": "b9738b47-d627-4744-a7bb-1e063824ff02"
     },
     "status": 422,
     "body": {
@@ -112,41 +112,41 @@
             "type": "string_too_short"
           }
         ],
-        "request_id": "ff6b3132719e494a8567490c34763612"
+        "request_id": "ca0f62fff4b74fae8708bef8dafdff7e"
       }
     }
   },
   {
     "method": "POST",
-    "path": "/api/v1/risk/briefs/cf97d0c9-5cc5-484d-b64c-fb9b29524108/decision",
+    "path": "/api/v1/risk/briefs/231a41d5-5646-41aa-ae7b-824ba44cd305/decision",
     "request_body": {
       "actor": "Fixture Recorder",
       "decision": "REJECTED",
       "note": "Superseded by the fixture tool.",
       "payload_hash": "e93c29cfb6094284d7ea6fe84bf966ad0b40995fccdc4e2a671b502a7f16c946",
-      "supersedes_id": "070c8f51-5617-4aea-801a-66021e206317"
+      "supersedes_id": "b9738b47-d627-4744-a7bb-1e063824ff02"
     },
     "status": 201,
     "body": {
-      "id": "0cb6312f-fd90-40e4-a650-0e46f6e11877",
-      "brief_id": "cf97d0c9-5cc5-484d-b64c-fb9b29524108",
+      "id": "91ed3091-9df5-446f-92a4-15cd92f71cde",
+      "brief_id": "231a41d5-5646-41aa-ae7b-824ba44cd305",
       "payload_hash": "e93c29cfb6094284d7ea6fe84bf966ad0b40995fccdc4e2a671b502a7f16c946",
       "actor": "Fixture Recorder",
       "decision": "REJECTED",
       "note": "Superseded by the fixture tool.",
-      "decided_at": "2026-12-26T17:01:09.971901Z",
-      "supersedes_id": "070c8f51-5617-4aea-801a-66021e206317"
+      "decided_at": "2026-12-27T07:01:04.312117Z",
+      "supersedes_id": "b9738b47-d627-4744-a7bb-1e063824ff02"
     }
   },
   {
     "method": "POST",
-    "path": "/api/v1/risk/briefs/cf97d0c9-5cc5-484d-b64c-fb9b29524108/decision",
+    "path": "/api/v1/risk/briefs/231a41d5-5646-41aa-ae7b-824ba44cd305/decision",
     "request_body": {
       "actor": "Fixture Recorder",
       "decision": "REJECTED",
       "note": "Superseded by the fixture tool.",
       "payload_hash": "e93c29cfb6094284d7ea6fe84bf966ad0b40995fccdc4e2a671b502a7f16c946",
-      "supersedes_id": "070c8f51-5617-4aea-801a-66021e206317"
+      "supersedes_id": "b9738b47-d627-4744-a7bb-1e063824ff02"
     },
     "status": 409,
     "body": {
@@ -156,35 +156,35 @@
         "details": {
           "reason": "PREDECESSOR_NOT_HEAD"
         },
-        "request_id": "e7213c22b6eb49da9d4235397fb4cb21"
+        "request_id": "5926e1e68c7d43418dfa5dee2791dd04"
       }
     }
   },
   {
     "method": "GET",
-    "path": "/api/v1/risk/briefs/cf97d0c9-5cc5-484d-b64c-fb9b29524108/decisions",
+    "path": "/api/v1/risk/briefs/231a41d5-5646-41aa-ae7b-824ba44cd305/decisions",
     "status": 200,
     "body": {
       "items": [
         {
-          "id": "070c8f51-5617-4aea-801a-66021e206317",
-          "brief_id": "cf97d0c9-5cc5-484d-b64c-fb9b29524108",
+          "id": "b9738b47-d627-4744-a7bb-1e063824ff02",
+          "brief_id": "231a41d5-5646-41aa-ae7b-824ba44cd305",
           "payload_hash": "e93c29cfb6094284d7ea6fe84bf966ad0b40995fccdc4e2a671b502a7f16c946",
           "actor": "Fixture Recorder",
           "decision": "APPROVED",
           "note": "Recorded by the fixture tool.",
-          "decided_at": "2026-12-26T17:01:09.914568Z",
+          "decided_at": "2026-12-27T07:01:04.274860Z",
           "supersedes_id": null
         },
         {
-          "id": "0cb6312f-fd90-40e4-a650-0e46f6e11877",
-          "brief_id": "cf97d0c9-5cc5-484d-b64c-fb9b29524108",
+          "id": "91ed3091-9df5-446f-92a4-15cd92f71cde",
+          "brief_id": "231a41d5-5646-41aa-ae7b-824ba44cd305",
           "payload_hash": "e93c29cfb6094284d7ea6fe84bf966ad0b40995fccdc4e2a671b502a7f16c946",
           "actor": "Fixture Recorder",
           "decision": "REJECTED",
           "note": "Superseded by the fixture tool.",
-          "decided_at": "2026-12-26T17:01:09.971901Z",
-          "supersedes_id": "070c8f51-5617-4aea-801a-66021e206317"
+          "decided_at": "2026-12-27T07:01:04.312117Z",
+          "supersedes_id": "b9738b47-d627-4744-a7bb-1e063824ff02"
         }
       ]
     }
@@ -198,7 +198,7 @@
         "code": "BRIEF_NOT_FOUND",
         "message": "risk brief does not exist",
         "details": null,
-        "request_id": "7492f9aad27d481cbf354fbe5f0983a1"
+        "request_id": "9dbb6131a7b643a2a8dfd5e8f2d2ad73"
       }
     }
   },
@@ -211,7 +211,7 @@
         "code": "BRIEF_NOT_FOUND",
         "message": "risk brief does not exist",
         "details": null,
-        "request_id": "d164ecea5cbf416ba13c9671354143e5"
+        "request_id": "02145bf68b884639b6046a75793fcbe3"
       }
     }
   },
@@ -224,7 +224,7 @@
         "code": "ASSESSMENT_NOT_FOUND",
         "message": "risk assessment does not exist",
         "details": null,
-        "request_id": "b52ecb3c3f934c439be1864830675efb"
+        "request_id": "322ac57c86ad49948c82a919274d2a5b"
       }
     }
   }

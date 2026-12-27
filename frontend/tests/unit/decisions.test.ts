@@ -3,10 +3,13 @@
  * R-F-7), on the recorded decision flow.
  */
 
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { ApiError, ContractError, NetworkError, type ApiCall } from '@/api/client';
 import type { DecisionRequest, DecisionResponse } from '@/api/schemas/risk';
+import type { SituationDecision } from '@/api/schemas/situations';
 import {
   MAX_ACTOR_CODE_POINTS,
   MAX_NOTE_CODE_POINTS,
@@ -23,8 +26,14 @@ import {
   failureRequestId,
   fieldMessages,
 } from '@/domain/outcomes';
+import { DecisionChainView } from '@/panels/DecisionChain';
 
-import { decisionFlow, recordedBriefs, type RecordedExchange } from '../support/fixtures';
+import {
+  decisionFlow,
+  recordedBriefs,
+  situationFlow,
+  type RecordedExchange,
+} from '../support/fixtures';
 
 const flow = decisionFlow();
 const chainExchange = flow.find(
@@ -72,6 +81,36 @@ describe('the decision chain (§7.5)', () => {
     expect(ordinalMark(1)).toBe('①');
     expect(ordinalMark(20)).toBe('⑳');
     expect(ordinalMark(21)).toBe('(21)');
+  });
+});
+
+describe('the chain view, for both kinds of decision', () => {
+  const view = (props: Parameters<typeof DecisionChainView>[0]) =>
+    renderToStaticMarkup(createElement(DecisionChainView, props));
+  const situationChain = situationFlow()
+    .filter((item) => item.method === 'POST' && item.status === 201)
+    .slice(0, 2)
+    .map((item) => item.body as SituationDecision);
+
+  it("says what each of a situation's decisions approved", () => {
+    const html = view({ items: situationChain });
+    expect(html.match(/Approved: [^<]+/g)).toEqual([
+      'Approved: Pause the deal until the tickets are resolved.',
+      'Approved: nothing.',
+    ]);
+  });
+
+  it("says nothing of an approved action in a brief's chain", () => {
+    const html = view({ items: chain });
+    expect(html).toContain(first.actor);
+    expect(html).not.toContain('Approved:');
+  });
+
+  it('says of an empty chain what it is given, and of a brief’s by default', () => {
+    expect(view({ items: [], empty: 'Nothing on this situation.' })).toContain(
+      'Nothing on this situation.',
+    );
+    expect(view({ items: [] })).toContain('No decisions recorded for this brief yet.');
   });
 });
 

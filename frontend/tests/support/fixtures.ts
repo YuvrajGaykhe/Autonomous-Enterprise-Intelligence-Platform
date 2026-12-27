@@ -80,6 +80,20 @@ export function decisionFlow(): RecordedExchange[] {
   return loadExchanges('decision-flow.json');
 }
 
+/** The recorded situations at one date, before anyone decided on one, typed by the caller. */
+export function recordedSituations<T>(asOf: string): T {
+  return recordedBody<T>(
+    'situations.json',
+    'GET',
+    `/api/v1/situations?as_of=${asOf}&source_system=csv_demo`,
+  );
+}
+
+/** The decisions on situations, their refusals, and the situations that then show them. */
+export function situationFlow(): RecordedExchange[] {
+  return loadExchanges('situation-flow.json');
+}
+
 /** The Auto run (as_of null), the date it resolved to, that snapshot and its refusals. */
 export function autoRun(): RecordedExchange[] {
   return loadExchanges('auto-run.json');

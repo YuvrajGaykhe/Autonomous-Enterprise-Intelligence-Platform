@@ -4,7 +4,7 @@
  * and numbers, so they are checked without WebGL.
  */
 
-import { Vector3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { LOOKS } from '@/domain/agentLook';
@@ -17,6 +17,7 @@ import {
   type FurnitureKind,
 } from '@/domain/floorPlan';
 import { ROOMS, isLocked, rosterFor, type AgentKind } from '@/domain/roster';
+import { FOOTPRINTS } from '@/domain/walkGrid';
 import { arcPoint, arrowLabelAnchor, END_HEIGHT } from '@/world/kit/arrows';
 import { PALETTE, floorParts, groundParts, wallParts } from '@/world/kit/building';
 import { bodyFor, bulbHeight, rigFor } from '@/world/kit/characters';
@@ -75,12 +76,9 @@ describe('the building (§9.1, §9.8)', () => {
     }
   });
 
-  it('bars and padlocks the two locked doors, and not the Pipeline Room’s or Account 360’s', () => {
+  it('bars and padlocks the Copilot Desk’s door, and no open room’s', () => {
     const padlocks = wallParts(45).filter((item) => item.color === '#d9a520');
-    expect(padlocks.map((item) => [centre(item).x, centre(item).z])).toEqual([
-      [20, 15],
-      [28, 15],
-    ]);
+    expect(padlocks.map((item) => [centre(item).x, centre(item).z])).toEqual([[28, 15]]);
   });
 
   it('stands the far walls tall, with windows, at the starting yaw', () => {
@@ -112,6 +110,21 @@ describe('the furniture (§9.8)', () => {
     const kinds = new Set<FurnitureKind>(FURNITURE.map((item) => item.kind));
     expect(kinds.size).toBeGreaterThan(20);
   });
+
+  it.each(['longTable', 'positionBoard'] as const)(
+    'keeps walkers off exactly the floor that the War Room’s %s covers',
+    (kind) => {
+      const parts = furnitureParts({ kind, x: 0, z: 0, rotation: 0, room: 'war-room' });
+      const drawn = new Box3();
+      for (const { matrix } of parts)
+        drawn.union(
+          new Box3(new Vector3(-0.5, -0.5, -0.5), new Vector3(0.5, 0.5, 0.5)).applyMatrix4(matrix),
+        );
+      const size = drawn.getSize(new Vector3());
+      expect(FOOTPRINTS[kind]?.[0]).toBeCloseTo(size.x);
+      expect(FOOTPRINTS[kind]?.[1]).toBeCloseTo(size.z);
+    },
+  );
 });
 
 describe('the bodies (§9.9)', () => {
@@ -155,6 +168,11 @@ describe('the bodies (§9.9)', () => {
   it('tells ACCOUNT_AGENT apart from every other agent by its clothes and its prop', () => {
     // Its shirt and cap, its legs, its gold buttons, and the customer's file with its sheets.
     expect(ownColours('account')).toHaveLength(5);
+  });
+
+  it('tells FINANCE_AGENT apart from every other agent by its clothes and its prop', () => {
+    // Its shirt, its legs, its bowler, its half-moon glasses, the contract and its seal.
+    expect(ownColours('finance')).toHaveLength(6);
   });
 
   it('puts the robot’s bulb higher than a person’s', () => {

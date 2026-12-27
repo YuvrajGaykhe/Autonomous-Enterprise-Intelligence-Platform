@@ -1,0 +1,1094 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/v1/situations?as_of=2026-09-18&source_system=csv_demo",
+    "status": 200,
+    "body": {
+      "scope": {
+        "source_system": "csv_demo",
+        "as_of": "2026-09-18",
+        "layer1_fingerprint": "1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00",
+        "as_of_source": "EXPLICIT",
+        "entity_counts": {
+          "organizations": 1,
+          "employees": 24,
+          "customers": 50,
+          "deals": 44,
+          "projects": 22,
+          "support_tickets": 80,
+          "documents": 12
+        }
+      },
+      "looked_at": {
+        "open_deals": 30,
+        "positions": [
+          {
+            "function": "FINANCE",
+            "open_deals": 1
+          },
+          {
+            "function": "SALES",
+            "open_deals": 8
+          },
+          {
+            "function": "SUPPORT",
+            "open_deals": 1
+          }
+        ]
+      },
+      "situations": [
+        {
+          "payload_hash": "1824f202740738cda41f7fbd10e73403ac029a6a0da14cbb8e7491e05fbcc50c",
+          "payload": {
+            "situation_version": 1,
+            "scope": {
+              "source_system": "csv_demo",
+              "as_of": "2026-09-18",
+              "layer1_fingerprint": "1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00",
+              "as_of_source": "EXPLICIT",
+              "entity_counts": {
+                "organizations": 1,
+                "employees": 24,
+                "customers": 50,
+                "deals": 44,
+                "projects": 22,
+                "support_tickets": 80,
+                "documents": 12
+              }
+            },
+            "rules": {
+              "conflict_policy": 1,
+              "situation_rules": 1
+            },
+            "customer": {
+              "entity": "customers",
+              "id": "CUST-007",
+              "name": "Meridian Textiles"
+            },
+            "risk_band": "CRITICAL",
+            "object_ref": "DEAL-001",
+            "object_name": "Meridian Textiles - Seat Expansion",
+            "positions": [
+              {
+                "function": "FINANCE",
+                "stance": "RESTRAIN",
+                "proposed_action": "RENEW_CONTRACT_BEFORE_DEAL",
+                "object_ref": "DEAL-001",
+                "rationale": "DEAL-001 is expected to close on 2027-03-05, after 2026-12-08, the last day to give notice on contract DOC-006, so the customer can still give notice before the deal closes.",
+                "evidence": [
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-001",
+                      "field": "expected_close_date"
+                    }
+                  },
+                  {
+                    "kind": "DOCUMENT_SPAN",
+                    "citation": {
+                      "kind": "document",
+                      "document_id": "DOC-006",
+                      "start": 125,
+                      "end": 152
+                    }
+                  },
+                  {
+                    "kind": "DOCUMENT_SPAN",
+                    "citation": {
+                      "kind": "document",
+                      "document_id": "DOC-006",
+                      "start": 153,
+                      "end": 238
+                    }
+                  }
+                ]
+              },
+              {
+                "function": "SALES",
+                "stance": "ADVANCE",
+                "proposed_action": "ACCELERATE_DEAL_CLOSE",
+                "object_ref": "DEAL-001",
+                "rationale": "DEAL-001 for CUST-007 is in negotiation at 90.00%, at or above the 80% threshold for acceleration.",
+                "evidence": [
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-001",
+                      "field": "is_active"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-001",
+                      "field": "stage"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-001",
+                      "field": "probability"
+                    }
+                  }
+                ]
+              },
+              {
+                "function": "SUPPORT",
+                "stance": "RESTRAIN",
+                "proposed_action": "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED",
+                "object_ref": "DEAL-001",
+                "rationale": "DEAL-001 is in negotiation while CUST-007 has 3 open high-priority SLA breaches, so the deal push should pause until they are resolved.",
+                "evidence": [
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-075",
+                      "field": "created_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-075",
+                      "field": "priority"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-075",
+                      "field": "resolved_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-076",
+                      "field": "created_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-076",
+                      "field": "priority"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-076",
+                      "field": "resolved_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-080",
+                      "field": "created_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-080",
+                      "field": "priority"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-080",
+                      "field": "resolved_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-001",
+                      "field": "stage"
+                    }
+                  }
+                ]
+              }
+            ],
+            "outcome": {
+              "state": "DECIDED",
+              "rule": "SIT-002",
+              "recommended_action": "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED",
+              "rationale": "The customer has tied this deal to resolving the support tickets, and at least one high-priority ticket is open past its target, so the tickets come first. Neither document cited here places the renewal above them. Finance's position still matters: until the last day for notice, the customer can stop the contract from renewing.",
+              "evidence": [
+                {
+                  "kind": "CANONICAL_FACT",
+                  "citation": {
+                    "kind": "record",
+                    "entity": "documents",
+                    "id": "DOC-003",
+                    "field": "body_text"
+                  }
+                },
+                {
+                  "kind": "CANONICAL_FACT",
+                  "citation": {
+                    "kind": "record",
+                    "entity": "documents",
+                    "id": "DOC-009",
+                    "field": "body_text"
+                  }
+                }
+              ],
+              "conditions": [
+                {
+                  "name": "support_band_at_least",
+                  "required": "ELEVATED",
+                  "found": "CRITICAL",
+                  "holds": true
+                },
+                {
+                  "name": "open_sla_breach_high_count_at_least",
+                  "required": 1,
+                  "found": 3,
+                  "holds": true
+                }
+              ],
+              "why": []
+            }
+          },
+          "decision_status": "PENDING",
+          "decisions": [],
+          "churn": {
+            "assessment_id": "3d4abcd4-a9c7-4817-a6a3-13ef01196b4e",
+            "briefs": [
+              {
+                "id": "231a41d5-5646-41aa-ae7b-824ba44cd305",
+                "payload_hash": "e93c29cfb6094284d7ea6fe84bf966ad0b40995fccdc4e2a671b502a7f16c946",
+                "policy_version": 1,
+                "decision_status": "PENDING"
+              }
+            ]
+          }
+        }
+      ],
+      "limitation_texts": [
+        {
+          "code": "RECORDS_AS_SNAPSHOT",
+          "text": "Records are those of the data snapshot. as_of decides which tickets are counted, whether a ticket was open and past its target, and whether notice can still be given on a contract. It does not rewind deals or documents."
+        },
+        {
+          "code": "THREE_FUNCTIONS_ASKED",
+          "text": "Support, Sales and Finance were asked, by fixed rules, and only about open deals. What Support wants for a customer or a ticket is not shown, because no other function speaks about either. An empty list means that no two of them want different things for the same deal. It does not mean that nobody else disagrees."
+        },
+        {
+          "code": "SILENCE_IS_NOT_AGREEMENT",
+          "text": "Every open deal of source system csv_demo is counted, and a function may have no position on it. Support and Sales speak only about a deal in negotiation whose stage, amount, currency and probability are recorded, and Support about one such deal per customer, the first by id. Finance speaks only when the deal has an expected close date and the terms of a contract on file can be read. Nobody speaks about a deal whose customer is not known."
+        },
+        {
+          "code": "CONTRACT_DATES_WORKED_OUT",
+          "text": "The last day to give notice is worked out from the contract's stated effective date, term and notice period. It is arithmetic, not legal advice, and takes no account of a notice or amendment that is not on file."
+        },
+        {
+          "code": "RULE_DOCUMENTS_ARE_FIXED",
+          "text": "A rule states the same reason and cites the same documents for every deal it settles. Some of those documents are about one customer. On another customer's deal they are not that customer's, and the reason may not hold. The positions cite only the deal and its own customer's records."
+        },
+        {
+          "code": "NOTHING_IS_CARRIED_OUT",
+          "text": "An approval is a record. Nothing is carried out, and the name on a decision is as typed, not verified."
+        },
+        {
+          "code": "DECISION_HOLDS_FOR_ITS_DATE",
+          "text": "A decision belongs to the situation as it was shown for 2026-09-18. It is not carried over to another date, or past a change to any record of the source system, another customer's included."
+        },
+        {
+          "code": "DECISIONS_AS_RECORDED_NOW",
+          "text": "Decisions, those on a churn brief included, are the ones recorded now, not at as_of."
+        },
+        {
+          "code": "CHURN_BRIEF_STANDS_APART",
+          "text": "A churn brief is shown only when the customer's risk was assessed for exactly this date and these records, and the assessment called for one. It answers another question, so its decision and the decision on a situation stand side by side."
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/situations?as_of=2026-05-06&source_system=csv_demo",
+    "status": 200,
+    "body": {
+      "scope": {
+        "source_system": "csv_demo",
+        "as_of": "2026-05-06",
+        "layer1_fingerprint": "1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00",
+        "as_of_source": "EXPLICIT",
+        "entity_counts": {
+          "organizations": 1,
+          "employees": 24,
+          "customers": 50,
+          "deals": 44,
+          "projects": 22,
+          "support_tickets": 80,
+          "documents": 12
+        }
+      },
+      "looked_at": {
+        "open_deals": 30,
+        "positions": [
+          {
+            "function": "FINANCE",
+            "open_deals": 1
+          },
+          {
+            "function": "SALES",
+            "open_deals": 8
+          },
+          {
+            "function": "SUPPORT",
+            "open_deals": 1
+          }
+        ]
+      },
+      "situations": [
+        {
+          "payload_hash": "060a0b961db787b8b20b5b3ae4f6821989bfcc66ab703d379406373d421416ff",
+          "payload": {
+            "situation_version": 1,
+            "scope": {
+              "source_system": "csv_demo",
+              "as_of": "2026-05-06",
+              "layer1_fingerprint": "1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00",
+              "as_of_source": "EXPLICIT",
+              "entity_counts": {
+                "organizations": 1,
+                "employees": 24,
+                "customers": 50,
+                "deals": 44,
+                "projects": 22,
+                "support_tickets": 80,
+                "documents": 12
+              }
+            },
+            "rules": {
+              "conflict_policy": 1,
+              "situation_rules": 1
+            },
+            "customer": {
+              "entity": "customers",
+              "id": "CUST-046",
+              "name": "Keystone Motors"
+            },
+            "risk_band": "WATCH",
+            "object_ref": "DEAL-002",
+            "object_name": "Keystone Motors - Data Migration",
+            "positions": [
+              {
+                "function": "SALES",
+                "stance": "ADVANCE",
+                "proposed_action": "ACCELERATE_DEAL_CLOSE",
+                "object_ref": "DEAL-002",
+                "rationale": "DEAL-002 for CUST-046 is in negotiation at 90.00%, at or above the 80% threshold for acceleration.",
+                "evidence": [
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-002",
+                      "field": "is_active"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-002",
+                      "field": "stage"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-002",
+                      "field": "probability"
+                    }
+                  }
+                ]
+              },
+              {
+                "function": "SUPPORT",
+                "stance": "RESTRAIN",
+                "proposed_action": "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED",
+                "object_ref": "DEAL-002",
+                "rationale": "DEAL-002 is in negotiation while CUST-046 has 1 open high-priority SLA breaches, so the deal push should pause until they are resolved.",
+                "evidence": [
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-035",
+                      "field": "created_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-035",
+                      "field": "priority"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-035",
+                      "field": "resolved_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-002",
+                      "field": "stage"
+                    }
+                  }
+                ]
+              }
+            ],
+            "outcome": {
+              "state": "UNDECIDED",
+              "rule": "CONF-001",
+              "recommended_action": null,
+              "rationale": null,
+              "evidence": [],
+              "conditions": [
+                {
+                  "name": "support_band_at_least",
+                  "required": "ELEVATED",
+                  "found": "WATCH",
+                  "holds": false
+                },
+                {
+                  "name": "open_sla_breach_high_count_at_least",
+                  "required": 1,
+                  "found": 1,
+                  "holds": true
+                }
+              ],
+              "why": [
+                "CONF-001 needs the risk band to be at least ELEVATED, and it is WATCH."
+              ]
+            }
+          },
+          "decision_status": "PENDING",
+          "decisions": [],
+          "churn": {
+            "assessment_id": null,
+            "briefs": []
+          }
+        },
+        {
+          "payload_hash": "28afe4190bd288f433e5eb4152d77886c543a41c60fc3556c2d42b14a01670cb",
+          "payload": {
+            "situation_version": 1,
+            "scope": {
+              "source_system": "csv_demo",
+              "as_of": "2026-05-06",
+              "layer1_fingerprint": "1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00",
+              "as_of_source": "EXPLICIT",
+              "entity_counts": {
+                "organizations": 1,
+                "employees": 24,
+                "customers": 50,
+                "deals": 44,
+                "projects": 22,
+                "support_tickets": 80,
+                "documents": 12
+              }
+            },
+            "rules": {
+              "conflict_policy": 1,
+              "situation_rules": 1
+            },
+            "customer": {
+              "entity": "customers",
+              "id": "CUST-007",
+              "name": "Meridian Textiles"
+            },
+            "risk_band": "NONE",
+            "object_ref": "DEAL-001",
+            "object_name": "Meridian Textiles - Seat Expansion",
+            "positions": [
+              {
+                "function": "FINANCE",
+                "stance": "RESTRAIN",
+                "proposed_action": "RENEW_CONTRACT_BEFORE_DEAL",
+                "object_ref": "DEAL-001",
+                "rationale": "DEAL-001 is expected to close on 2027-03-05, after 2026-12-08, the last day to give notice on contract DOC-006, so the customer can still give notice before the deal closes.",
+                "evidence": [
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-001",
+                      "field": "expected_close_date"
+                    }
+                  },
+                  {
+                    "kind": "DOCUMENT_SPAN",
+                    "citation": {
+                      "kind": "document",
+                      "document_id": "DOC-006",
+                      "start": 125,
+                      "end": 152
+                    }
+                  },
+                  {
+                    "kind": "DOCUMENT_SPAN",
+                    "citation": {
+                      "kind": "document",
+                      "document_id": "DOC-006",
+                      "start": 153,
+                      "end": 238
+                    }
+                  }
+                ]
+              },
+              {
+                "function": "SALES",
+                "stance": "ADVANCE",
+                "proposed_action": "ACCELERATE_DEAL_CLOSE",
+                "object_ref": "DEAL-001",
+                "rationale": "DEAL-001 for CUST-007 is in negotiation at 90.00%, at or above the 80% threshold for acceleration.",
+                "evidence": [
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-001",
+                      "field": "is_active"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-001",
+                      "field": "stage"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-001",
+                      "field": "probability"
+                    }
+                  }
+                ]
+              }
+            ],
+            "outcome": {
+              "state": "DECIDED",
+              "rule": "SIT-001",
+              "recommended_action": "RENEW_CONTRACT_BEFORE_DEAL",
+              "rationale": "The customer can still give notice, which stops the contract from renewing, and the deal is expected to close only after the last day for that notice. Renewing first secures the contract before the deal is pursued.",
+              "evidence": [
+                {
+                  "kind": "CANONICAL_FACT",
+                  "citation": {
+                    "kind": "record",
+                    "entity": "documents",
+                    "id": "DOC-006",
+                    "field": "body_text"
+                  }
+                }
+              ],
+              "conditions": [],
+              "why": []
+            }
+          },
+          "decision_status": "PENDING",
+          "decisions": [],
+          "churn": {
+            "assessment_id": null,
+            "briefs": []
+          }
+        }
+      ],
+      "limitation_texts": [
+        {
+          "code": "RECORDS_AS_SNAPSHOT",
+          "text": "Records are those of the data snapshot. as_of decides which tickets are counted, whether a ticket was open and past its target, and whether notice can still be given on a contract. It does not rewind deals or documents."
+        },
+        {
+          "code": "THREE_FUNCTIONS_ASKED",
+          "text": "Support, Sales and Finance were asked, by fixed rules, and only about open deals. What Support wants for a customer or a ticket is not shown, because no other function speaks about either. An empty list means that no two of them want different things for the same deal. It does not mean that nobody else disagrees."
+        },
+        {
+          "code": "SILENCE_IS_NOT_AGREEMENT",
+          "text": "Every open deal of source system csv_demo is counted, and a function may have no position on it. Support and Sales speak only about a deal in negotiation whose stage, amount, currency and probability are recorded, and Support about one such deal per customer, the first by id. Finance speaks only when the deal has an expected close date and the terms of a contract on file can be read. Nobody speaks about a deal whose customer is not known."
+        },
+        {
+          "code": "CONTRACT_DATES_WORKED_OUT",
+          "text": "The last day to give notice is worked out from the contract's stated effective date, term and notice period. It is arithmetic, not legal advice, and takes no account of a notice or amendment that is not on file."
+        },
+        {
+          "code": "RULE_DOCUMENTS_ARE_FIXED",
+          "text": "A rule states the same reason and cites the same documents for every deal it settles. Some of those documents are about one customer. On another customer's deal they are not that customer's, and the reason may not hold. The positions cite only the deal and its own customer's records."
+        },
+        {
+          "code": "NOTHING_IS_CARRIED_OUT",
+          "text": "An approval is a record. Nothing is carried out, and the name on a decision is as typed, not verified."
+        },
+        {
+          "code": "DECISION_HOLDS_FOR_ITS_DATE",
+          "text": "A decision belongs to the situation as it was shown for 2026-05-06. It is not carried over to another date, or past a change to any record of the source system, another customer's included."
+        },
+        {
+          "code": "DECISIONS_AS_RECORDED_NOW",
+          "text": "Decisions, those on a churn brief included, are the ones recorded now, not at as_of."
+        },
+        {
+          "code": "CHURN_BRIEF_STANDS_APART",
+          "text": "A churn brief is shown only when the customer's risk was assessed for exactly this date and these records, and the assessment called for one. It answers another question, so its decision and the decision on a situation stand side by side."
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/situations?as_of=2026-12-09&source_system=csv_demo",
+    "status": 200,
+    "body": {
+      "scope": {
+        "source_system": "csv_demo",
+        "as_of": "2026-12-09",
+        "layer1_fingerprint": "1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00",
+        "as_of_source": "EXPLICIT",
+        "entity_counts": {
+          "organizations": 1,
+          "employees": 24,
+          "customers": 50,
+          "deals": 44,
+          "projects": 22,
+          "support_tickets": 80,
+          "documents": 12
+        }
+      },
+      "looked_at": {
+        "open_deals": 30,
+        "positions": [
+          {
+            "function": "FINANCE",
+            "open_deals": 0
+          },
+          {
+            "function": "SALES",
+            "open_deals": 8
+          },
+          {
+            "function": "SUPPORT",
+            "open_deals": 1
+          }
+        ]
+      },
+      "situations": [
+        {
+          "payload_hash": "6de6e05f29a8454534240192b0e1ea945ca2bd2bc14cdfb19217c5dc39537e44",
+          "payload": {
+            "situation_version": 1,
+            "scope": {
+              "source_system": "csv_demo",
+              "as_of": "2026-12-09",
+              "layer1_fingerprint": "1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00",
+              "as_of_source": "EXPLICIT",
+              "entity_counts": {
+                "organizations": 1,
+                "employees": 24,
+                "customers": 50,
+                "deals": 44,
+                "projects": 22,
+                "support_tickets": 80,
+                "documents": 12
+              }
+            },
+            "rules": {
+              "conflict_policy": 1,
+              "situation_rules": 1
+            },
+            "customer": {
+              "entity": "customers",
+              "id": "CUST-007",
+              "name": "Meridian Textiles"
+            },
+            "risk_band": "ELEVATED",
+            "object_ref": "DEAL-001",
+            "object_name": "Meridian Textiles - Seat Expansion",
+            "positions": [
+              {
+                "function": "SALES",
+                "stance": "ADVANCE",
+                "proposed_action": "ACCELERATE_DEAL_CLOSE",
+                "object_ref": "DEAL-001",
+                "rationale": "DEAL-001 for CUST-007 is in negotiation at 90.00%, at or above the 80% threshold for acceleration.",
+                "evidence": [
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-001",
+                      "field": "is_active"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-001",
+                      "field": "stage"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-001",
+                      "field": "probability"
+                    }
+                  }
+                ]
+              },
+              {
+                "function": "SUPPORT",
+                "stance": "RESTRAIN",
+                "proposed_action": "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED",
+                "object_ref": "DEAL-001",
+                "rationale": "DEAL-001 is in negotiation while CUST-007 has 3 open high-priority SLA breaches, so the deal push should pause until they are resolved.",
+                "evidence": [
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-075",
+                      "field": "created_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-075",
+                      "field": "priority"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-075",
+                      "field": "resolved_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-076",
+                      "field": "created_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-076",
+                      "field": "priority"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-076",
+                      "field": "resolved_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-080",
+                      "field": "created_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-080",
+                      "field": "priority"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "support_tickets",
+                      "id": "TKT-080",
+                      "field": "resolved_at"
+                    }
+                  },
+                  {
+                    "kind": "CANONICAL_FACT",
+                    "citation": {
+                      "kind": "record",
+                      "entity": "deals",
+                      "id": "DEAL-001",
+                      "field": "stage"
+                    }
+                  }
+                ]
+              }
+            ],
+            "outcome": {
+              "state": "DECIDED",
+              "rule": "CONF-001",
+              "recommended_action": "PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED",
+              "rationale": "An active support-policy escalation outranks deal acceleration on the same account, and the customer has explicitly linked the deal decision to resolution of the open tickets.",
+              "evidence": [
+                {
+                  "kind": "CANONICAL_FACT",
+                  "citation": {
+                    "kind": "record",
+                    "entity": "documents",
+                    "id": "DOC-003",
+                    "field": "body_text"
+                  }
+                },
+                {
+                  "kind": "CANONICAL_FACT",
+                  "citation": {
+                    "kind": "record",
+                    "entity": "documents",
+                    "id": "DOC-009",
+                    "field": "body_text"
+                  }
+                }
+              ],
+              "conditions": [
+                {
+                  "name": "support_band_at_least",
+                  "required": "ELEVATED",
+                  "found": "ELEVATED",
+                  "holds": true
+                },
+                {
+                  "name": "open_sla_breach_high_count_at_least",
+                  "required": 1,
+                  "found": 3,
+                  "holds": true
+                }
+              ],
+              "why": []
+            }
+          },
+          "decision_status": "PENDING",
+          "decisions": [],
+          "churn": {
+            "assessment_id": null,
+            "briefs": []
+          }
+        }
+      ],
+      "limitation_texts": [
+        {
+          "code": "RECORDS_AS_SNAPSHOT",
+          "text": "Records are those of the data snapshot. as_of decides which tickets are counted, whether a ticket was open and past its target, and whether notice can still be given on a contract. It does not rewind deals or documents."
+        },
+        {
+          "code": "THREE_FUNCTIONS_ASKED",
+          "text": "Support, Sales and Finance were asked, by fixed rules, and only about open deals. What Support wants for a customer or a ticket is not shown, because no other function speaks about either. An empty list means that no two of them want different things for the same deal. It does not mean that nobody else disagrees."
+        },
+        {
+          "code": "SILENCE_IS_NOT_AGREEMENT",
+          "text": "Every open deal of source system csv_demo is counted, and a function may have no position on it. Support and Sales speak only about a deal in negotiation whose stage, amount, currency and probability are recorded, and Support about one such deal per customer, the first by id. Finance speaks only when the deal has an expected close date and the terms of a contract on file can be read. Nobody speaks about a deal whose customer is not known."
+        },
+        {
+          "code": "CONTRACT_DATES_WORKED_OUT",
+          "text": "The last day to give notice is worked out from the contract's stated effective date, term and notice period. It is arithmetic, not legal advice, and takes no account of a notice or amendment that is not on file."
+        },
+        {
+          "code": "RULE_DOCUMENTS_ARE_FIXED",
+          "text": "A rule states the same reason and cites the same documents for every deal it settles. Some of those documents are about one customer. On another customer's deal they are not that customer's, and the reason may not hold. The positions cite only the deal and its own customer's records."
+        },
+        {
+          "code": "NOTHING_IS_CARRIED_OUT",
+          "text": "An approval is a record. Nothing is carried out, and the name on a decision is as typed, not verified."
+        },
+        {
+          "code": "DECISION_HOLDS_FOR_ITS_DATE",
+          "text": "A decision belongs to the situation as it was shown for 2026-12-09. It is not carried over to another date, or past a change to any record of the source system, another customer's included."
+        },
+        {
+          "code": "DECISIONS_AS_RECORDED_NOW",
+          "text": "Decisions, those on a churn brief included, are the ones recorded now, not at as_of."
+        },
+        {
+          "code": "CHURN_BRIEF_STANDS_APART",
+          "text": "A churn brief is shown only when the customer's risk was assessed for exactly this date and these records, and the assessment called for one. It answers another question, so its decision and the decision on a situation stand side by side."
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/situations?as_of=2026-01-15&source_system=csv_demo",
+    "status": 200,
+    "body": {
+      "scope": {
+        "source_system": "csv_demo",
+        "as_of": "2026-01-15",
+        "layer1_fingerprint": "1d891b0b543f961836b0a33abbe4ac563ee7229154a4caeca63594bd76357b00",
+        "as_of_source": "EXPLICIT",
+        "entity_counts": {
+          "organizations": 1,
+          "employees": 24,
+          "customers": 50,
+          "deals": 44,
+          "projects": 22,
+          "support_tickets": 80,
+          "documents": 12
+        }
+      },
+      "looked_at": {
+        "open_deals": 30,
+        "positions": [
+          {
+            "function": "FINANCE",
+            "open_deals": 0
+          },
+          {
+            "function": "SALES",
+            "open_deals": 8
+          },
+          {
+            "function": "SUPPORT",
+            "open_deals": 0
+          }
+        ]
+      },
+      "situations": [],
+      "limitation_texts": [
+        {
+          "code": "RECORDS_AS_SNAPSHOT",
+          "text": "Records are those of the data snapshot. as_of decides which tickets are counted, whether a ticket was open and past its target, and whether notice can still be given on a contract. It does not rewind deals or documents."
+        },
+        {
+          "code": "THREE_FUNCTIONS_ASKED",
+          "text": "Support, Sales and Finance were asked, by fixed rules, and only about open deals. What Support wants for a customer or a ticket is not shown, because no other function speaks about either. An empty list means that no two of them want different things for the same deal. It does not mean that nobody else disagrees."
+        },
+        {
+          "code": "SILENCE_IS_NOT_AGREEMENT",
+          "text": "Every open deal of source system csv_demo is counted, and a function may have no position on it. Support and Sales speak only about a deal in negotiation whose stage, amount, currency and probability are recorded, and Support about one such deal per customer, the first by id. Finance speaks only when the deal has an expected close date and the terms of a contract on file can be read. Nobody speaks about a deal whose customer is not known."
+        },
+        {
+          "code": "CONTRACT_DATES_WORKED_OUT",
+          "text": "The last day to give notice is worked out from the contract's stated effective date, term and notice period. It is arithmetic, not legal advice, and takes no account of a notice or amendment that is not on file."
+        },
+        {
+          "code": "RULE_DOCUMENTS_ARE_FIXED",
+          "text": "A rule states the same reason and cites the same documents for every deal it settles. Some of those documents are about one customer. On another customer's deal they are not that customer's, and the reason may not hold. The positions cite only the deal and its own customer's records."
+        },
+        {
+          "code": "NOTHING_IS_CARRIED_OUT",
+          "text": "An approval is a record. Nothing is carried out, and the name on a decision is as typed, not verified."
+        },
+        {
+          "code": "DECISION_HOLDS_FOR_ITS_DATE",
+          "text": "A decision belongs to the situation as it was shown for 2026-01-15. It is not carried over to another date, or past a change to any record of the source system, another customer's included."
+        },
+        {
+          "code": "DECISIONS_AS_RECORDED_NOW",
+          "text": "Decisions, those on a churn brief included, are the ones recorded now, not at as_of."
+        },
+        {
+          "code": "CHURN_BRIEF_STANDS_APART",
+          "text": "A churn brief is shown only when the customer's risk was assessed for exactly this date and these records, and the assessment called for one. It answers another question, so its decision and the decision on a situation stand side by side."
+        }
+      ]
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/situations",
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "INVALID_REQUEST",
+        "message": "request validation failed",
+        "details": [
+          {
+            "loc": [
+              "query",
+              "as_of"
+            ],
+            "message": "Field required",
+            "type": "missing"
+          }
+        ],
+        "request_id": "28e6b5f992a743e3993d7ad5085ef6f4"
+      }
+    }
+  }
+]

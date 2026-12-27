@@ -204,7 +204,7 @@ def test_the_checks_prove_every_item_of_the_plan_but_the_screen():
     items = {int(item) for item in re.findall(r"^(\d+)\. ", done_when, re.MULTILINE)}
 
     assert items - {item for _, _, proved in CHECKS for item in proved} == {9}
-    assert "Item 9 is the screen, which VS-04 does not have yet." in _flat(
+    assert "Item 9 is the screen, the War Room, which the frontend's browser tests prove." in _flat(
         _part("The VS-04 checks"))
 
 
@@ -234,7 +234,7 @@ LIMITATIONS = (
      f"{vs04.UNDECIDED[0]} only from {' to '.join(UNDECIDED_DAYS)}"),
     ("no list of past decisions across dates",),
     ("`situations` and `situation_decisions`", "`alembic upgrade head`"),
-    ("no screen yet", "M4"),
+    ("one date at a time", "when the page reads the situations again"),
 )
 #: Where the README covers each limitation that the answer itself states.
 OF_THE_VIEW = {

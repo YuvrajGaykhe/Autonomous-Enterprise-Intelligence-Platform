@@ -1,17 +1,18 @@
 /**
  * The office's model (spec §9.2–§9.6, §8.7): each agent's state from the requests behind its
  * panel, SIGNALS_AGENT's board, the CEO's tray and corkboard. TanStack Query shares these requests
- * with the panels, so opening a panel reads what the office already loaded. ACCOUNT_AGENT's request
- * is the exception: its panel makes it, for the customer chosen there, and the office only watches.
+ * with the panels, so opening a panel reads what the office already loaded. The requests of
+ * ACCOUNT_AGENT and FINANCE_AGENT are the exceptions: each panel makes its own, and the office only
+ * watches.
  *
  * While a show plays (F4), its frame overrides the states of the agents it moves: WORKING, HANDOFF
  * or DONE, with the step's caption, where to be and when; the tray follows the deliveries; the
  * arrows are the show's. An agent the show leaves idle keeps its own state (WAITING, ERROR, the
  * loading bubble).
  *
- * Outside a show every agent is idle, in the Break Area, with two exceptions. PIPELINE_AGENT and
- * ACCOUNT_AGENT work at their desks while their own requests are in flight. A new hire waits at its
- * desk to be welcomed.
+ * Outside a show every agent is idle, in the Break Area, with two exceptions. PIPELINE_AGENT,
+ * ACCOUNT_AGENT and FINANCE_AGENT work at their desks while their own requests are in flight. A new
+ * hire waits at its desk to be welcomed.
  */
 
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -23,6 +24,7 @@ import {
   decisionsQuery,
   healthQuery,
   pipelineQuery,
+  queryKeys,
   sourceHealthQuery,
 } from '@/api/queries';
 import { useShownDate } from '@/data/shownDate';
@@ -38,7 +40,7 @@ import { useAsOf } from '@/hud/useAsOf';
 import { newcomer, ownWork, type Arrow, type Directive } from '@/domain/director';
 import { useDirector } from '@/state/director';
 
-import { useAccountRequest } from './useAccountRequest';
+import { usePanelRequest, type PanelRequest } from './usePanelRequest';
 import type {
   AgentCue,
   BoardState,
@@ -52,6 +54,8 @@ import type {
 export const PIPELINE_CAPTION = 'READING PIPELINE…';
 /** ACCOUNT_AGENT's caption while its panel's request is in flight. It states no value either. */
 export const ACCOUNT_CAPTION = 'READING ACCOUNT…';
+/** FINANCE_AGENT's caption while its panel's request is in flight. It states no value either. */
+export const SITUATIONS_CAPTION = 'READING SITUATIONS…';
 
 /** An agent this browser has not met (§9.13). */
 export interface Newcomer {
@@ -140,8 +144,12 @@ export function useOfficeModel(newHires: readonly Newcomer[] = []): OfficeModel 
     ...pipelineQuery(pipelineDate ?? ''),
     enabled: pipelineDate !== null,
   });
-  // With no customer chosen there is no account to read, so its agent is idle.
-  const account = useAccountRequest();
+  // Two agents' panels make their own requests. With no customer chosen there is no account to
+  // read, and with no panel open there is nothing to watch, so each agent is idle.
+  const account = usePanelRequest(queryKeys.accounts);
+  const finance = usePanelRequest(queryKeys.situationLists);
+  const ofItsPanel = ({ error }: PanelRequest): Readiness =>
+    error === null ? { kind: 'ready' } : { kind: 'failed', reason: failureLine(error) };
 
   const connectorStates = new Map(
     sourceHealth.map((query, index) => [
@@ -176,9 +184,9 @@ export function useOfficeModel(newHires: readonly Newcomer[] = []): OfficeModel 
       case 'pipeline':
         return pipelineDate === null ? { kind: 'ready' } : fromQuery(pipeline);
       case 'account':
-        return account.error === null
-          ? { kind: 'ready' }
-          : { kind: 'failed', reason: failureLine(account.error) };
+        return ofItsPanel(account);
+      case 'finance':
+        return ofItsPanel(finance);
       case 'ceo':
         if (inbox.status === 'loading') return { kind: 'loading' };
         if (inbox.status === 'error') return { kind: 'failed', reason: failureLine(inbox.error) };
@@ -199,6 +207,7 @@ export function useOfficeModel(newHires: readonly Newcomer[] = []): OfficeModel 
     if (shown !== undefined) return shown;
     if (agent.kind === 'pipeline' && pipeline.isFetching) return ownWork(PIPELINE_CAPTION);
     if (agent.kind === 'account' && account.reading) return ownWork(ACCOUNT_CAPTION);
+    if (agent.kind === 'finance' && finance.reading) return ownWork(SITUATIONS_CAPTION);
     const newHire = hired(agent);
     return newHire === undefined ? undefined : newcomer(newHire.welcomed);
   };

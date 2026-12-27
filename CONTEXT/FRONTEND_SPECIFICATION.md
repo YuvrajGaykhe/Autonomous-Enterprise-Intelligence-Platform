@@ -123,7 +123,8 @@ items O-1…O-7, each resolved as recommended.
 - A numeric score, per-action approval, language-model features, multiplayer, 2D sprite art or Next.js (plan §14).
 - Reading, writing, migrating or seeding the **development** database (R-F-1).
 - Any agent for VS-02 onward. Those appear only as locked rooms. *(Superseded for VS-02's PIPELINE_AGENT, see
-  §19 "Pipeline screen — P1", and for VS-03's ACCOUNT_AGENT, see §19 "Account screen — VS-03 M4".)*
+  §19 "Pipeline screen — P1", for VS-03's ACCOUNT_AGENT, see §19 "Account screen — VS-03 M4", and for VS-04's
+  FINANCE_AGENT, see §19 "War Room — VS-04 M4".)*
 - Any push, deployment, account creation or external resource without the owner's explicit approval for that
   action.
 
@@ -279,8 +280,8 @@ The names are PROPOSED. The shape is DERIVED from `tests/unit/test_i1_verify_uni
 
 ### 6.3 Route catalogue (DERIVED from `app/api/v1/*.py`)
 
-The frontend calls these routes and no others. *(Two routes are added, see §19 "Pipeline screen — P1" and
-"Account screen — VS-03 M4".)*
+The frontend calls these routes and no others. *(Four routes are added, one of them a write, see §19 "Pipeline
+screen — P1", "Account screen — VS-03 M4" and "War Room — VS-04 M4".)*
 
 | Method and path | Used by | Parameters sent |
 |---|---|---|
@@ -339,8 +340,8 @@ The frontend calls these routes and no others. *(Two routes are added, see §19 
 | An assessment run returns | the assessment lists (every `as_of`); the inbox |
 | An ingestion run returns | ingestion runs; metrics; entity totals; source health |
 
-*(An assessment and an ingestion also invalidate the pipeline views, and all three invalidate the customer accounts,
-see §19 "Pipeline screen — P1" and "Account screen — VS-03 M4".)*
+*(An assessment and an ingestion also invalidate the pipeline views, and all three invalidate the customer accounts
+and the situations, see §19 "Pipeline screen — P1", "Account screen — VS-03 M4" and "War Room — VS-04 M4".)*
 
 ---
 
@@ -426,6 +427,8 @@ names a `BriefResponse` field.
   - `note` is the trimmed text, up to 2000 characters, with an empty note sent as `null`;
   - `decision` is `APPROVED` or `REJECTED`.
 
+*(A situation has a chain of the same kind, see §19 "War Room — VS-04 M4".)*
+
 ### 7.6 Error handling (DERIVED from `app/decisions/approval.py`, `app/api/errors.py` and `risk.py`)
 
 | Response | Shown | Then |
@@ -439,6 +442,9 @@ names a `BriefResponse` field.
 | 404 `BRIEF_NOT_FOUND` or `ASSESSMENT_NOT_FOUND` | The not-found state | Offer to return to the inbox |
 | 500 on a POST | "Nothing was written." and the request id | Offer a retry. A POST owns one transaction and rolls back on failure (DERIVED, `risk.py`) |
 | **Network failure or timeout on a POST** | "The result is unknown." | **Re-read first** (R-F-7): the chain for a decision, the list at that `as_of` for an assessment, the runs for an ingestion. Offer a retry only if the re-read shows the write did not land |
+
+*(Two rows are added. For `409 CONFLICT_UNRESOLVED` see §19 "Clean-up before VS-04". For `404 SITUATION_NOT_FOUND`, and
+for what each answer says about a situation, see §19 "War Room — VS-04 M4".)*
 
 ### 7.7 Money (DERIVED; the backend states "Decimal amounts are JSON strings, never floats")
 
@@ -473,8 +479,9 @@ names a `BriefResponse` field.
   - `still=1` (freezes ambient motion for tests and screenshots);
   - `perf=1` (frame-time overlay).
 - **Agent ids:** a connector's id is its source name (for example `csv_demo`). The others are `memory`, `linker`,
-  `signals`, `sales`, `support`, `reconciler`, `brief-writer` and `ceo`. *(Two are added, `pipeline` and `account`, and
-  the second has a parameter of its own, `customer`, see §19 "Pipeline screen — P1" and "Account screen — VS-03 M4".)*
+  `signals`, `sales`, `support`, `reconciler`, `brief-writer` and `ceo`. *(Three are added, `pipeline`, `account` and
+  `finance`, and the second has a parameter of its own, `customer`, see §19 "Pipeline screen — P1", "Account screen —
+  VS-03 M4" and "War Room — VS-04 M4".)*
 
 ### 8.2 HUD
 
@@ -548,7 +555,7 @@ The room set is DIRECTED; the grid and positions are PROPOSED (plan §4.1).
 - **Locked rooms (D-F-4):**
   - Pipeline Room: "Opens with VS-02" *(superseded: it is open, see §19 "Pipeline screen — P1")*;
   - Account 360: "Opens with VS-03" *(superseded: it is open, see §19 "Account screen — VS-03 M4")*;
-  - War Room: "Opens with VS-04";
+  - War Room: "Opens with VS-04" *(superseded: it is open, see §19 "War Room — VS-04 M4")*;
   - Copilot Desk: "Opens with VS-05".
 
 ### 9.2 The roster
@@ -556,8 +563,8 @@ The room set is DIRECTED; the grid and positions are PROPOSED (plan §4.1).
 The mapping is DIRECTED; props and colours are PROPOSED.
 
 - The roster is the fixed VS-01 set below, **plus one connector agent per entry of `GET /sources`, in API order.**
-  Connectors are never hard-coded. *(Two agents are added, PIPELINE_AGENT and ACCOUNT_AGENT, see §19 "Pipeline
-  screen — P1" and "Account screen — VS-03 M4".)*
+  Connectors are never hard-coded. *(Three agents are added, PIPELINE_AGENT, ACCOUNT_AGENT and FINANCE_AGENT, see
+  §19 "Pipeline screen — P1", "Account screen — VS-03 M4" and "War Room — VS-04 M4".)*
 - The About panel states that these are rule-based agents (Appendix A).
 
 | Agent | Component | Panel content |
@@ -574,7 +581,8 @@ The mapping is DIRECTED; props and colours are PROPOSED.
 
 **The selected customer.** Panels that show one customer's data show the **selected brief's** customer. By default
 that is the inbox's first row. Opening any brief makes it the selected one. *(ACCOUNT_AGENT's panel has a customer
-picker of its own instead, see §19 "Account screen — VS-03 M4".)*
+picker of its own instead, see §19 "Account screen — VS-03 M4", and FINANCE_AGENT's shows every situation at the date,
+see §19 "War Room — VS-04 M4".)*
 
 ### 9.3 Visual language (D-F-12, D-F-18)
 
@@ -695,8 +703,8 @@ Confetti plays only for APPROVED.
 | Initial JavaScript (Classic view path) | ≤ 250 KB gzip |
 | World chunk | ≤ 900 KB gzip, loaded lazily |
 
-**Classic view never downloads the world chunk.** *(The account panel has a chunk and a budget of its own, see §19
-"Account screen — VS-03 M4".)*
+**Classic view never downloads the world chunk.** *(The account panel and the War Room each have a chunk and a
+budget of their own, see §19 "Account screen — VS-03 M4" and "War Room — VS-04 M4".)*
 
 ### 9.11 Fallbacks
 
@@ -2275,6 +2283,107 @@ Initial JavaScript 209.9 KB of 250 KB gzip; account panel 8.5 KB of 50 KB; world
 **Not measured, and open for the owner's Mac.** The ten macOS reference screenshots and the office frame rate, as
 after VS-03's M4.
 
+### War Room — VS-04 M4: 2026-12-27
+
+**The authority.** On 2026-12-26 the owner approved `CONTEXT/VS04_IMPLEMENTATION_PLAN.md`, with D1 to D6 as
+recommended and all four milestones. Its §6 authorises the edits to `frontend/`, and its §8 says what M4 builds. Where
+this record and an earlier section differ, this record governs. The earlier text stays as it was written, with a
+pointer to this record beside it.
+
+**What M4 authorises.**
+- The War Room opens, with a new agent, `FINANCE_AGENT` (id `finance`). Its component is `app/situations/*`.
+- Its panel opens from the office, the staff directory and the keyboard, at `/?agent=finance`, and in Classic view at
+  `/classic/agents/finance`. It shows the plan's §2 under its §3 honesty rules, and takes the CEO's decision on a
+  situation, as its §8 says.
+- Appendix A gains five fixed strings and one role line, so it holds forty-three strings.
+- Two more fixture files. `situations.json` holds the situations at 2026-09-18, 2026-05-06, 2026-12-09 and
+  2026-01-15, and the 422 for a request without a date. `situation-flow.json` holds decisions, their refusals and the
+  situations that then show them. The other recorded answers were recorded again: apart from ids, times, durations and
+  the record of their source, none changed.
+
+**What M4 supersedes.**
+
+| Where | It said | It now reads |
+|---|---|---|
+| §2, out of scope | Any agent for VS-02 onward, except `PIPELINE_AGENT` since P1 and `ACCOUNT_AGENT` since VS-03 M4 | `FINANCE_AGENT` is in scope too. VS-05 is still only a locked room |
+| §6.3 | Fifteen routes, one more since P1 and one more since VS-03 M4 | Two more: `GET /api/v1/situations`, with the parameters `as_of` and `source_system`, and `POST /api/v1/situations/decisions`. The frontend now makes four writes |
+| §6.7 | What a decision, an assessment and an ingestion invalidate | Each also invalidates the situations, at every `as_of`: a situation shows the churn brief's decision status, and it is computed from the records. A decision on a situation invalidates the situations and nothing else, when it is recorded, when its result is unknown, and when a refusal means that the page is out of date |
+| §7.5, §7.6 | One chain of decisions, and what each answer to a decision shows, for a brief | A situation has the same chain and the same answers, in words of its own. Each decision also states which position it approved. One more answer: `404 SITUATION_NOT_FOUND` shows "No two functions disagree on this deal at this date any more. Nothing was written." The situations are read again, and the note stays on the page |
+| §8.1 | The agent ids | One more id, `finance` |
+| §9.1 | The War Room is locked | It is open. Only the Copilot Desk stays locked |
+| §9.2 | The roster, with `PIPELINE_AGENT` and `ACCOUNT_AGENT` added | `FINANCE_AGENT` is added. Its panel shows every situation at the date, not the selected brief's customer |
+| §9.10 | Budgets for the initial JavaScript, the account panel and the world chunk | One more: the War Room is a chunk of its own, ≤ 50 KB gzip, which either view downloads when it first opens the panel. A chunk that the two panels share counts in both budgets |
+
+**What stands.**
+- **§7.6.** A POST is never retried automatically. After an unknown outcome the page reads again before it offers a
+  retry.
+- **§7.7.** No figure is computed or converted here. Amounts, dates and counts are the API's own words.
+- **D-F-2,** as P1 amended it. Risk is a word.
+- **D-F-11.** Nothing in `app/`, `config/`, `migrations/` or `data/` changes for M4. Outside `frontend/` and the documents,
+  only the test of the root README's VS-04 section changes, because the README now says where the screen is.
+- **The CEO's desk.** The stamp and the corkboard belong to the risk brief. A decision on a situation touches neither.
+- **§9.4.** `FINANCE_AGENT` takes no part in an assessment's replay.
+
+**What M4 built.**
+- **The panel.** The date's situations, undecided first, in the API's order. Each shows the deal and customer, the
+  recommendation or that no rule settles it, every position with its reason and citations, the rule with its
+  conditions, the customer's churn brief, the history of decisions, the form and the technical details. Then what was
+  looked at, and the API's limitation texts. With no disagreement, the page says so and still states what was looked at.
+- **Deciding.** Approve or reject, with an optional note and a name. An undecided situation needs one of the positions
+  chosen before an approval. A refusal, a lost connection and another reader's decision are each said in the
+  situation's own words, and the note is kept.
+- **The room.** `FINANCE_AGENT` wears a bowler and half-moon glasses and carries a rolled contract with its seal. Its
+  desk has a term calendar. The room has a long table with four chairs, a board for the positions, a filing cabinet, a
+  lamp and a plant. The room's sign moved clear of the furniture.
+- **The working state (§9.4).** `FINANCE_AGENT` is WORKING at its desk, captioned `READING SITUATIONS…`, for exactly as
+  long as its panel's request is in flight. If that request fails, the agent shows the failure.
+- **One hook for both panels.** The office watches a panel's own request with `usePanelRequest`, which replaces
+  `useAccountRequest`.
+
+**Choices made in M4 (PROPOSED; each stands unless replaced).**
+- **The office asks for no situations.** It only watches its panel's request.
+- **What the reader typed and chose is kept for each date and deal,** so a note never appears under another one, and a
+  message stays when its situation leaves the page.
+- **A choice belongs to the payload hash it was made on.** When the situation changes, the choice is cleared and the
+  note is kept. An approval cannot be carried over to facts nobody has read.
+- **When a lost request's situation has changed, the page does not guess.** It says it cannot tell whether the decision
+  was recorded, and offers no retry.
+- **Who prevailed, who was overruled and what holds is said in words,** not by colour alone.
+- **More than four citations are folded away** under a line that says how many there are.
+- **A date without an assessment says more than "not assessed":** the risk band above was worked out for the situation
+  only, and is not an assessment.
+- **This screen's browser tests run last.** Each test that writes a decision does it at a date of its own.
+
+**Found and fixed in M4.**
+- **A whiteboard in the Analyst Bullpen stood in the doorway from the Data Dock.** It moved along the wall.
+- **The bundle report counted a chunk that the two panels share as the world's.** It now counts in each panel's
+  budget.
+- **Another reader's decision that arrived by a reload said nothing on a form already filled in.** The form now says
+  so before the button is pressed.
+- **A decision whose answer was lost could turn up in a later history while the form still offered Retry.** The form
+  then says that it was recorded.
+
+**The gate, 2026-12-27.** Measured on Linux with Node 24, not on the reference machine.
+
+| Check | Result |
+|---|---|
+| Typecheck, ESLint, Prettier | 0 errors, 0 warnings |
+| Vitest | 1083 passed, 0 failed, 0 skipped; `src/api/**` and `src/domain/**` at 100% |
+| Playwright | 160 passed, 0 failed, 0 skipped: the 123 before, two for the new agent's Classic page, and 35 for this screen. Screenshots were not compared |
+| Accessibility | 0 serious and 0 critical, on the panel in both views, settled, undecided and empty, light and dark, and on a phone |
+| Figures | The pages at 2026-09-18, 2026-05-06, 2026-12-09 and 2026-01-15 equal the API's own answer, in both views |
+| Bundle | Initial JavaScript 213.1 KB of 250 KB gzip; account panel 9.6 KB of 50 KB; War Room 10.4 KB of 50 KB; world chunk 254.5 KB of 900 KB. No new library |
+| Draw calls | At most 82 of 150 with every agent walking (48 without the pixel pass) |
+| Backend | The diff of `app/`, `config/`, `migrations/` and `data/` from `1c84f1e` is empty; the whole suite passes: 12261 tests, 0 failed, 0 skipped |
+
+**Not measured, and open for the owner's Mac.** The ten macOS reference screenshots are still out of date, and M4
+changes them again: the roster, the War Room and the Data Dock's doorway look different. Until they are recorded,
+`npm run e2e` fails on that machine. No screenshot made for this gate is committed. The office frame rate (§9.10) is
+also still open.
+
+**Next:** nothing in the frontend after M4. Merging and deployment each need the owner's go. Deployment also needs the
+two new tables in the live database first (plan §11).
+
 ---
 
 ## Appendix A: fixed copy
@@ -2309,6 +2418,11 @@ These strings are DIRECTED (D-F-1, D-F-2, D-F-7, D-F-13). Each appears exactly o
 | Account panel, no assessment at this date | `Risk has not been assessed for this customer at this date. Not assessed does not mean no risk. Run an assessment from the top bar.` |
 | Account panel, a currency without a rate | `Deals in <currencies> have no <currency> amount, and there is no <currency> total: rate set <version> holds no rate for <currencies>. The original amounts stay.` |
 | Account panel, dates worked out from a contract | `The platform worked these dates out from the contract's own words. This is arithmetic, not legal advice.` |
+| War Room, nobody disagrees at this date | `No two functions want different things for the same deal at <date>.` |
+| War Room, no rule settles the disagreement | `No rule settles this disagreement, so nothing is recommended. The choice is yours.` |
+| War Room, no assessment for exactly this date | `This customer's churn risk has not been assessed for exactly this date, so there is no churn brief to show. Not assessed does not mean no risk. The risk band above was worked out for this situation only, by the same rules. It is not an assessment.` |
+| War Room, assessed without a brief | `This customer's churn risk was assessed for this date, and the assessment called for no brief.` |
+| War Room, a decision on a situation that has changed | `The decision stands on the situation as it was shown when it was sent. The situation has changed since.` |
 
 **Agent role lines** (panel headers):
 
@@ -2324,4 +2438,5 @@ These strings are DIRECTED (D-F-1, D-F-2, D-F-7, D-F-13). Each appears exactly o
 | BRIEF_WRITER | `Writes the cited brief the CEO decides on.` |
 | PIPELINE_AGENT | `Adds up the open pipeline, and shows which customers and owners it depends on.` |
 | ACCOUNT_AGENT | `Gathers everything recorded about one customer on one page.` |
+| FINANCE_AGENT | `States what a contract still allows, and shows where the functions disagree.` |
 | CEO desk | `You decide. The system recommends; nothing is executed.` |

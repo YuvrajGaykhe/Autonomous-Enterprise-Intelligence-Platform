@@ -177,7 +177,7 @@ describe('the walk grid (§9.7)', () => {
     expect(isFree(grid, [10, 2])).toBe(false);
     expect(isFree(grid, [10, 5])).toBe(true);
     const locked = ROOMS.filter(isLocked);
-    expect(locked).toHaveLength(2);
+    expect(locked).toHaveLength(1);
     for (const room of locked) {
       const [x, z] = rectCenter(ROOM_RECTS[room.id]);
       // Its closed door.
@@ -194,6 +194,7 @@ describe('the walk grid (§9.7)', () => {
   const southRow = [
     { room: 'pipeline-room', name: 'the Pipeline Room', id: 'pipeline', door: 4 },
     { room: 'account-360', name: 'Account 360', id: 'account', door: 12 },
+    { room: 'war-room', name: 'the War Room', id: 'finance', door: 20 },
   ] as const;
 
   /** Where a walk crosses the wall between the middle row and the south row, in order. */
@@ -218,7 +219,7 @@ describe('the walk grid (§9.7)', () => {
     const desk = at(layout.seats.get(row.id)!);
     expect(isFree(grid, [row.door, 15])).toBe(true);
     const others = ROOMS.filter((room) => !isLocked(room) && room.id !== row.room);
-    expect(others).toHaveLength(9);
+    expect(others).toHaveLength(10);
     for (const room of others) {
       // From the south row's other open room, a walk first leaves through that room's own door.
       const own = southRow.filter((other) => other.room === room.id).map((other) => other.door);

@@ -9,6 +9,7 @@ import {
   BriefcaseBusiness,
   Building2,
   Calculator,
+  CalendarClock,
   ChartNoAxesColumn,
   Crown,
   FileText,
@@ -57,9 +58,13 @@ import { AUTO_UNRESOLVED, Facts, Section, mono } from './parts';
 import { PipelinePanel } from './PipelinePanel';
 import { RunIngestion } from './RunIngestion';
 
-/** Downloaded when it is first opened, so the first load stays within its budget (VS-03 plan §8). */
+/** Downloaded when first opened, so the first load stays within its budget (VS-03 plan §8). */
 const AccountPanel = lazy(async () => ({
   default: (await import('./AccountPanel')).AccountPanel,
+}));
+/** The War Room, downloaded when first opened too (VS-04 plan §8). */
+const WarRoomPanel = lazy(async () => ({
+  default: (await import('./WarRoomPanel')).WarRoomPanel,
 }));
 
 const AVATARS: Record<AgentKind, LucideIcon> = {
@@ -73,6 +78,7 @@ const AVATARS: Record<AgentKind, LucideIcon> = {
   briefWriter: FileText,
   pipeline: ChartNoAxesColumn,
   account: Building2,
+  finance: CalendarClock,
   ceo: Crown,
 };
 
@@ -759,6 +765,12 @@ function Content({ agent }: { agent: Agent }): ReactElement {
       return (
         <Suspense fallback={<LoadingState label="the account panel" lines={6} />}>
           <AccountPanel />
+        </Suspense>
+      );
+    case 'finance':
+      return (
+        <Suspense fallback={<LoadingState label="the War Room" lines={6} />}>
+          <WarRoomPanel />
         </Suspense>
       );
     case 'ceo':

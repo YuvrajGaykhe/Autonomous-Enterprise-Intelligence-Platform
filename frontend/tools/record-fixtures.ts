@@ -109,6 +109,15 @@ const RECORDER_ACTOR = 'Fixture Recorder';
  */
 const ACCOUNT_CUSTOMERS = ['CUST-007', 'CUST-015', 'CUST-050', 'CUST-002'] as const;
 const UNKNOWN_CUSTOMER = 'CUST-999';
+/**
+ * The recorded dates of the situations (VS-04): May holds an undecided one beside a settled one and
+ * nobody has assessed it, on the December date Finance is silent, and in January nobody disagrees.
+ */
+const UNDECIDED_AS_OF = '2026-05-06';
+const FINANCE_SILENT_AS_OF = '2026-12-09';
+const NO_DISAGREEMENT_AS_OF = '2026-01-15';
+const situationsPath = (asOf: string) =>
+  `/api/v1/situations?as_of=${asOf}&source_system=${SOURCE_SYSTEM}`;
 
 /**
  * The decision writes and refusals the pages render (spec §7.5, §7.6), on the first brief. It runs
@@ -154,6 +163,75 @@ async function recordDecisionFlow(
     expectStatus(await get(base, `/api/v1/risk/briefs/${UNKNOWN_ID}`), 404),
     expectStatus(await get(base, `/api/v1/risk/briefs/${UNKNOWN_ID}/decisions`), 404),
     expectStatus(await get(base, `/api/v1/risk/assessments/${UNKNOWN_ID}`), 404),
+  );
+  return flow;
+}
+
+/**
+ * The decisions on a situation and their refusals (VS-04 plan §5.3): the settled one approved and
+ * then rejected, the undecided one decided by choosing Support's position, and the situations that
+ * then show them. Only the situations' own tables are written.
+ */
+async function recordSituationFlow(base: string): Promise<Exchange[]> {
+  interface Shown {
+    situations: {
+      payload_hash: string;
+      payload: { object_ref: string; positions: { function: string; proposed_action: string }[] };
+    }[];
+  }
+  const shown = async (asOf: string, object: string) => {
+    const body = expectStatus(await get(base, situationsPath(asOf)), 200).body as Shown;
+    const found = body.situations.find((item) => item.payload.object_ref === object);
+    if (found === undefined) throw new Error(`no situation on ${object} at ${asOf}`);
+    return found;
+  };
+  const decide = async (body: Record<string, unknown>, status: number) =>
+    expectStatus(await exchange(base, 'POST', '/api/v1/situations/decisions', body), status);
+  const request = (asOf: string, object: string, hash: string) => ({
+    as_of: asOf,
+    source_system: SOURCE_SYSTEM,
+    object_ref: object,
+    payload_hash: hash,
+    actor: RECORDER_ACTOR,
+    decision: 'APPROVED',
+    action: null as string | null,
+    note: 'Recorded by the fixture tool.',
+    supersedes_id: null as string | null,
+  });
+
+  const settled = await shown(ACCEPTANCE_AS_OF, 'DEAL-001');
+  const approval = request(ACCEPTANCE_AS_OF, 'DEAL-001', settled.payload_hash);
+  const approve = await decide(approval, 201);
+  const firstId = (approve.body as { id: string }).id;
+  const rejection = {
+    ...approval,
+    decision: 'REJECTED',
+    note: 'Superseded by the fixture tool.',
+    supersedes_id: firstId,
+  };
+  const flow = [
+    approve,
+    // SUPERSEDES_REQUIRED, REQUEST_HASH_MISMATCH, PREDECESSOR_NOT_ON_BRIEF.
+    await decide({ ...rejection, supersedes_id: null }, 409),
+    await decide({ ...rejection, payload_hash: STALE_HASH }, 409),
+    await decide({ ...rejection, supersedes_id: UNKNOWN_ID }, 409),
+    await decide(rejection, 201),
+    // PREDECESSOR_NOT_HEAD: the first decision is no longer the head.
+    await decide(rejection, 409),
+  ];
+
+  const undecided = await shown(UNDECIDED_AS_OF, 'DEAL-002');
+  const choice = request(UNDECIDED_AS_OF, 'DEAL-002', undecided.payload_hash);
+  const support = undecided.payload.positions.find((item) => item.function === 'SUPPORT');
+  if (support === undefined) throw new Error('Support has no position on the undecided deal');
+  flow.push(
+    // CHOICE_REQUIRED.
+    await decide(choice, 422),
+    await decide({ ...choice, action: support.proposed_action }, 201),
+    // SITUATION_NOT_FOUND.
+    await decide(request(NO_DISAGREEMENT_AS_OF, 'DEAL-001', settled.payload_hash), 404),
+    expectStatus(await get(base, situationsPath(ACCEPTANCE_AS_OF)), 200),
+    expectStatus(await get(base, situationsPath(UNDECIDED_AS_OF)), 200),
   );
   return flow;
 }
@@ -317,6 +395,19 @@ async function main(): Promise<number> {
       expectStatus(await account(UNKNOWN_CUSTOMER, ACCEPTANCE_AS_OF), 404),
       expectStatus(await get(base, `/api/v1/accounts/${ACCOUNT_CUSTOMERS[0]}`), 422),
     ]);
+
+    // The situations before anyone decides on one, then the request that states no date. The flow
+    // that decides on them runs before the brief's, so its churn briefs are still PENDING.
+    const situations = await Promise.all(
+      [ACCEPTANCE_AS_OF, UNDECIDED_AS_OF, FINANCE_SILENT_AS_OF, NO_DISAGREEMENT_AS_OF].map((asOf) =>
+        get(base, situationsPath(asOf)),
+      ),
+    );
+    files['situations.json'] = write('situations.json', [
+      ...situations.map((item) => expectStatus(item, 200)),
+      expectStatus(await get(base, '/api/v1/situations'), 422),
+    ]);
+    files['situation-flow.json'] = write('situation-flow.json', await recordSituationFlow(base));
 
     files['decision-flow.json'] = write(
       'decision-flow.json',

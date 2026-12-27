@@ -2,8 +2,8 @@
 
 **Version:** v1, 2026-12-26
 **Status:** APPROVED by the owner on 2026-12-26, with D1 to D6 as recommended, §6's edits and all four milestones.
-M1 (§7.1), M2 (§7.2 and §7.4), M3 (§7.5) and M4's two preparations (§7.3) are built, so the backend is finished. The War
-Room is not started. The owner reviews the result before any merge.
+All four are built: M1 (§7.1), M2 (§7.2 and §7.4), M3 (§7.5) and M4 (§7.3 and §7.6). The owner reviews the result before
+any merge.
 **Baseline:** `main` at `77727ab` (VS-03 closed, clean-up merged)
 **Brief:** `AI_CEO_POST_LAYER1_STRATEGY.md` §10.4. Where this plan differs from it, §10 asks.
 
@@ -317,6 +317,35 @@ The first of two waves. The second half is in §7.4.
 - **Gate:** 12,261 tests pass (9,850 unit, 185 contract, 1,972 integration, 254 end to end), none failed or skipped;
   `app/` coverage is 100%; the linter, type and secret counts are the baseline's (69, 9, 0); there is one migration head,
   `5d39d5ba6828`; the four acceptance commands pass, and VS-01's three hashes are unchanged.
+
+### 7.6 M4 record (2026-12-27)
+
+- **Built:** the War Room, with `FINANCE_AGENT` in it, in the office and in Classic view. The panel lists the date's
+  situations, and the CEO decides on each of them there. `CONTEXT/FRONTEND_SPECIFICATION.md` §19 "War Room — VS-04 M4"
+  holds the full record, with what it supersedes and the choices made.
+- **§9 item 9 is proved by the browser tests.** The room is opened from the office, the staff directory, the keyboard, a
+  link and Classic view. A decision made there is then shown in both views and equals the API's own answer.
+- **An approval cannot be carried over to facts nobody has read.** A choice belongs to the payload hash it was made on.
+  When the situation changes, the choice is cleared, the note is kept, and the page says so.
+- **Found in the panel's review and fixed before the first commit:** after a lost connection, Retry could have replaced
+  the person's own decision, recorded late; and a click could replace somebody else's decision, which had arrived
+  meanwhile, without a word. Each fix has a test that failed before it.
+- **The band beside "not assessed".** A situation works out its own risk band, also at a date that VS-01 has not
+  assessed. The page now says that this band is not an assessment.
+- **Found in an older room and fixed:** the Analyst Bullpen's whiteboard had blocked the door from the Data Dock since the
+  office was built. Agents walked round it. It now stands beside the door.
+- **Each gap that §7.3 lists has a test now,** over the whole roster where it applies. The wall screen is the exception:
+  the War Room has none.
+- **Review:** each of the four tasks was reviewed by a second author, who planted faults in copies: 30 in the data
+  layer, 40 in the room, 71 in the panel and 30 for the browser tests. Two were left uncaught, and neither changes
+  anything a reader can see.
+- **Known and left alone:** the CEO inbox's form for a brief is built as the War Room's was before the first fix above. By
+  its code, its Retry can also replace a decision that was recorded late. It belongs to VS-01's screen and awaits the
+  owner's word.
+- **Gate:** type, lint and format checks clean; 1,083 unit, component and contract tests pass, with `src/api` and
+  `src/domain` at their 100% limit; all 160 browser tests pass, 35 of them this screen's, without the picture
+  comparison; no serious or critical accessibility finding; first load 213.1 of 250 KB. The backend's code did not
+  change, and its 12,261 tests pass again.
 
 ## 8. The War Room (M4)
 

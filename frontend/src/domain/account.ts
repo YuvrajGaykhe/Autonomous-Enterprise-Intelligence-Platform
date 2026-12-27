@@ -9,6 +9,7 @@
 import type { AccountView, AccountViewResponse } from '@/api/schemas/accounts';
 import { COPY, fill } from '@/copy';
 
+import { counted } from './counted';
 import { formatMoneyPadded, groupPadded } from './money';
 import { labelFor, type Names, type Party } from './pipeline';
 
@@ -45,11 +46,6 @@ export const ABSENCE: Record<Exclude<SectionName, 'risk'>, string> = {
   documents: 'no document names this customer.',
   timeline: 'no event up to this date, and no date ahead of it.',
 };
-
-/** `1 ticket`, `5 tickets`. */
-export function counted(count: number, noun: string, plural = `${noun}s`): string {
-  return `${count} ${count === 1 ? noun : plural}`;
-}
 
 /** A stored word in plain form (`in_progress` reads `in progress`), or that there is none. */
 export function stated(value: string | null): string {

@@ -335,6 +335,65 @@ function customerFiles(): Part[] {
   ];
 }
 
+/** A desk calendar with one day ringed, beside a contract under its seal. Nothing is written. */
+function termCalendar(): Part[] {
+  const parts = [
+    box(METAL.dark, [0.36, 0.3, 0.03], [0, 0.91, 0], [-0.25, 0, 0]),
+    box('#fbfaf5', [0.32, 0.26, 0.02], [0, 0.91, 0.016], [-0.25, 0, 0]),
+    box('#b3261e', [0.32, 0.05, 0.02], [0, 1.02, -0.012], [-0.25, 0, 0]),
+    part('torus', '#d7261e', [0.09, 0.09, 0.09], [0.06, 0.89, 0.046], [-0.25, 0, 0]),
+    box('#f2efe6', [0.24, 0.012, 0.3], [-0.34, 0.756, -0.02], [0, 0.2, 0]),
+    part('cylinder', '#a4161a', [0.07, 0.015, 0.07], [-0.31, 0.768, 0.08]),
+  ];
+  for (let row = 0; row < 3; row += 1)
+    for (let day = 0; day < 4; day += 1) {
+      const y = 0.96 - row * 0.065;
+      parts.push(
+        box(METAL.mid, [0.04, 0.03, 0.006], [-0.09 + day * 0.063, y, 0.03 - (y - 0.91) * 0.255]),
+      );
+    }
+  return parts;
+}
+
+/** A table long enough for two sides, with a sheet before each chair. */
+function longTable(): Part[] {
+  const sheet = (x: number, z: number) => box('#f2efe6', [0.32, 0.01, 0.24], [x, 0.76, z]);
+  return [
+    box(WOOD.deep, [2.8, 0.08, 1.1], [0, 0.72, 0]),
+    box('#2f5d50', [2.3, 0.01, 0.6], [0, 0.762, 0]),
+    ...[-1.1, 1.1].map((x) => box(WOOD.dark, [0.14, 0.68, 0.7], [x, 0.34, 0])),
+    box(WOOD.dark, [2.1, 0.1, 0.08], [0, 0.22, 0]),
+    sheet(-0.7, -0.34),
+    sheet(0.7, -0.34),
+    sheet(0, 0.34),
+    sheet(1.15, 0),
+  ];
+}
+
+const POSITION_CARDS = ['#3e6fb0', '#4f9a5b', '#c98a1e'] as const;
+
+/** A board on two legs: three columns of blank cards, side by side. */
+function positionBoard(): Part[] {
+  return [
+    box(WOOD.dark, [1.8, 1.15, 0.06], [0, 1.45, 0]),
+    box('#f7f7f2', [1.68, 1.03, 0.02], [0, 1.45, 0.035]),
+    ...[-0.75, 0.75].flatMap((x) => [
+      box(WOOD.dark, [0.07, 0.9, 0.07], [x, 0.45, 0]),
+      box(WOOD.dark, [0.09, 0.05, 0.4], [x, 0.025, 0]),
+    ]),
+    ...POSITION_CARDS.flatMap((colour, column) => {
+      const x = -0.54 + column * 0.54;
+      return [
+        box(colour, [0.42, 0.16, 0.01], [x, 1.83, 0.05]),
+        box('#c9d0d8', [0.38, 0.05, 0.01], [x, 1.62, 0.05]),
+        box('#c9d0d8', [0.38, 0.05, 0.01], [x, 1.49, 0.05]),
+        box('#c9d0d8', [0.26, 0.05, 0.01], [x - 0.06, 1.36, 0.05]),
+        box(colour, [0.38, 0.12, 0.01], [x, 1.13, 0.05]),
+      ];
+    }),
+  ];
+}
+
 function lamp(): Part[] {
   return [
     part('cylinder', METAL.dark, [0.3, 0.04, 0.3], [0, 0.02, 0]),
@@ -497,6 +556,9 @@ const KINDS: Readonly<
   abacus,
   ledger,
   customerFiles,
+  termCalendar,
+  longTable,
+  positionBoard,
   magnifierStand,
   whiteboard,
   coveredCrate,

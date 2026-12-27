@@ -3,8 +3,10 @@
  * fails the test (`onUnhandledRequest: 'error'`).
  *
  * A GET is answered by the recording of its exact path and query when there is one, else by the
- * first recording of its path. `decision-flow.json` is recorded after writes, so its answers
- * describe a later database state; tests opt into them with `server.use`.
+ * first recording of its path. The situations are the exception: each date has its own, so a date
+ * that was not recorded fails instead of showing another's. `decision-flow.json` and
+ * `situation-flow.json` are recorded after writes, so their answers describe a later database
+ * state; tests opt into them with `server.use`.
  */
 
 import { http, HttpResponse, type RequestHandler } from 'msw';
@@ -12,8 +14,11 @@ import { setupServer } from 'msw/node';
 
 import { EXCHANGE_FILES, loadExchanges, type RecordedExchange } from './fixtures';
 
+/** The path that is never answered by a recording of another query. */
+const EXACT_ONLY = '/api/v1/situations';
+
 /** Fixture files whose answers are not the database's starting state. */
-export const LATER_STATE_FILES = ['decision-flow.json'];
+export const LATER_STATE_FILES = ['decision-flow.json', 'situation-flow.json'];
 
 function pathnameOf(path: string): string {
   return path.split('?')[0] ?? path;
@@ -44,6 +49,7 @@ export function fixtureHandlers(): RequestHandler[] {
     return http.get(`*${pathname}`, ({ request }) => {
       const url = new URL(request.url);
       const exact = exchanges.find((item) => item.path === `${url.pathname}${url.search}`);
+      if (exact === undefined && pathname === EXACT_ONLY) return undefined;
       return answer(exact ?? (exchanges[0] as RecordedExchange), requestId);
     });
   });

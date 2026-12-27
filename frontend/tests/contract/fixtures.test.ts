@@ -29,6 +29,13 @@ import {
 import { accountViewResponse, type AccountViewResponse } from '@/api/schemas/accounts';
 import { pipelineViewResponse, type PipelineViewResponse } from '@/api/schemas/pipeline';
 import {
+  situationDecisionRequest,
+  situationDecisionResponse,
+  situationsResponse,
+  type SituationDecision,
+  type SituationsResponse,
+} from '@/api/schemas/situations';
+import {
   assessmentDetailResponse,
   assessmentListResponse,
   assessmentRunResponse,
@@ -47,6 +54,8 @@ import {
   loadJson,
   recorded,
   recordedBriefs,
+  recordedSituations,
+  situationFlow,
   type RecordedExchange,
 } from '../support/fixtures';
 
@@ -78,6 +87,8 @@ const ROUTES: readonly (readonly [RegExp, z.ZodType])[] = [
   [new RegExp(`^POST /api/v1/risk/briefs/${UUID}/decision$`), decisionResponse],
   [/^GET \/api\/v1\/pipeline\/view\?/, pipelineViewResponse],
   [/^GET \/api\/v1\/accounts\/CUST-\d{3}\?/, accountViewResponse],
+  [/^GET \/api\/v1\/situations\?/, situationsResponse],
+  [/^POST \/api\/v1\/situations\/decisions$/, situationDecisionResponse],
   ...ENTITY_TYPES.map(
     (type) => [new RegExp(`^GET /api/v1/entities/${type}\\?`), entityPages[type]] as const,
   ),
@@ -332,6 +343,131 @@ describe('the recorded customer accounts', () => {
     expect(undated.body).toMatchObject({
       error: { code: 'INVALID_REQUEST', details: [{ loc: ['query', 'as_of'], type: 'missing' }] },
     });
+  });
+});
+
+describe('the recorded situations', () => {
+  const at = (asOf: string) => recordedSituations<SituationsResponse>(asOf);
+  const DATES = ['2026-09-18', '2026-05-06', '2026-12-09', '2026-01-15'];
+  const flow = situationFlow();
+  const flowViews = flow
+    .filter((exchange) => exchange.method === 'GET')
+    .map((exchange) => exchange.body as SituationsResponse);
+  const shown = (response: SituationsResponse) =>
+    response.situations.map((item) => [
+      item.payload.object_ref,
+      item.payload.outcome.state,
+      item.payload.positions.map((position) => position.function).join(' '),
+      item.decision_status,
+    ]);
+
+  it('hold what each date was recorded for, before anyone decided', () => {
+    expect(DATES.map((asOf) => shown(at(asOf)))).toEqual([
+      [['DEAL-001', 'DECIDED', 'FINANCE SALES SUPPORT', 'PENDING']],
+      [
+        ['DEAL-002', 'UNDECIDED', 'SALES SUPPORT', 'PENDING'],
+        ['DEAL-001', 'DECIDED', 'FINANCE SALES', 'PENDING'],
+      ],
+      [['DEAL-001', 'DECIDED', 'SALES SUPPORT', 'PENDING']],
+      [],
+    ]);
+  });
+
+  it("carry the acceptance situation's hash at 2026-09-18, beside its stored churn brief", () => {
+    const [situation] = at('2026-09-18').situations;
+    expect(situation?.payload_hash).toMatch(/^1824f202/);
+    expect(situation?.churn.assessment_id).not.toBeNull();
+    expect(situation?.churn.briefs.map((brief) => brief.payload_hash)).toEqual([
+      PAYLOAD_HASHES['CUST-007'],
+    ]);
+  });
+
+  it('hash every payload to its payload_hash, over the pinned fingerprint', () => {
+    const items = [...DATES.map(at), ...flowViews].flatMap((response) => response.situations);
+    expect(items).toHaveLength(7);
+    for (const { payload, payload_hash } of items) {
+      const digest = createHash('sha256').update(canonicalJson(payload), 'utf8').digest('hex');
+      expect(digest).toBe(payload_hash);
+      expect(payload.scope.layer1_fingerprint).toBe(PINNED_FINGERPRINT);
+    }
+  });
+
+  it('are refused in a newer shape, whichever object of the answer it is in', () => {
+    const [answer] = flowViews.map((view) => structuredClone(view));
+    const objects = (value: unknown): Record<string, unknown>[] => {
+      if (value === null || typeof value !== 'object') return [];
+      const inner = Object.values(value).flatMap(objects);
+      return Array.isArray(value) ? inner : [value as Record<string, unknown>, ...inner];
+    };
+    const accepted = objects(answer).filter((object) => {
+      object.newer = 1;
+      const { success } = situationsResponse.safeParse(answer);
+      delete object.newer;
+      return success;
+    });
+    expect(accepted).toEqual([]);
+    const [situation] = answer!.situations;
+    Object.assign(situation!.payload, { situation_version: 2 });
+    expect(situationsResponse.safeParse(answer).error?.issues[0]?.path).toEqual([
+      ...['situations', 0, 'payload', 'situation_version'],
+    ]);
+  });
+
+  it('refuse a request that states no date', () => {
+    const undated = recorded('situations.json', 'GET', '/api/v1/situations');
+    expect(undated.body).toMatchObject({
+      error: { code: 'INVALID_REQUEST', details: [{ loc: ['query', 'as_of'], type: 'missing' }] },
+    });
+  });
+
+  it('were decided on by requests of the shape this page sends', () => {
+    for (const { request_body } of flow.filter((exchange) => exchange.method === 'POST')) {
+      expect(situationDecisionRequest.safeParse(request_body).error?.issues ?? []).toEqual([]);
+    }
+  });
+
+  it('answer every decision of the recorded flow, stored or refused', () => {
+    const answers = flow
+      .filter((exchange) => exchange.method === 'POST')
+      .map((exchange) => {
+        if (exchange.status === 201) {
+          const { decision, approved_action } = exchange.body as SituationDecision;
+          return `201 ${decision} ${approved_action}`;
+        }
+        const { code, details } = (
+          exchange.body as { error: { code: string; details: { reason: string } | null } }
+        ).error;
+        return `${exchange.status} ${code}${details === null ? '' : ` ${details.reason}`}`;
+      });
+    expect(answers).toEqual([
+      '201 APPROVED PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED',
+      '409 DECISION_CONFLICT SUPERSEDES_REQUIRED',
+      '409 PAYLOAD_HASH_CONFLICT REQUEST_HASH_MISMATCH',
+      '409 DECISION_CONFLICT PREDECESSOR_NOT_ON_BRIEF',
+      '201 REJECTED null',
+      '409 DECISION_CONFLICT PREDECESSOR_NOT_HEAD',
+      '422 INVALID_REQUEST CHOICE_REQUIRED',
+      '201 APPROVED PAUSE_DEAL_PUSH_UNTIL_TICKETS_RESOLVED',
+      '404 SITUATION_NOT_FOUND',
+    ]);
+  });
+
+  it('then show each decision with its situation, whose hash no decision moves', () => {
+    expect(flowViews.map(shown)).toEqual([
+      [['DEAL-001', 'DECIDED', 'FINANCE SALES SUPPORT', 'REJECTED']],
+      [
+        ['DEAL-002', 'UNDECIDED', 'SALES SUPPORT', 'APPROVED'],
+        ['DEAL-001', 'DECIDED', 'FINANCE SALES', 'PENDING'],
+      ],
+    ]);
+    const [assessed] = flowViews;
+    expect(assessed?.situations[0]?.payload).toEqual(at('2026-09-18').situations[0]?.payload);
+    expect(assessed?.situations[0]?.decisions).toEqual(
+      flow
+        .filter((exchange) => exchange.status === 201)
+        .slice(0, 2)
+        .map((item) => item.body),
+    );
   });
 });
 

@@ -296,8 +296,8 @@ test.describe('in the office (§4)', () => {
 test.describe('the "NEW HIRE!" ceremony (spec §9.13)', () => {
   test.use({ tourSeen: false, staffMet: false });
 
-  // ACCOUNT_AGENT joined later and is welcomed next, which account.spec.ts covers.
-  test.beforeEach(({ page }) => meet(page, ['account']));
+  // ACCOUNT_AGENT and FINANCE_AGENT joined later and are welcomed next: see account.spec.ts.
+  test.beforeEach(({ page }) => meet(page, ['account', 'finance']));
 
   const welcome = (page: Page) => page.getByRole('status', { name: 'New hire' });
   const sign = (page: Page) => page.locator('[data-bubble="welcome"]');

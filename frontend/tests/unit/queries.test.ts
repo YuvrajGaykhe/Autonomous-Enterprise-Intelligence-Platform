@@ -19,6 +19,7 @@ import {
   invalidateAfterAssessment,
   invalidateAfterIngestion,
   invalidateAfterDecision,
+  invalidateAfterSituationDecision,
   metricsQuery,
   pipelineQuery,
   queryKeys,
@@ -28,17 +29,21 @@ import {
   sourcesQuery,
 } from '@/api/queries';
 import { countRuns } from '@/api/ingestion';
+import type { SituationDecisionRequest } from '@/api/schemas/situations';
 import { countAssessments } from '@/api/risk';
+import { recordSituationDecision, situationsQuery } from '@/api/situations';
 
 import {
   EXCHANGE_FILES,
   loadExchanges,
   recorded,
+  situationFlow,
   type RecordedExchange,
 } from '../support/fixtures';
+import { LATER_STATE_FILES } from '../support/server';
 
-const recordings = EXCHANGE_FILES.filter((file) => file !== 'decision-flow.json').flatMap((file) =>
-  loadExchanges(file).filter((item) => item.method === 'GET'),
+const recordings = EXCHANGE_FILES.filter((file) => !LATER_STATE_FILES.includes(file)).flatMap(
+  (file) => loadExchanges(file).filter((item) => item.method === 'GET'),
 );
 let paths: string[];
 
@@ -93,6 +98,7 @@ describe('every query carries its calls', () => {
     ['decisions', decisionsQuery(briefId), ['decisions', briefId]],
     ['pipeline view', pipelineQuery('2026-09-18'), ['pipeline', '2026-09-18']],
     ['account', accountQuery('CUST-007', '2026-09-18'), ['account', 'CUST-007', '2026-09-18']],
+    ['situations', situationsQuery('2026-09-18'), ['situations', '2026-09-18']],
   ] as const)('%s', async (_name, options, key) => {
     expect(options.queryKey).toEqual(key);
     const result = await run<Result>(options);
@@ -129,6 +135,34 @@ describe('every query carries its calls', () => {
     expect(paths).toEqual(['/api/v1/accounts/CUST-015?as_of=2026-09-18&source_system=csv_demo']);
     expect(data.view.customer.id).toBe('CUST-015');
     expect(data.view.scope.as_of).toBe('2026-09-18');
+  });
+
+  it('reads the recorded situations at their date, for the one source system', async () => {
+    type View = { data: { situations: { payload_hash: string }[] } };
+    const { data } = await run<View>(situationsQuery('2026-09-18'));
+    expect(paths).toEqual(['/api/v1/situations?as_of=2026-09-18&source_system=csv_demo']);
+    expect(data.situations[0]?.payload_hash).toMatch(/^1824f202/);
+  });
+
+  it('posts a decision on a situation once, with the body as it was built', async () => {
+    const [approval] = situationFlow();
+    const sent: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: URL, init: RequestInit) => {
+        sent.push([init.method, input.pathname, JSON.parse(init.body as string)]);
+        return Promise.resolve(
+          new Response(JSON.stringify(approval?.body), {
+            status: 201,
+            headers: { [REQUEST_ID_HEADER]: 'rid-post' },
+          }),
+        );
+      }),
+    );
+    const request = approval?.request_body as SituationDecisionRequest;
+    const result = await recordSituationDecision(request);
+    expect(sent).toEqual([['POST', '/api/v1/situations/decisions', request]]);
+    expect(result.data).toEqual(approval?.body);
   });
 
   it('sends a customer id as one part of the address, whatever it holds', async () => {
@@ -184,6 +218,8 @@ describe('invalidation (§6.7)', () => {
       queryKeys.pipeline('2026-09-19'),
       queryKeys.account('c1', '2026-09-18'),
       queryKeys.account('c2', '2026-09-19'),
+      queryKeys.situations('2026-09-18'),
+      queryKeys.situations('2026-05-06'),
       queryKeys.sources,
     ];
     for (const key of keys) client.setQueryData(key, { data: null, calls: [] });
@@ -199,7 +235,7 @@ describe('invalidation (§6.7)', () => {
       .sort();
   }
 
-  it('after a decision: that brief, its decisions, every assessment list and every account', async () => {
+  it('after a decision on a brief: it, its decisions, every list, account and situation', async () => {
     const client = seeded();
     await invalidateAfterDecision(client, 'b1');
     expect(stale(client)).toEqual([
@@ -209,10 +245,12 @@ describe('invalidation (§6.7)', () => {
       'assessments/2026-09-18',
       'brief/b1',
       'decisions/b1',
+      'situations/2026-05-06',
+      'situations/2026-09-18',
     ]);
   });
 
-  it('after an assessment run: every assessment list, pipeline view and account', async () => {
+  it('after an assessment run: every assessment list, pipeline view, account and situation', async () => {
     const client = seeded();
     await invalidateAfterAssessment(client);
     expect(stale(client)).toEqual([
@@ -222,10 +260,18 @@ describe('invalidation (§6.7)', () => {
       'assessments/2026-09-18',
       'pipeline/2026-09-18',
       'pipeline/2026-09-19',
+      'situations/2026-05-06',
+      'situations/2026-09-18',
     ]);
   });
 
-  it('after an ingestion run: the runs, the metrics, every record count, record list, pipeline view and account', async () => {
+  it('after a decision on a situation: the situations, and nothing else', async () => {
+    const client = seeded();
+    await invalidateAfterSituationDecision(client);
+    expect(stale(client)).toEqual(['situations/2026-05-06', 'situations/2026-09-18']);
+  });
+
+  it('after an ingestion run: the runs, the metrics, every record count, record list, pipeline view, account and situation', async () => {
     const client = seeded();
     for (const key of [
       queryKeys.runs,
@@ -244,6 +290,8 @@ describe('invalidation (§6.7)', () => {
       'pipeline/2026-09-18',
       'pipeline/2026-09-19',
       'runs',
+      'situations/2026-05-06',
+      'situations/2026-09-18',
     ]);
   });
 });

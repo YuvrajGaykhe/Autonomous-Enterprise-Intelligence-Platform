@@ -175,9 +175,8 @@ test.describe('the office (§8, §9)', () => {
       'waiting',
     );
     await expect(page.locator('[data-bubble="waiting"]')).toHaveText('?');
-    for (const room of ['war-room', 'copilot-desk']) {
-      await expect(page.locator(`[data-room="${room}"]`)).toContainText(/Opens with VS-0[45]/);
-    }
+    await expect(page.locator('[data-room="copilot-desk"]')).toContainText(/Opens with VS-05/);
+    await expect(page.locator('[data-room="war-room"]')).toHaveText('War Room');
     await expect(page.locator('[data-room="pipeline-room"]')).toHaveText('Pipeline Room');
     await expect(page.locator('[data-room="account-360"]')).toHaveText('Account 360');
   });

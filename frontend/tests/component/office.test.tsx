@@ -109,7 +109,7 @@ describe('the office at / (D-F-6, §9.2)', () => {
     expect(links[0]).toHaveAttribute('href', '/?as_of=2026-09-18&inbox=1');
     expect(within(directory()).getByText(COPY.aboutAgents)).toBeInTheDocument();
     await within(directory()).findByText('REST_MOCK_AGENT');
-    expect(within(directory()).getAllByRole('link')).toHaveLength(14);
+    expect(within(directory()).getAllByRole('link')).toHaveLength(15);
     expect(within(directory()).getByRole('link', { name: /^ACCOUNT_AGENT/ })).toHaveAttribute(
       'href',
       '/?as_of=2026-09-18&agent=account',
@@ -119,7 +119,7 @@ describe('the office at / (D-F-6, §9.2)', () => {
   it("hands the world every agent's state, from the requests behind its panel", async () => {
     await openOffice();
 
-    await waitFor(() => expect(props().agents).toHaveLength(13));
+    await waitFor(() => expect(props().agents).toHaveLength(14));
     await waitFor(() =>
       expect(
         Object.fromEntries(props().agents.map((world) => [world.agent.id, world.detail])),
@@ -136,6 +136,7 @@ describe('the office at / (D-F-6, §9.2)', () => {
         'brief-writer': 'Idle',
         pipeline: 'Idle',
         account: 'Idle',
+        finance: 'Idle',
         ceo: '3 briefs await your decision',
       }),
     );
@@ -634,17 +635,23 @@ describe('the "NEW HIRE!" ceremony (§9.13, D-F-4)', () => {
       // Met on this page load, though nothing remembers it: PIPELINE_AGENT waits for no second turn.
       expect(pipeline()?.cue).toBeUndefined();
       back.unmount();
+      expect(useHiring.getState()).toMatchObject({ playing: false, agentId: 'finance' });
+      const third = await openOffice('/?as_of=2026-09-18&inbox=1');
+      act(() => props().onReady());
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(welcome()).toHaveTextContent('FINANCE_AGENT'));
+      third.unmount();
       expect(useHiring.getState()).toMatchObject({ playing: false, agentId: null });
       await openOffice('/?as_of=2026-09-18&inbox=1');
       expect(useHiring.getState().agentId).toBeNull();
-      expect(stub.welcomes).toEqual(['pipeline', '', 'account', '']);
+      expect(stub.welcomes).toEqual(['pipeline', '', 'account', '', 'finance', '']);
     } finally {
       vi.restoreAllMocks();
     }
   });
 });
 
-describe('two new hires in one browser (§9.13)', () => {
+describe('three new hires in one browser (§9.13)', () => {
   const hire = (id: string) => props().agents.find((world) => world.agent.id === id);
   const banner = () => screen.queryByRole('status', { name: 'New hire', hidden: true });
   const met = () => NEW_HIRES.filter((id) => window.localStorage.getItem(hiredKey(id)) === HIRED);
@@ -686,29 +693,40 @@ describe('two new hires in one browser (§9.13)', () => {
     expect(banner()).toHaveTextContent('NEW HIRE! ACCOUNT_AGENT joins Account 360');
     expect(hire('account')).toMatchObject({ state: 'IDLE', welcome: true, cue: { cheer: true } });
     expect(hire('pipeline')?.cue).toBeUndefined();
+    expect(hire('finance')).toMatchObject(WAITING);
     expect(met()).toEqual(['pipeline', 'account']);
 
     act(() => {
       vi.advanceTimersByTime(CEREMONY_MS);
     });
-    expect(banner()).toBeNull();
+    expect(banner()).toHaveTextContent('NEW HIRE! FINANCE_AGENT joins the War Room');
+    expect(hire('finance')).toMatchObject({ state: 'IDLE', welcome: true, cue: { cheer: true } });
     expect(hire('account')?.cue).toBeUndefined();
+    expect(met()).toEqual(['pipeline', 'account', 'finance']);
+
+    act(() => {
+      vi.advanceTimersByTime(CEREMONY_MS);
+    });
+    expect(banner()).toBeNull();
+    expect(hire('finance')?.cue).toBeUndefined();
 
     unmount();
     await arrive();
     act(() => props().onReady());
     expect(banner()).toBeNull();
-    // In every frame drawn, one welcome at most: they never overlapped, and neither came back.
-    expect(stub.welcomes).toEqual(['pipeline', '', 'account', '']);
+    // In every frame drawn, one welcome at most: they never overlapped, and none came back.
+    expect(stub.welcomes).toEqual(['pipeline', '', 'account', '', 'finance', '']);
   });
 
   it.each([
-    ['pipeline', 'account', 'ACCOUNT_AGENT joins Account 360'],
-    ['account', 'pipeline', 'PIPELINE_AGENT joins the Pipeline Room'],
-  ])('has met %s, so it welcomes %s only', async (known, unmet, words) => {
-    window.localStorage.setItem(hiredKey(known), HIRED);
+    ['account', 'ACCOUNT_AGENT joins Account 360'],
+    ['pipeline', 'PIPELINE_AGENT joins the Pipeline Room'],
+    ['finance', 'FINANCE_AGENT joins the War Room'],
+  ])('has met every hire but %s, so it welcomes that one only', async (unmet, words) => {
+    const known = NEW_HIRES.filter((id) => id !== unmet);
+    for (const id of known) window.localStorage.setItem(hiredKey(id), HIRED);
     await arrive();
-    expect(hire(known)?.cue).toBeUndefined();
+    for (const id of known) expect(hire(id)?.cue).toBeUndefined();
     expect(hire(unmet)).toMatchObject(WAITING);
 
     act(() => props().onReady());
@@ -718,14 +736,16 @@ describe('two new hires in one browser (§9.13)', () => {
     expect(stub.welcomes).toEqual([unmet, '']);
   });
 
-  it('goes on to the second when the first banner is closed', async () => {
+  it('goes on to the next each time a banner is closed', async () => {
     await arrive();
     act(() => props().onReady());
     await userEvent.click(screen.getByRole('button', { name: 'Close the welcome' }));
     expect(banner()).toHaveTextContent('ACCOUNT_AGENT');
     await userEvent.click(screen.getByRole('button', { name: 'Close the welcome' }));
+    expect(banner()).toHaveTextContent('FINANCE_AGENT');
+    await userEvent.click(screen.getByRole('button', { name: 'Close the welcome' }));
     expect(banner()).toBeNull();
-    expect(stub.welcomes).toEqual(['pipeline', '', 'account', '']);
+    expect(stub.welcomes).toEqual(['pipeline', '', 'account', '', 'finance', '']);
   });
 
   it.each([
@@ -758,10 +778,11 @@ describe('two new hires in one browser (§9.13)', () => {
     act(step.finish);
     await waitFor(() => expect(banner()).toHaveTextContent('ACCOUNT_AGENT'));
     expect(met()).toEqual(['pipeline', 'account']);
+    expect(hire('finance')).toMatchObject(WAITING);
     expect(stub.welcomes).toEqual(['pipeline', '', 'account']);
   });
 
-  it('skips both with still and under reduced motion, and has met neither', async () => {
+  it('skips them all with still and under reduced motion, and has met none', async () => {
     const { unmount } = await arrive('/?as_of=2026-09-18&still=1');
     act(() => props().onReady());
     expect(banner()).toBeNull();

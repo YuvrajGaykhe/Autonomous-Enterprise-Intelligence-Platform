@@ -41,7 +41,7 @@ const FLOORS: Readonly<Record<RoomId, readonly [string, string, string]>> = {
   'break-area': ['#b98a5a', '#b28353', '#c09262'],
   'pipeline-room': ['#d5a56c', '#cf9d63', '#dbad75'],
   'account-360': ['#c8894f', '#c08148', '#cf9157'],
-  'war-room': ['#6f757e', '#656a73', '#6f757e'],
+  'war-room': ['#d5a56c', '#cf9d63', '#dbad75'],
   'copilot-desk': ['#6f757e', '#656a73', '#6f757e'],
 };
 

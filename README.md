@@ -2022,8 +2022,10 @@ The CEO approves or rejects, and the decision is recorded.
 In the demo data at 2026-09-18, DEAL-001 of Meridian Textiles is one: Sales wants to close it
 faster, Support wants to pause it until the tickets are resolved, and Finance wants the contract
 renewed first. The rule recommends pausing it. VS-04 uses no language model, makes no prediction and
-gives no score. [Situations between functions](#situations-between-functions) describes its two
-routes and their answers. The design, the decisions behind it and its acceptance criteria are in
+gives no score. Its screen is the War Room, `/?agent=finance` in the office and
+`/classic/agents/finance` in Classic view (`frontend/README.md`).
+[Situations between functions](#situations-between-functions) describes its two routes and their
+answers. The design, the decisions behind it and its acceptance criteria are in
 `CONTEXT/VS04_IMPLEMENTATION_PLAN.md`.
 
 ### What VS-04 needs
@@ -2092,8 +2094,8 @@ verify-vs04: 14 passed, 0 failed, 1 skipped
 The checks are reported in this order. No expected value comes from the code that works the
 situations out: each is written in the script from the plan and the documents, or read from the
 entity routes or VS-01's assessment. The plan's §9 lists what must be true before the slice is done,
-and the third column names the items each check proves. Item 9 is the screen, which VS-04 does not
-have yet.
+and the third column names the items each check proves. Item 9 is the screen, the War Room, which the
+frontend's browser tests prove.
 
 | Check | Name | §9 item | Passes when |
 |---|---|---|---|
@@ -2148,7 +2150,8 @@ have yet.
 - There is no list of past decisions across dates. A decision is seen again with its own situation.
 - The two new tables, `situations` and `situation_decisions`, need their migration,
   `5d39d5ba6828`. Run `alembic upgrade head` on an older database before using the two routes.
-- There is no screen yet. The War Room comes with the plan's fourth milestone, M4.
+- The War Room shows one date at a time, and a decision made in another window appears when the page
+  reads the situations again.
 
 ---
 

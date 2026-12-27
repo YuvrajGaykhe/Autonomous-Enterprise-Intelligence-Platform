@@ -16,7 +16,6 @@ import {
   briefIdOf,
   budgetWords,
   busiestWords,
-  counted,
   customerOptions,
   dealNotices,
   documentWords,
@@ -42,6 +41,7 @@ import {
   type ReadContract,
   type SectionName,
 } from '@/domain/account';
+import { counted } from '@/domain/counted';
 
 import { recordedBody, recordedBriefs, recordedEntities } from '../support/fixtures';
 

@@ -52,6 +52,9 @@ export const queryKeys = {
   /** The prefix of every customer account, at every `as_of`. Its query is in `accounts.ts`. */
   accounts: ['account'] as const,
   account: (customerId: string, asOf: string) => ['account', customerId, asOf] as const,
+  /** The prefix of every list of situations, at every `as_of`. Its query is in `situations.ts`. */
+  situationLists: ['situations'] as const,
+  situations: (asOf: string) => ['situations', asOf] as const,
 };
 
 /** The HUD's health light refreshes every 30 s. */
@@ -190,7 +193,7 @@ export function pipelineQuery(asOf: string) {
 
 /**
  * After a decision succeeds or conflicts: that brief, its decisions and the inbox (§6.7), and the
- * customer accounts, which show each brief's decision status.
+ * customer accounts and situations, which show each brief's decision status.
  */
 export async function invalidateAfterDecision(client: QueryClient, briefId: string): Promise<void> {
   await Promise.all([
@@ -198,12 +201,18 @@ export async function invalidateAfterDecision(client: QueryClient, briefId: stri
     client.invalidateQueries({ queryKey: queryKeys.decisions(briefId) }),
     client.invalidateQueries({ queryKey: queryKeys.assessmentLists }),
     client.invalidateQueries({ queryKey: queryKeys.accounts }),
+    client.invalidateQueries({ queryKey: queryKeys.situationLists }),
   ]);
+}
+
+/** After a decision on a situation succeeds or is refused: the situations, which alone show it. */
+export async function invalidateAfterSituationDecision(client: QueryClient): Promise<void> {
+  await client.invalidateQueries({ queryKey: queryKeys.situationLists });
 }
 
 /**
  * After an ingestion run: the runs, the metrics, the record counts, the records (§6.7), and the
- * pipeline views and customer accounts, which are computed from those records.
+ * pipeline views, customer accounts and situations, which are computed from those records.
  */
 export async function invalidateAfterIngestion(client: QueryClient): Promise<void> {
   await Promise.all(
@@ -214,18 +223,23 @@ export async function invalidateAfterIngestion(client: QueryClient): Promise<voi
       ['entities'],
       queryKeys.pipelineViews,
       queryKeys.accounts,
+      queryKeys.situationLists,
     ].map((queryKey) => client.invalidateQueries({ queryKey })),
   );
 }
 
 /**
- * After an assessment run returns: every assessment list, which the inbox is built on (§6.7), and
- * the pipeline views and customer accounts, whose risk bands are the stored assessments'.
+ * After an assessment run returns: every assessment list, which the inbox is built on (§6.7), the
+ * pipeline views and customer accounts, whose risk bands are the stored assessments', and the
+ * situations, which show each customer's churn brief.
  */
 export async function invalidateAfterAssessment(client: QueryClient): Promise<void> {
   await Promise.all(
-    [queryKeys.assessmentLists, queryKeys.pipelineViews, queryKeys.accounts].map((queryKey) =>
-      client.invalidateQueries({ queryKey }),
-    ),
+    [
+      queryKeys.assessmentLists,
+      queryKeys.pipelineViews,
+      queryKeys.accounts,
+      queryKeys.situationLists,
+    ].map((queryKey) => client.invalidateQueries({ queryKey })),
   );
 }

@@ -40,6 +40,7 @@ const OUTFIT: Readonly<
   briefWriter: { shirt: '#8e3b46', legs: '#3b3f4f' },
   pipeline: { shirt: '#4a90c4', legs: '#5b4a3a' },
   account: { shirt: '#d65a86', legs: '#4a3552' },
+  finance: { shirt: '#8c9a2e', legs: '#14525c' },
 };
 
 interface Frame {
@@ -200,6 +201,16 @@ function role(kind: AgentKind, frame: Frame, skin: string): Part[] {
         box('#e6bf5a', [0.04, 0.04, 0.02], [0, chest - 0.12, 0.145]),
         box('#e9c27e', [0.05, 0.34, 0.42], [0.25, chest - 0.02, 0.05]),
         box('#fbfaf5', [0.03, 0.34, 0.38], [0.25, chest + 0.02, 0.05]),
+      ];
+    case 'finance':
+      // A bowler, half-moon glasses, and a rolled contract with its wax seal.
+      return [
+        part('sphere', '#1c6e7a', [0.4, 0.3, 0.4], [0, top + 0.09, 0]),
+        part('cylinder', '#1c6e7a', [0.58, 0.04, 0.54], [0, top + 0.09, 0]),
+        box('#c9d3d8', [0.14, 0.02, 0.02], [-0.1, frame.head - 0.05, HEAD.depth / 2 + 0.02]),
+        box('#c9d3d8', [0.14, 0.02, 0.02], [0.1, frame.head - 0.05, HEAD.depth / 2 + 0.02]),
+        part('cylinder', '#efe0b4', [0.13, 0.5, 0.13], [0.3, chest + 0.02, 0.16], [0.5, 0, -0.35]),
+        part('sphere', '#a4161a', [0.11, 0.11, 0.08], [0.27, chest - 0.02, 0.24]),
       ];
     case 'memory':
     case 'ceo':

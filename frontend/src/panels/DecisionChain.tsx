@@ -1,6 +1,7 @@
 /**
  * The decision chain (spec §8.6): a numbered timeline, first to head. Each entry shows its actor,
- * decision, note, time and the first twelve characters of the payload hash it was bound to.
+ * decision, note, time and the first twelve characters of the payload hash it was bound to. A
+ * situation's entry (VS-04) also says what was approved.
  */
 
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -9,16 +10,17 @@ import { CircleCheck, CircleX } from 'lucide-react';
 import type { Fetched } from '@/api/queries';
 import type { DecisionResponse } from '@/api/schemas/risk';
 import { COPY } from '@/copy';
-import { chainEntries } from '@/domain/decisionChain';
+import { chainEntries, type ChainEntry, type ChainedDecision } from '@/domain/decisionChain';
 import { formatTimestamp } from '@/domain/dates';
 import { SHORT_FINGERPRINT } from '@/domain/inbox';
+import { approvedWords } from '@/domain/situation';
 import { EmptyState, QueryView } from '@/states/states';
 
 export function decisionAnchor(id: string): string {
   return `decision-${id}`;
 }
 
-function Entry({ entry }: { entry: ReturnType<typeof chainEntries>[number] }) {
+function Entry({ entry }: { entry: ChainEntry<ChainedDecision> }) {
   const { decision } = entry;
   const time = formatTimestamp(decision.decided_at);
   const Icon = decision.decision === 'APPROVED' ? CircleCheck : CircleX;
@@ -40,6 +42,9 @@ function Entry({ entry }: { entry: ReturnType<typeof chainEntries>[number] }) {
         </span>
         <span className="text-sm">by {decision.actor}</span>
       </p>
+      {decision.approved_action !== undefined && (
+        <p className="mt-1 text-sm font-medium">{approvedWords(decision.approved_action)}</p>
+      )}
       <p className="mt-1 text-sm whitespace-pre-wrap">
         {decision.note ?? <span className="text-muted-foreground">No note.</span>}
       </p>
@@ -60,8 +65,15 @@ function Entry({ entry }: { entry: ReturnType<typeof chainEntries>[number] }) {
   );
 }
 
-export function DecisionChainView({ items }: { items: readonly DecisionResponse[] }) {
-  if (items.length === 0) return <EmptyState message={COPY.emptyDecisionChain} art="corkboard" />;
+export function DecisionChainView({
+  items,
+  empty = COPY.emptyDecisionChain,
+}: {
+  items: readonly ChainedDecision[];
+  /** What an empty chain says. The default speaks of a brief. */
+  empty?: string;
+}) {
+  if (items.length === 0) return <EmptyState message={empty} art="corkboard" />;
   return (
     <ol aria-label="Decision chain, first to head" className="space-y-0">
       {chainEntries(items).map((entry) => (

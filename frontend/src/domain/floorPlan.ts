@@ -11,7 +11,7 @@
  *  z 8 ├ Analyst ────┼ Debate Table ┼ Brief Studio ┼ Break Area ───────┤
  *      │ Bullpen     │              │              │                   │
  * z 15 ├ Pipeline ───┼ Account 360 ─┼ War Room ────┼ Copilot Desk ─────┤
- *      │ Room        │              │ (locked)     │ (locked)          │
+ *      │ Room        │              │              │ (locked)          │
  * z 20 └─────────────┴──────────────┴──────────────┴───────────────────┘
  *      x 0                                                            x 32
  * ```
@@ -60,7 +60,7 @@ export const ROOM_LABEL_POINTS: Readonly<Record<RoomId, readonly [number, number
   'break-area': [27.6, 8.7],
   'pipeline-room': [3.4, 19.4],
   'account-360': [14.7, 19.6],
-  'war-room': [20, 16.4],
+  'war-room': [19.2, 19.5],
   'copilot-desk': [28, 16.2],
 };
 
@@ -109,11 +109,12 @@ export const WALL_LINES: readonly WallLine[] = [
   { axis: 'z', at: 32, from: 0, to: 20, doors: [], kind: 'outer', side: 'east' },
   // The north row to the middle row: one door per pair of rooms that meet.
   { axis: 'x', at: 8, from: 0, to: 32, doors: [4, 12.5, 19.5, 28], kind: 'inner' },
-  // The middle row to the south row: an open door to the Pipeline Room and one to Account 360,
-  // closed ones to the rest.
+  // The middle row to the south row: an open door to the Pipeline Room, Account 360 and the War
+  // Room, a closed one to the Copilot Desk.
   { axis: 'x', at: 15, from: 0, to: 8, doors: [4], kind: 'inner' },
   { axis: 'x', at: 15, from: 8, to: 16, doors: [12], kind: 'inner' },
-  { axis: 'x', at: 15, from: 16, to: 32, doors: [20, 28], kind: 'locked' },
+  { axis: 'x', at: 15, from: 16, to: 24, doors: [20], kind: 'inner' },
+  { axis: 'x', at: 15, from: 24, to: 32, doors: [28], kind: 'locked' },
   { axis: 'z', at: 10, from: 0, to: 8, doors: [5], kind: 'inner' },
   { axis: 'z', at: 17, from: 0, to: 8, doors: [5], kind: 'inner' },
   { axis: 'z', at: 24, from: 0, to: 8, doors: [5], kind: 'inner' },
@@ -121,7 +122,7 @@ export const WALL_LINES: readonly WallLine[] = [
   { axis: 'z', at: 15, from: 8, to: 15, doors: [11.5], kind: 'inner' },
   { axis: 'z', at: 22, from: 8, to: 15, doors: [11.5], kind: 'inner' },
   { axis: 'z', at: 8, from: 15, to: 20, doors: [], kind: 'inner' },
-  { axis: 'z', at: 16, from: 15, to: 20, doors: [], kind: 'locked' },
+  { axis: 'z', at: 16, from: 15, to: 20, doors: [], kind: 'inner' },
   { axis: 'z', at: 24, from: 15, to: 20, doors: [], kind: 'locked' },
 ];
 
@@ -187,6 +188,7 @@ const FIXED_SEATS: Readonly<Record<Exclude<Agent['kind'], 'connector'>, Seat>> =
   briefWriter: { x: 18.5, z: 10.6, facing: 0, pose: 'sit' },
   pipeline: { x: 2.8, z: 17.4, facing: 0, pose: 'sit' },
   account: { x: 10, z: 16.6, facing: 0, pose: 'sit' },
+  finance: { x: 17.6, z: 16.6, facing: 0, pose: 'sit' },
   ceo: { x: 28, z: 3.3, facing: 0, pose: 'sit' },
 };
 
@@ -244,6 +246,9 @@ export type FurnitureKind =
   | 'abacus'
   | 'ledger'
   | 'customerFiles'
+  | 'termCalendar'
+  | 'longTable'
+  | 'positionBoard'
   | 'magnifierStand'
   | 'whiteboard'
   | 'coveredCrate'
@@ -314,7 +319,7 @@ export const FURNITURE: readonly FurnitureItem[] = [
   // Analyst Bullpen.
   ...deskFor('analyst-bullpen', FIXED_SEATS.sales),
   ...deskFor('analyst-bullpen', FIXED_SEATS.support),
-  { kind: 'whiteboard', x: 4, z: 8.5, rotation: 0, room: 'analyst-bullpen' },
+  { kind: 'whiteboard', x: 6.4, z: 8.5, rotation: 0, room: 'analyst-bullpen' },
   { kind: 'plant', x: 0.6, z: 14.3, rotation: 0, room: 'analyst-bullpen' },
   // Debate Table: the round table and its chairs.
   { kind: 'roundTable', x: 11.5, z: 11.8, rotation: 0, room: 'debate-table' },
@@ -368,9 +373,19 @@ export const FURNITURE: readonly FurnitureItem[] = [
   { kind: 'armchair', x: 15.2, z: 16.7, rotation: -0.5, room: 'account-360' },
   { kind: 'coffeeTable', x: 14.5, z: 17.75, rotation: 0, room: 'account-360' },
   { kind: 'plant', x: 8.6, z: 15.6, rotation: 0, room: 'account-360' },
+  // War Room: FINANCE_AGENT's desk; a long table with a chair for each of three positions and, at
+  // its head, one for whoever decides; the board that sets the positions side by side.
+  ...deskFor('war-room', FIXED_SEATS.finance, 'termCalendar'),
+  { kind: 'longTable', x: 21.2, z: 17.6, rotation: 0, room: 'war-room' },
+  { kind: 'chair', x: 20.5, z: 16.7, rotation: 0, room: 'war-room' },
+  { kind: 'chair', x: 21.9, z: 16.7, rotation: 0, room: 'war-room' },
+  { kind: 'chair', x: 21.2, z: 18.5, rotation: Math.PI, room: 'war-room' },
+  { kind: 'executiveChair', x: 23.05, z: 17.6, rotation: -QUARTER, room: 'war-room' },
+  { kind: 'positionBoard', x: 22.4, z: 15.45, rotation: 0, room: 'war-room' },
+  { kind: 'filingCabinet', x: 16.5, z: 18.4, rotation: QUARTER, room: 'war-room' },
+  { kind: 'lamp', x: 16.5, z: 15.6, rotation: 0, room: 'war-room' },
+  { kind: 'plant', x: 23.4, z: 19.4, rotation: 0, room: 'war-room' },
   // Locked rooms: covered crates, waiting for their slice (D-F-4).
-  { kind: 'coveredCrate', x: 19.2, z: 17.6, rotation: 0.2, room: 'war-room' },
-  { kind: 'coveredCrate', x: 21.6, z: 18.1, rotation: 0, room: 'war-room' },
   { kind: 'coveredCrate', x: 27, z: 17.4, rotation: 0, room: 'copilot-desk' },
   { kind: 'coveredCrate', x: 29.5, z: 18, rotation: -0.5, room: 'copilot-desk' },
 ];

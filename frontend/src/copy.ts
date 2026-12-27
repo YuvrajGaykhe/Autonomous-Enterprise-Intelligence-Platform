@@ -41,6 +41,15 @@ export const COPY = {
     'Deals in {currencies} have no {currency} amount, and there is no {currency} total: rate set {version} holds no rate for {currencies}. The original amounts stay.',
   accountWorkedOut:
     "The platform worked these dates out from the contract's own words. This is arithmetic, not legal advice.",
+  situationNone: 'No two functions want different things for the same deal at {date}.',
+  situationUndecided:
+    'No rule settles this disagreement, so nothing is recommended. The choice is yours.',
+  situationUnassessed:
+    "This customer's churn risk has not been assessed for exactly this date, so there is no churn brief to show. Not assessed does not mean no risk. The risk band above was worked out for this situation only, by the same rules. It is not an assessment.",
+  situationNoBrief:
+    "This customer's churn risk was assessed for this date, and the assessment called for no brief.",
+  situationMovedOn:
+    'The decision stands on the situation as it was shown when it was sent. The situation has changed since.',
 } as const;
 
 /** Agent role lines for panel headers (Appendix A). */
@@ -55,6 +64,7 @@ export const ROLE_LINES = {
   briefWriter: 'Writes the cited brief the CEO decides on.',
   pipeline: 'Adds up the open pipeline, and shows which customers and owners it depends on.',
   account: 'Gathers everything recorded about one customer on one page.',
+  finance: 'States what a contract still allows, and shows where the functions disagree.',
   ceo: 'You decide. The system recommends; nothing is executed.',
 } as const;
 

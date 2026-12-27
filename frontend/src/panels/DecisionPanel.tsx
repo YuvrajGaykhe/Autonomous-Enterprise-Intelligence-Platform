@@ -47,7 +47,7 @@ type Phase =
   | { kind: 'checked'; landed: boolean; moved: boolean }
   | { kind: 'check-failed'; error: unknown; sent: DecisionRequest };
 
-function RequestId({ id }: { id: string | null }) {
+export function RequestId({ id }: { id: string | null }) {
   return <span className="font-mono text-xs text-muted-foreground">request {id ?? 'none'}</span>;
 }
 
@@ -185,6 +185,93 @@ const CHOICES: readonly { value: DecisionChoice; label: string }[] = [
   { value: 'REJECTED', label: 'Reject' },
 ];
 
+/** Approve or Reject, as two buttons of one radio group. The War Room's form shares these fields. */
+export function ChoiceField({
+  name,
+  value,
+  onChange,
+}: {
+  /** The radio group's name, which no other form on the page may use. */
+  name: string;
+  value: DecisionChoice | null;
+  onChange: (value: DecisionChoice) => void;
+}) {
+  return (
+    <fieldset className="flex gap-2">
+      <legend className="sr-only">Decision</legend>
+      {CHOICES.map((choice) => (
+        <label
+          key={choice.value}
+          className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring"
+        >
+          <input
+            type="radio"
+            name={name}
+            value={choice.value}
+            checked={value === choice.value}
+            onChange={() => onChange(choice.value)}
+            className="sr-only"
+          />
+          {choice.label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+export function NoteField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const ids = { note: useId(), count: useId() };
+  return (
+    <div className="space-y-1">
+      <label htmlFor={ids.note} className="text-sm font-medium">
+        Note <span className="font-normal text-muted-foreground">(optional)</span>
+      </label>
+      <textarea
+        id={ids.note}
+        rows={3}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-describedby={ids.count}
+        className="w-full rounded-md border bg-card px-2 py-1.5 text-sm"
+      />
+      <p id={ids.count} className="text-xs text-muted-foreground">
+        {codePointLength(value.trim())} of {MAX_NOTE_CODE_POINTS} characters
+      </p>
+    </div>
+  );
+}
+
+export function ActorField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="text-sm font-medium">
+        Your name
+      </label>
+      <input
+        id={id}
+        value={value}
+        autoComplete="name"
+        onChange={(event) => onChange(event.target.value)}
+        className="h-9 w-full rounded-md border bg-card px-2 text-sm"
+      />
+      <p className="text-xs text-muted-foreground">Remembered in this browser only.</p>
+    </div>
+  );
+}
+
 export function DecisionPanel({
   briefId,
   payloadHash,
@@ -208,7 +295,6 @@ export function DecisionPanel({
     note: '',
   }));
   const [phase, setPhase] = useState<Phase>({ kind: 'editing' });
-  const ids = { note: useId(), actor: useId(), noteCount: useId() };
 
   const check = chain === undefined ? null : buildDecisionRequest(form, payloadHash, chain);
   const busy = phase.kind === 'sending' || phase.kind === 'checking';
@@ -265,7 +351,6 @@ export function DecisionPanel({
     void submit();
   }
 
-  const noteLength = codePointLength(form.note.trim());
   return (
     <form onSubmit={onSubmit} aria-label="Record a decision" className="space-y-3">
       {refused && (
@@ -275,54 +360,19 @@ export function DecisionPanel({
         </div>
       )}
       <fieldset disabled={refused || busy} className="space-y-3">
-        <fieldset className="flex gap-2">
-          <legend className="sr-only">Decision</legend>
-          {CHOICES.map((choice) => (
-            <label
-              key={choice.value}
-              className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring"
-            >
-              <input
-                type="radio"
-                name={`decision-${briefId}`}
-                value={choice.value}
-                checked={form.decision === choice.value}
-                onChange={() => setForm((current) => ({ ...current, decision: choice.value }))}
-                className="sr-only"
-              />
-              {choice.label}
-            </label>
-          ))}
-        </fieldset>
-        <div className="space-y-1">
-          <label htmlFor={ids.note} className="text-sm font-medium">
-            Note <span className="font-normal text-muted-foreground">(optional)</span>
-          </label>
-          <textarea
-            id={ids.note}
-            rows={3}
-            value={form.note}
-            onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))}
-            aria-describedby={ids.noteCount}
-            className="w-full rounded-md border bg-card px-2 py-1.5 text-sm"
-          />
-          <p id={ids.noteCount} className="text-xs text-muted-foreground">
-            {noteLength} of {MAX_NOTE_CODE_POINTS} characters
-          </p>
-        </div>
-        <div className="space-y-1">
-          <label htmlFor={ids.actor} className="text-sm font-medium">
-            Your name
-          </label>
-          <input
-            id={ids.actor}
-            value={form.actor}
-            autoComplete="name"
-            onChange={(event) => setForm((current) => ({ ...current, actor: event.target.value }))}
-            className="h-9 w-full rounded-md border bg-card px-2 text-sm"
-          />
-          <p className="text-xs text-muted-foreground">Remembered in this browser only.</p>
-        </div>
+        <ChoiceField
+          name={`decision-${briefId}`}
+          value={form.decision}
+          onChange={(decision) => setForm((current) => ({ ...current, decision }))}
+        />
+        <NoteField
+          value={form.note}
+          onChange={(note) => setForm((current) => ({ ...current, note }))}
+        />
+        <ActorField
+          value={form.actor}
+          onChange={(actor) => setForm((current) => ({ ...current, actor }))}
+        />
       </fieldset>
       <p className="text-xs font-medium">{COPY.decisionDisclaimer}</p>
       {touched && check !== null && !check.ok && (

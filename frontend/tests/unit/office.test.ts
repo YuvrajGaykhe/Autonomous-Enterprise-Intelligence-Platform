@@ -117,6 +117,18 @@ describe('the floor plan (§9.1)', () => {
     ]);
   });
 
+  it('opens the War Room to the Brief Studio only', () => {
+    const doors = doorLinks('inner').filter((link) => link.includes('war-room'));
+    expect(doors).toEqual([['brief-studio', 'war-room']]);
+    const north = WALL_LINES.find(
+      (line) => line.axis === 'x' && line.at === 15 && line.from === 16,
+    );
+    expect(north && wallSegments(north)).toEqual([
+      [16, 20 - DOOR_WIDTH / 2],
+      [20 + DOOR_WIDTH / 2, 24],
+    ]);
+  });
+
   it('cuts a door-wide gap for each open door and none for a closed one', () => {
     const inner = WALL_LINES.find((line) => line.kind === 'inner' && line.doors.length === 4);
     const locked = WALL_LINES.find((line) => line.kind === 'locked' && line.doors.length > 0);
@@ -127,8 +139,8 @@ describe('the floor plan (§9.1)', () => {
       [19.5 + DOOR_WIDTH / 2, 28 - DOOR_WIDTH / 2],
       [28 + DOOR_WIDTH / 2, 32],
     ]);
-    expect(locked?.doors).toEqual([20, 28]);
-    expect(locked && wallSegments(locked)).toEqual([[16, 32]]);
+    expect(locked?.doors).toEqual([28]);
+    expect(locked && wallSegments(locked)).toEqual([[24, 32]]);
   });
 
   it('stands the two outer walls behind the camera tall at each yaw', () => {
@@ -247,6 +259,25 @@ describe('the floor plan (§9.1)', () => {
     }
   });
 
+  it('furnishes the War Room for people who disagree and one who decides', () => {
+    const room = FURNITURE.filter((item) => item.room === 'war-room');
+    const table = room.find((item) => item.kind === 'longTable')!;
+    const facesTheTable = (item: (typeof room)[number]) =>
+      Math.sin(item.rotation) * (table.x - item.x) + Math.cos(item.rotation) * (table.z - item.z) >
+      0.5;
+    const positions = room.filter(
+      (item) => item.kind === 'chair' && Math.hypot(item.x - table.x, item.z - table.z) < 1.5,
+    );
+    const decider = room.filter((item) => item.kind === 'executiveChair');
+    expect(positions).toHaveLength(3);
+    expect(decider).toHaveLength(1);
+    const board = room.filter((item) => item.kind === 'positionBoard');
+    expect(board).toHaveLength(1);
+    for (const item of [...positions, ...decider, ...board]) expect(facesTheTable(item)).toBe(true);
+    expect(room.map((item) => item.kind)).toContain('termCalendar');
+    expect(room.map((item) => item.kind)).not.toContain('coveredCrate');
+  });
+
   it('stands every open room’s sign clear of the furniture', () => {
     for (const room of ROOMS.filter((item) => !isLocked(item))) {
       const [x, z] = ROOM_LABEL_POINTS[room.id];
@@ -260,16 +291,18 @@ describe('the floor plan (§9.1)', () => {
   });
 });
 
-describe('the account panel’s own chunk (VS-03 plan §8)', () => {
-  it('stays apart: neither the office nor its world reads an account or its schema', () => {
+describe('the lazily loaded panels’ own chunks (VS-03 and VS-04 plans §8)', () => {
+  it('stay apart: the office and its world read no account, no situation and neither schema', () => {
     const files = ['src/office', 'src/world', 'src/data'].flatMap((folder) =>
       readdirSync(resolve(FRONTEND_ROOT, folder), { recursive: true, encoding: 'utf8' })
         .filter((name) => /\.tsx?$/.test(name))
         .map((name) => `${folder}/${name}`),
     );
-    expect(files).toContain('src/office/useAccountRequest.ts');
+    expect(files).toContain('src/office/usePanelRequest.ts');
     const readers = files.filter((file) =>
-      /api\/(?:schemas\/)?accounts['"]/.test(readFileSync(resolve(FRONTEND_ROOT, file), 'utf8')),
+      /api\/(?:schemas\/)?(?:accounts|situations)['"]/.test(
+        readFileSync(resolve(FRONTEND_ROOT, file), 'utf8'),
+      ),
     );
     expect(readers).toEqual([]);
   });

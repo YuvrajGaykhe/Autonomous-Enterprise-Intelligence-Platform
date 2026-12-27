@@ -6,9 +6,9 @@
  * in the test, never by the frontend's own formatters. The values that the plan's §2 states for
  * the flagship customer are pinned as well.
  *
- * This file runs in the last project (playwright.config.ts). A brief's decision status is on the
- * page, and Classic and life record decisions, so it is compared with what the API states now. The
- * final test assesses 2026-09-19, a date no other spec reads, and nothing runs after it.
+ * This file runs after pipeline (playwright.config.ts). A brief's decision status is on the page,
+ * and Classic and life record decisions, so it is compared with what the API states now. The final
+ * test assesses 2026-09-19, a date no other spec reads.
  */
 
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
@@ -754,13 +754,13 @@ test.describe("the page equals the API's own answer (§2, §9 items 2 and 3)", (
 });
 
 test.describe('in the office (§8)', () => {
-  test('Account 360 is open, and the War Room and the Copilot Desk stay locked', async ({
+  test('Account 360 and the War Room are open, and the Copilot Desk stays locked', async ({
     page,
   }) => {
     await openOffice(page);
     const room = (id: string) => page.locator(`[data-room="${id}"]`);
     await expect(room('account-360')).toHaveText('Account 360');
-    await expect(room('war-room')).toContainText(fill(COPY.lockedRoom, { n: 4 }));
+    await expect(room('war-room')).toHaveText('War Room');
     await expect(room('copilot-desk')).toContainText(fill(COPY.lockedRoom, { n: 5 }));
   });
 
@@ -810,13 +810,15 @@ test.describe('the welcome (spec §9.13)', () => {
   const close = (page: Page) =>
     welcome(page).getByRole('button', { name: 'Close the welcome' }).click();
 
-  test('a new browser meets both new agents in turn, and each once', async ({ page }) => {
+  test('a new browser meets every new agent in turn, and each once', async ({ page }) => {
     await openOffice(page);
     await expect(welcome(page)).toContainText(`${COPY.newHire} PIPELINE_AGENT`);
     await close(page);
     await expect(welcome(page)).toContainText(`${COPY.newHire} ACCOUNT_AGENT`);
     await expect(page.locator('[data-bubble="welcome"]')).toHaveText(COPY.newHire);
     await expectAccessible(page);
+    await close(page);
+    await expect(welcome(page)).toContainText(`${COPY.newHire} FINANCE_AGENT`);
     await close(page);
     await expect(page.getByText(COPY.newHire)).toHaveCount(0);
 
@@ -825,8 +827,10 @@ test.describe('the welcome (spec §9.13)', () => {
     await expect(page.getByText(COPY.newHire)).toHaveCount(0);
   });
 
-  test('a browser that has met PIPELINE_AGENT meets ACCOUNT_AGENT alone', async ({ page }) => {
-    await meet(page, ['pipeline']);
+  test('a browser that has met every new agent but ACCOUNT_AGENT meets it alone', async ({
+    page,
+  }) => {
+    await meet(page, ['pipeline', 'finance']);
     await openOffice(page);
     await expect(welcome(page)).toContainText(`${COPY.newHire} ACCOUNT_AGENT`);
     await close(page);
@@ -907,7 +911,7 @@ test.describe('without a normal answer (§8)', () => {
     await expectCustomer(page.getByRole('main'), MERIDIAN);
   });
 
-  // This test writes: it assesses 2026-09-19. Keep it last in the last project.
+  // This test writes: it assesses 2026-09-19. Keep it last in this file.
   test('a date without an assessment says so, and a run from the panel brings the band', async ({
     page,
     request,

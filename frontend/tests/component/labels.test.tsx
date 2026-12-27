@@ -51,7 +51,6 @@ describe('the labels (§9.3)', () => {
       }
     }
     expect(screen.getAllByText(/^Opens with/).map((line) => line.textContent)).toEqual([
-      'Opens with VS-04',
       'Opens with VS-05',
     ]);
   });
@@ -59,6 +58,7 @@ describe('the labels (§9.3)', () => {
   it.each([
     ['Pipeline Room', 'pipeline-room'],
     ['Account 360', 'account-360'],
+    ['War Room', 'war-room'],
   ])('signs %s as an open room: its name only, and no lock', (name, id) => {
     const { container } = renderLabels();
 
@@ -66,8 +66,8 @@ describe('the labels (§9.3)', () => {
     expect(sign.textContent).toBe(name);
     expect(within(sign).queryByText(/Opens with/)).toBeNull();
     expect(sign.querySelector('svg')).toBeNull();
-    // The War Room and the Copilot Desk keep theirs.
-    expect(container.querySelectorAll('[data-room] svg')).toHaveLength(2);
+    // The Copilot Desk keeps its own.
+    expect(container.querySelectorAll('[data-room] svg')).toHaveLength(1);
   });
 
   it('tags every agent with its bulb glyph, and opens its panel or the inbox on a click', async () => {

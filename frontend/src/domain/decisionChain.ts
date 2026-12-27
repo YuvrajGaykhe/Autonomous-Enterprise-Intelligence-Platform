@@ -2,12 +2,14 @@
  * The decision chain and the decision request (spec §7.5; DERIVED from `app/decisions/approval.py`
  * and `DecisionRequest` in `app/api/v1/schemas.py`).
  *
- * The chain is `GET …/decisions` `items`, first to head. A new decision supersedes the head, or
- * nothing when the chain is empty. The actor is 1–255 characters and the note at most 2000, both
- * counted as Python counts them: in code points.
+ * The API keeps one kind of history for a brief and for a situation (VS-04), so the chain and the
+ * form's checks serve both. A brief's chain is `GET …/decisions` `items`, first to head. A new
+ * decision supersedes the head, or nothing when the chain is empty. The actor is 1–255 characters
+ * and the note at most 2000, both counted as Python counts them: in code points.
  */
 
 import type { DecisionRequest, DecisionResponse } from '@/api/schemas/risk';
+import type { SituationDecision } from '@/api/schemas/situations';
 
 export const MAX_ACTOR_CODE_POINTS = 255;
 export const MAX_NOTE_CODE_POINTS = 2000;
@@ -25,8 +27,14 @@ export function codePointLength(text: string): number {
   return Array.from(text).length;
 }
 
-export interface ChainEntry {
-  decision: DecisionResponse;
+/** What a chain needs of a decision. A situation's decision also states what it approved. */
+export type ChainedDecision = Pick<
+  DecisionResponse,
+  'id' | 'actor' | 'decision' | 'note' | 'decided_at' | 'payload_hash' | 'supersedes_id'
+> & { approved_action?: SituationDecision['approved_action'] };
+
+export interface ChainEntry<T extends ChainedDecision = DecisionResponse> {
+  decision: T;
   ordinal: number;
   mark: string;
   /** The entry this one superseded, when it is in the chain. */
@@ -34,7 +42,7 @@ export interface ChainEntry {
 }
 
 /** The chain as numbered entries, first to head. */
-export function chainEntries(items: readonly DecisionResponse[]): ChainEntry[] {
+export function chainEntries<T extends ChainedDecision>(items: readonly T[]): ChainEntry<T>[] {
   const marks = new Map(items.map((item, index) => [item.id, ordinalMark(index + 1)]));
   return items.map((decision, index) => {
     const supersededMark =
@@ -52,7 +60,7 @@ export function chainEntries(items: readonly DecisionResponse[]): ChainEntry[] {
 }
 
 /** The head: the chain's last decision, or null for an empty chain. */
-export function chainHead(items: readonly DecisionResponse[]): DecisionResponse | null {
+export function chainHead<T extends ChainedDecision>(items: readonly T[]): T | null {
   return items.at(-1) ?? null;
 }
 
@@ -64,12 +72,12 @@ export interface DecisionForm {
 
 export type FormCheck = { ok: true; request: DecisionRequest } | { ok: false; problems: string[] };
 
-/** The request the form states, or what stops it from being sent. */
-export function buildDecisionRequest(
-  form: DecisionForm,
-  payloadHash: string,
-  chain: readonly DecisionResponse[],
-): FormCheck {
+/** The name and note as they would be sent, and what the form still lacks. */
+export function checkDecisionForm(form: DecisionForm): {
+  actor: string;
+  note: string | null;
+  problems: string[];
+} {
   const actor = form.actor.trim();
   const note = form.note.trim();
   const problems: string[] = [];
@@ -81,13 +89,23 @@ export function buildDecisionRequest(
   if (codePointLength(note) > MAX_NOTE_CODE_POINTS) {
     problems.push(`The note is longer than ${MAX_NOTE_CODE_POINTS} characters.`);
   }
+  return { actor, note: note === '' ? null : note, problems };
+}
+
+/** The request the form states, or what stops it from being sent. */
+export function buildDecisionRequest(
+  form: DecisionForm,
+  payloadHash: string,
+  chain: readonly DecisionResponse[],
+): FormCheck {
+  const { actor, note, problems } = checkDecisionForm(form);
   if (form.decision === null || problems.length > 0) return { ok: false, problems };
   return {
     ok: true,
     request: {
       actor,
       decision: form.decision,
-      note: note === '' ? null : note,
+      note,
       payload_hash: payloadHash,
       supersedes_id: chainHead(chain)?.id ?? null,
     },

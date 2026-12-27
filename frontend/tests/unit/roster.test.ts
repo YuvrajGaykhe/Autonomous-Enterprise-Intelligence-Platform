@@ -42,6 +42,7 @@ describe('the roster (§9.2)', () => {
       'BRIEF_WRITER',
       'PIPELINE_AGENT',
       'ACCOUNT_AGENT',
+      'FINANCE_AGENT',
       'CEO',
     ]);
     expect(roster.map((agent) => agent.id)).toEqual([
@@ -57,6 +58,7 @@ describe('the roster (§9.2)', () => {
       'brief-writer',
       'pipeline',
       'account',
+      'finance',
       'ceo',
     ]);
   });
@@ -92,10 +94,9 @@ describe('the roster (§9.2)', () => {
     ]);
   });
 
-  it('opens the eight VS-01 rooms, VS-02’s and VS-03’s, and locks VS-04’s and VS-05’s (D-F-4)', () => {
-    expect(ROOMS.filter((room) => !isLocked(room))).toHaveLength(10);
+  it('opens the eight VS-01 rooms and VS-02’s to VS-04’s, and locks VS-05’s (D-F-4)', () => {
+    expect(ROOMS.filter((room) => !isLocked(room))).toHaveLength(11);
     expect(ROOMS.filter(isLocked).map((room) => [room.name, room.opensWith])).toEqual([
-      ['War Room', 4],
       ['Copilot Desk', 5],
     ]);
     const rooms = new Set(ROOMS.map((room) => room.id));
@@ -104,6 +105,7 @@ describe('the roster (§9.2)', () => {
     expect(FIXED_AGENTS.some((agent) => locked.has(agent.room))).toBe(false);
     expect(agentById(FIXED_AGENTS, 'pipeline')?.room).toBe('pipeline-room');
     expect(agentById(FIXED_AGENTS, 'account')?.room).toBe('account-360');
+    expect(agentById(FIXED_AGENTS, 'finance')?.room).toBe('war-room');
   });
 });
 

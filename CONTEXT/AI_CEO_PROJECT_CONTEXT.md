@@ -43,8 +43,8 @@ Human Sign-off + Action   ← Layer 5 (in part: sign-off is recorded, nothing ac
 end-to-end **vertical slices** rather than as horizontal layer phases — see
 `CONTEXT/AI_CEO_POST_LAYER1_STRATEGY.md` for the rationale, the data-feasibility verdict and
 the full slice roadmap, and `CONTEXT/VS01_IMPLEMENTATION_PLAN.md` for the first slice. The
-five-stage diagram above remains the destination; slices are how it is reached. VS-01, VS-02
-and VS-03 are complete (Sections 19 to 21); VS-04 has not started. "In part" marks what these
+five-stage diagram above remains the destination; slices are how it is reached. VS-01 to
+VS-04 are complete (Sections 19 to 22); VS-05 has not started. "In part" marks what these
 slices have built. It is all deterministic: there is no graph database, language model or executor.
 
 ---
@@ -332,9 +332,9 @@ Layer 1 itself remains frozen. The slices add their own packages, configuration,
 They extend four shared modules, by addition only (the error codes, the router, the response schemas
 and the model registry), and change no canonical table, existing migration or dataset row.
 
-**M0 (Layer 2 pre-flight) completed 2026-09-19** — see Section 18. **VS-01, VS-02 and VS-03 are
-complete** — see Sections 19, 20 and 21; §21.4 lists what is still open. The next slice is VS-04,
-which has not started. Each slice's plan in `CONTEXT/` records its milestones, and it is the single
+**M0 (Layer 2 pre-flight) completed 2026-09-19** — see Section 18. **VS-01 to VS-04 are
+complete** — see Sections 19 to 22; §22.4 lists what is still open. VS-04 is on its own branch and
+not yet merged to `main`. The next slice is VS-05, which has not started. Each slice's plan in `CONTEXT/` records its milestones, and it is the single
 authority for which milestone is done — this section does not restate it.
 
 ---
@@ -520,7 +520,7 @@ identity. The D1–D2, E1–E2, F1–F2, G1–G2 and H1–H5 regression groups a
 
 ---
 
-## 17. Post-Layer-1 Strategy (VS-01 to VS-03 COMPLETE; VS-04 onward not started)
+## 17. Post-Layer-1 Strategy (VS-01 to VS-04 COMPLETE; VS-05 onward not started)
 
 **Decided 2026-09-18** after a repository and dataset audit, a strategy grilling, a second
 grilling of VS-01, and a third adversarial review that rebuilt the VS-01 plan as v2. The full
@@ -529,10 +529,11 @@ bindings that apply to all future work.
 
 | Document | Contents | Status |
 |---|---|---|
-| `CONTEXT/AI_CEO_POST_LAYER1_STRATEGY.md` | Vertical-slice rationale; measured Layer 1 capability; data-feasibility verdict; graph / RAG / ML / agent / governance strategy; VS-01–VS-08 roadmap; deferred-infrastructure triggers; future data requirements; grilling record | PLANNED / PROPOSED from VS-04 onward. Its labels for VS-01 to VS-03 were last updated on 2026-09-21 and are out of date; see Sections 19 to 21 |
+| `CONTEXT/AI_CEO_POST_LAYER1_STRATEGY.md` | Vertical-slice rationale; measured Layer 1 capability; data-feasibility verdict; graph / RAG / ML / agent / governance strategy; VS-01–VS-08 roadmap; deferred-infrastructure triggers; future data requirements; grilling record | PLANNED / PROPOSED from VS-05 onward. Its labels for VS-01 to VS-04 were last updated on 2026-09-21 and are out of date; see Sections 19 to 22 |
 | `CONTEXT/VS01_IMPLEMENTATION_PLAN.md` | **v2.14.** Section 0 records the sixteen defects the adversarial review found, and §0.1–§0.8 the M2/M4 boundary, the M3 closure and the decisions for M4 to M9; specification A1–A31; milestones M1–M9 with objective, before/change/after, tests, acceptance and non-goals | COMPLETE — see Section 19 |
 | `CONTEXT/VS02_IMPLEMENTATION_PLAN.md` | **v2.2.** Section 0 records the takeover audit, the owner's decisions, the mutation audit and the closure; Part A the specification; Part B the governance and milestones M0–M5; the appendices the expected figures | COMPLETE — see Section 20 |
 | `CONTEXT/VS03_IMPLEMENTATION_PLAN.md` | **v1.** What the page shows and its honesty rules; milestones M1–M4 with their records; the completion criteria (§9); the owner's decisions D1–D4; the account contract (Appendix A) | COMPLETE — see Section 21 |
+| `CONTEXT/VS04_IMPLEMENTATION_PLAN.md` | **v1.** What the CEO sees and the honesty rules; how a disagreement is settled; milestones M1–M4 with their records (§7); the completion criteria (§9); the owner's decisions D1–D6; the contract (Appendix A) | COMPLETE — see Section 22 |
 | `CONTEXT/M0_BASELINE_REPORT.md` | The measured Layer 2 pre-flight baseline and findings F1–F8 | COMPLETE — see Section 18 |
 | `CONTEXT/M0_CLOSURE_REPORT.md` | F1 root cause, the F2 fingerprint decision, F3–F9 verification, corrections and M1 entry conditions | COMPLETE — see Section 18 |
 
@@ -540,7 +541,7 @@ bindings that apply to all future work.
 
 VS-01 Customer Risk & Executive Escalation (**complete**) → VS-02 Revenue & Pipeline Intelligence
 (**complete**; introduced FX normalization) → VS-03 Executive Account 360 (**complete**) → VS-04
-Cross-Functional CEO Decision (**next**, not started) → VS-05 Enterprise Copilot. Then,
+Cross-Functional CEO Decision (**complete**) → VS-05 Enterprise Copilot (**next**, not started). Then,
 **FUTURE / CONDITIONAL**: VS-06 Longitudinal Analytical Projection → VS-07 Churn Modelling →
 VS-08 Revenue Forecasting.
 
@@ -596,9 +597,9 @@ Established by reading the code and data on 2026-09-18, not by reading earlier d
    is acceptable is a decision for the project guide and should be raised early.
 2. **Frontend scope** — decided on 2026-09-28, when the owner approved a React frontend before
    VS-05. AI CEO HQ (`CONTEXT/FRONTEND_SPECIFICATION.md`) has closed phases F0–F6 and has screens for
-   VS-01, VS-02 and VS-03. The copilot interface that the proposal promises is not built; it belongs
+   VS-01 to VS-04. The copilot interface that the proposal promises is not built; it belongs
    to VS-05. Phase F7 (industry-readiness) has not started and needs its own backend milestones first.
-3. **Language-model provider** for VS-04/VS-05 — deferred by design.
+3. **Language-model provider** for VS-05 — deferred by design. VS-04 uses none (its plan's D5).
 4. **Authentication timing** — not needed for VS-01–VS-05, required before any executor.
 
 ### 17.5 VS-01 v2 — what the adversarial review changed

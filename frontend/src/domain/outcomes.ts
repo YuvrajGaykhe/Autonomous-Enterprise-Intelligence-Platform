@@ -5,9 +5,12 @@
  * Every POST owns one transaction and rolls back on failure, so an API error means nothing was
  * written. Only a request that never produced an API answer has an unknown outcome, and the page
  * re-reads before it offers a retry. No POST is ever retried automatically.
+ *
+ * A brief's decision and a situation's (VS-04) fail in the same ways. Each has its own words.
  */
 
 import { ApiError, NetworkError, isApiFailure, type ApiFailure } from '@/api/client';
+import { COPY } from '@/copy';
 
 /** The fixed messages of §7.6's table. */
 export const OUTCOME_MESSAGES = {
@@ -22,6 +25,23 @@ export const OUTCOME_MESSAGES = {
     "The policy has no rule for {customer}'s conflict over {object} at {date}, so nothing was written and another date is needed.",
   nothingWritten: 'Nothing was written.',
   invalid: 'The API refused the request as invalid. Nothing was written.',
+} as const;
+
+/** What the War Room says of a decision on a situation (VS-04 plan §8). None speaks of a brief. */
+export const SITUATION_MESSAGES = {
+  noDecisions: 'No decisions recorded for this situation yet.',
+  staleHead: 'Someone recorded a decision on this situation meanwhile.',
+  changed: 'This situation changed since it was shown. Nothing was recorded.',
+  choiceCleared: 'The situation changed, so your choice was cleared. Your note is kept.',
+  gone: 'No two functions disagree on this deal at this date any more. Nothing was written.',
+  payloadMismatch:
+    'The stored copy of this situation no longer matches its hash, so decisions on it are refused.',
+  unreadable: "The API's answer could not be read, so the result is unknown.",
+  recorded: 'It was recorded. The history includes it.',
+  notRecorded: 'It was not recorded, so you can send it again.',
+  cannotTell:
+    'The situation changed before the result could be checked, so this page cannot tell whether your decision was recorded.',
+  checkFailed: 'The check did not succeed, so the result is still unknown.',
 } as const;
 
 const STALE_HEAD_REASONS = new Set([
@@ -111,6 +131,37 @@ export function classifyWriteFailure(error: unknown): WriteFailure {
   if (failure instanceof ApiError) return classifyApiError(failure);
   if (failure instanceof NetworkError) return { kind: 'unknown', error: failure };
   return { kind: 'unreadable', error: failure };
+}
+
+/** What a failed decision on a situation means, in the situation's words. */
+export function situationFailureMessage(failure: WriteFailure): string {
+  switch (failure.kind) {
+    case 'stale-head':
+      return SITUATION_MESSAGES.staleHead;
+    case 'defect':
+      return OUTCOME_MESSAGES.defect;
+    case 'brief-changed':
+      return SITUATION_MESSAGES.changed;
+    case 'payload-mismatch':
+      return SITUATION_MESSAGES.payloadMismatch;
+    // A refused action names its reason and no field: the page sent one that does not fit.
+    case 'invalid':
+      return failure.fields.length === 0 ? OUTCOME_MESSAGES.defect : OUTCOME_MESSAGES.invalid;
+    // A 404 of any other code, such as an API without this route, says nothing about the deal.
+    case 'not-found':
+      return failure.error.code === 'SITUATION_NOT_FOUND'
+        ? SITUATION_MESSAGES.gone
+        : OUTCOME_MESSAGES.nothingWritten;
+    case 'unknown':
+      return COPY.unknownOutcome;
+    case 'unreadable':
+      return SITUATION_MESSAGES.unreadable;
+    // The last two are refusals of an assessment, which this route cannot answer.
+    case 'nothing-written':
+    case 'scope-unresolved':
+    case 'conflict-unresolved':
+      return OUTCOME_MESSAGES.nothingWritten;
+  }
 }
 
 /** The request id to show with a failure, when one arrived. */
