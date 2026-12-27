@@ -1115,3 +1115,69 @@ The full record is the plan's §7.3 and §7.4.
     were exactly 63 characters long (the plan's §7.3).
 - **Limitations.** The plan's Appendix A5 and the README's VS-03 section list them.
 - **Next.** VS-04 has not started.
+
+---
+
+## 22. Phase Record — VS-04 (Cross-Functional CEO Decision)
+
+**Scope.** VS-04 is the fourth Layer 2 vertical slice. It answers what the organization should do when
+functions disagree about the same deal, for one source system at one date:
+
+- Finance joins Support and Sales, with one position: renew the contract before pursuing a deal that is
+  expected to close after the last day on which the customer can give notice;
+- a **situation** is an open deal on which two or more of them want different next steps. It keeps every
+  position with its citations, the overruled ones too, and names the rule that settles it;
+- where no rule settles it, it says so and names the condition that does not hold. Nothing is
+  recommended, and the CEO chooses;
+- the CEO approves or rejects, and the decision is bound to the hash of what was shown.
+
+It ends at two routes, `GET /api/v1/situations` and `POST /api/v1/situations/decisions`, and at the screen
+that uses them: the War Room, with `FINANCE_AGENT`. It adds two append-only tables, `situations` and
+`situation_decisions`, by one migration, `5d39d5ba6828`, and uses no language model or prompt.
+
+`CONTEXT/VS04_IMPLEMENTATION_PLAN.md` is the authoritative specification and record.
+
+### 22.1 Milestones
+
+| Milestone | Commits | What it adds | Tests at its gate (unit / contract / integration / e2e) |
+|---|---|---|---|
+| M1 | `0f1a9ab` | Finance, the rules file, settling, and `app/situations/` | 11811 (9630 / 185 / 1806 / 190) |
+| M2 | `d5b26fe`, `c308ade` | The two tables, `decide` and the two routes | 12039 (9728 / 185 / 1936 / 190) |
+| M3 | `1c84f1e` | `make verify-vs04`, the end-to-end scenario, the mutation audit and the tests it asked for, the README section | 12261 (9850 / 185 / 1972 / 254) |
+| M4 | `e1c6b53`, `e83a64c`, `8e729e8` | Two preparations of the frontend; then the screen: the room, the agent and the War Room panel | 12261 (9850 / 185 / 1972 / 254); frontend: 1083 unit and component, 160 browser |
+
+The plan is `6716f76`. `4cb16ad` and `4e802a7` record the API's answers again for the frontend's tests.
+
+### 22.2 Acceptance result — the run of record
+
+One run of `make verify-vs04` on 2026-12-27, on `8e729e8`. It exited 0: 14 passed, 0 failed, 1 skipped, with
+the report that the README's VS-04 section shows. The skipped check is the full test suite, which was run by itself on
+the same tree: 12261 passed, 0 failed, 0 skipped; `app/` coverage 100% over 10075 statements; ruff 69; mypy 9;
+secret scan 0; head `5d39d5ba6828`.
+
+The screen is proved by the browser tests: 160 passed, 0 failed, 0 skipped, with no serious
+accessibility finding. They include `frontend/tests/e2e/war-room.spec.ts`, which proves item 9 of the
+plan's §9.
+
+### 22.3 Mutation result
+
+780 faults were planted in the backend in M3's audit: 643 were caught before it, 115 by the tests it added, 15 change
+nothing, and 7 were left on purpose. None exposed a defect. The full record is the plan's §7.5, and M4's own is §7.6.
+
+### 22.4 Closure state
+
+- **VS-04 is COMPLETE.** All nine items of the plan's §9 hold. The owner reviews it before any merge.
+- **The earlier slices are unharmed.** Their acceptance commands pass inside V4.14, and VS-01's three payload
+  hashes are unchanged.
+- **Where the evidence was measured.** In a Linux cloud container, as in §20.4. The Docker image was not
+  rebuilt, and `make verify-layer1` was not run.
+- **Open.**
+  - VS-04 is on `claude/relaxed-knuth-8ft6ld`, not merged to `main` and not deployed. Every push to `main`
+    publishes the site, and the live database must have the two new tables **before** that. Adding them needs the
+    database's own credential, which only the owner has.
+  - Once a database is upgraded, an older checkout cannot run migration commands on it.
+  - The ten macOS reference screenshots and the office's frame rate, on the owner's Mac.
+  - The CEO inbox's form can, by its code, let Retry replace a decision that was recorded late (the plan's §7.6). It is
+    VS-01's screen, and it awaits the owner's word.
+- **Limitations.** The plan's §11 and the README's VS-04 section list them.
+- **Next.** VS-05 has not started.
