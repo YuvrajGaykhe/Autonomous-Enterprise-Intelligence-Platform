@@ -1177,7 +1177,5 @@ nothing, and 7 were left on purpose. None exposed a defect. The full record is t
     database's own credential, which only the owner has.
   - Once a database is upgraded, an older checkout cannot run migration commands on it.
   - The ten macOS reference screenshots and the office's frame rate, on the owner's Mac.
-  - The CEO inbox's form can, by its code, let Retry replace a decision that was recorded late (the plan's §7.6). It is
-    VS-01's screen, and it awaits the owner's word.
 - **Limitations.** The plan's §11 and the README's VS-04 section list them.
 - **Next.** VS-05 has not started.

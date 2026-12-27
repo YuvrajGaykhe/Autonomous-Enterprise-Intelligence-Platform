@@ -4,13 +4,14 @@
  *
  * The request supersedes the chain's head. A refusal keeps the chosen decision and the typed note.
  * A request that never produced an answer has an unknown outcome: the page re-reads the chain and
- * offers a retry only when the decision is not in it (R-F-7). Nothing is retried automatically.
+ * offers a retry only when the decision is not in it (R-F-7). The API may still finish such a request
+ * later, so every later chain is searched for it too. Nothing is retried automatically.
  * A recorded decision lands its stamp on the office's CEO desk (§9.5).
  */
 
 import { useQueryClient } from '@tanstack/react-query';
 import { RotateCw, Stamp } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link, type To } from 'react-router';
 
 import { invalidateAfterDecision, queryKeys } from '@/api/queries';
@@ -42,10 +43,21 @@ type Phase =
   | { kind: 'editing' }
   | { kind: 'sending' }
   | { kind: 'recorded'; decision: DecisionResponse }
-  | { kind: 'failed'; failure: WriteFailure }
+  | { kind: 'failed'; failure: WriteFailure; sent: DecisionRequest }
   | { kind: 'checking' }
-  | { kind: 'checked'; landed: boolean; moved: boolean }
+  /** `late`: a chain read after the check held the decision. */
+  | { kind: 'checked'; landed: true; late: DecisionChoice | null }
+  | { kind: 'checked'; landed: false; moved: boolean; sent: DecisionRequest }
   | { kind: 'check-failed'; error: unknown; sent: DecisionRequest };
+
+/**
+ * The request of `phase` that a chain on the page may still turn out to hold: one whose answer was
+ * lost, or one that was refused because the lost one before it had been recorded meanwhile.
+ */
+function unsettled(phase: Phase): DecisionRequest | null {
+  if (phase.kind === 'checked') return phase.landed ? null : phase.sent;
+  return phase.kind === 'failed' && phase.failure.kind === 'stale-head' ? phase.sent : null;
+}
 
 export function RequestId({ id }: { id: string | null }) {
   return <span className="font-mono text-xs text-muted-foreground">request {id ?? 'none'}</span>;
@@ -302,6 +314,33 @@ export function DecisionPanel({
   // counts as the user having started this form.
   const touched = form.decision !== null || form.note !== '';
 
+  const lost = unsettled(phase);
+  if (chain !== undefined && lost !== null) {
+    if (decisionLanded(chain, lost) !== null) {
+      setPhase({ kind: 'checked', landed: true, late: lost.decision });
+      // A note that was changed since then is kept: it was never sent.
+      setForm((current) => ({
+        ...current,
+        decision: null,
+        note: current.note.trim() === (lost.note ?? '') ? '' : current.note,
+      }));
+    } else if (
+      phase.kind === 'checked' &&
+      !phase.landed &&
+      !phase.moved &&
+      (chainHead(chain)?.id ?? null) !== lost.supersedes_id
+    ) {
+      // Somebody else's decision arrived after the check: say so before a retry supersedes it.
+      setPhase({ ...phase, moved: true });
+    }
+  }
+  const late = phase.kind === 'checked' && phase.landed ? phase.late : null;
+  useEffect(() => {
+    if (late === null) return;
+    stampDecision(late);
+    void invalidateAfterDecision(client, briefId);
+  }, [late, stampDecision, client, briefId]);
+
   async function recheck(sent: DecisionRequest) {
     setPhase({ kind: 'checking' });
     try {
@@ -309,7 +348,9 @@ export function DecisionPanel({
       const landed = decisionLanded(reread, sent) !== null;
       if (landed) stampDecision(sent.decision);
       const moved = !landed && (chainHead(reread)?.id ?? null) !== sent.supersedes_id;
-      setPhase({ kind: 'checked', landed, moved });
+      setPhase(
+        landed ? { kind: 'checked', landed, late: null } : { kind: 'checked', landed, moved, sent },
+      );
       if (landed) setForm((current) => ({ ...current, decision: null, note: '' }));
       await invalidateAfterDecision(client, briefId);
     } catch (error) {
@@ -335,7 +376,7 @@ export function DecisionPanel({
         await recheck(sent);
         return;
       }
-      setPhase({ kind: 'failed', failure });
+      setPhase({ kind: 'failed', failure, sent });
       if (failure.kind === 'payload-mismatch') refuseBrief(briefId, failureRequestId(failure));
       if (failure.kind === 'stale-head' || failure.kind === 'defect') {
         await invalidateAfterDecision(client, briefId);

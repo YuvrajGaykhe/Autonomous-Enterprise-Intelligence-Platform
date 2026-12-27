@@ -9,10 +9,12 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
+import { queryKeys } from '@/api/queries';
 import type { DecisionResponse } from '@/api/schemas/risk';
 import { COPY } from '@/copy';
 import { OUTCOME_MESSAGES } from '@/domain/outcomes';
 import { STORAGE_KEYS } from '@/lib/storage';
+import { useDirector } from '@/state/director';
 import { useSession } from '@/state/session';
 
 import {
@@ -35,6 +37,7 @@ import { server } from '../support/server';
 const recorded = (recordedChain().body as { items: DecisionResponse[] }).items;
 const [firstDecision] = recorded as [DecisionResponse];
 const payloadHash = briefBodies()[0]?.payload_hash ?? '';
+const LATE_ID = '11111111-1111-4111-8111-111111111111';
 
 interface Harness {
   sent: Record<string, unknown>[];
@@ -78,12 +81,14 @@ function serve(answers: (() => Response | Promise<Response>)[], chain: DecisionR
 
 const recordedAnswer = (exchange: RecordedExchange) => () => answer(exchange, 'rid-post');
 
-async function openForm() {
-  renderRoute(`/classic/briefs/${briefId(0)}?as_of=2026-09-18`);
+async function openPage() {
+  const { client } = renderRoute(`/classic/briefs/${briefId(0)}?as_of=2026-09-18`);
   const form = await screen.findByRole('form', { name: 'Record a decision' });
   await screen.findByRole('region', { name: 'Decision chain' });
-  return form;
+  return { form, client };
 }
+
+const openForm = async () => (await openPage()).form;
 
 async function fill(form: HTMLElement, choice: 'Approve' | 'Reject', note: string, name = 'Owner') {
   await userEvent.click(within(form).getByRole('radio', { name: choice }));
@@ -429,6 +434,84 @@ describe('an unknown outcome is re-read first (R-F-7)', () => {
 
     expect(await within(form).findByText(OUTCOME_MESSAGES.staleHead)).toBeInTheDocument();
     expect(within(form).getByLabelText(/^Note/)).toHaveValue('mine');
+  });
+
+  describe('the lost request is recorded after the check', () => {
+    const approval = recordedApproval().body as DecisionResponse;
+    const mine: DecisionResponse = { ...approval, id: LATE_ID, actor: 'Owner', note: 'mine' };
+    const notRecorded = 'It was not recorded, so you can send it again.';
+    const recordedAfterAll = 'It was recorded. The chain below includes it.';
+
+    it('a later chain shows it: the form says so and offers no retry', async () => {
+      const harness = serve([drop]);
+      const { form, client } = await openPage();
+      await fill(form, 'Approve', 'mine');
+      await submit(form);
+      await within(form).findByText(notRecorded);
+      const { stamp } = useDirector.getState();
+
+      harness.chain.push(mine);
+      await client.invalidateQueries({ queryKey: queryKeys.decisions(briefId(0)) });
+
+      expect(await within(form).findByText(recordedAfterAll)).toBeInTheDocument();
+      expect(within(form).queryByText(notRecorded)).toBeNull();
+      expect(within(form).queryByRole('button', { name: 'Retry' })).toBeNull();
+      expect(within(form).getByRole('button', { name: 'Record decision' })).toBeDisabled();
+      expect(within(form).getByLabelText(/^Note/)).toHaveValue('');
+      expect(harness.sent).toHaveLength(1);
+      expect(useDirector.getState().stamp).not.toEqual(stamp);
+    });
+
+    it('a note changed since then is kept, for a decision of its own', async () => {
+      const harness = serve([drop]);
+      const { form, client } = await openPage();
+      await fill(form, 'Approve', 'mine');
+      await submit(form);
+      await within(form).findByText(notRecorded);
+      await userEvent.type(within(form).getByLabelText(/^Note/), ' and more');
+
+      harness.chain.push(mine);
+      await client.invalidateQueries({ queryKey: queryKeys.decisions(briefId(0)) });
+
+      await within(form).findByText(recordedAfterAll);
+      expect(within(form).getByLabelText(/^Note/)).toHaveValue('mine and more');
+      expect(within(form).getByRole('radio', { name: 'Approve' })).not.toBeChecked();
+    });
+
+    it('just before the retry: the refusal blames nobody else', async () => {
+      const harness = serve([
+        drop,
+        () => {
+          harness.chain.push(mine);
+          return answer(recordedRefusal('SUPERSEDES_REQUIRED'), 'rid-late');
+        },
+      ]);
+      const form = await openForm();
+      await fill(form, 'Approve', 'mine');
+      await submit(form);
+      await userEvent.click(await within(form).findByRole('button', { name: 'Retry' }));
+
+      expect(await within(form).findByText(recordedAfterAll)).toBeInTheDocument();
+      expect(within(form).queryByText(OUTCOME_MESSAGES.staleHead)).toBeNull();
+      expect(harness.sent).toHaveLength(2);
+    });
+
+    it("somebody else's arrives instead: it says so before the retry that supersedes it", async () => {
+      const harness = serve([drop, recordedAnswer(recordedApproval())]);
+      const { form, client } = await openPage();
+      await fill(form, 'Reject', 'mine');
+      await submit(form);
+      await within(form).findByText(notRecorded);
+
+      harness.chain.push(firstDecision);
+      await client.invalidateQueries({ queryKey: queryKeys.decisions(briefId(0)) });
+
+      expect(await within(form).findByText(OUTCOME_MESSAGES.staleHead)).toBeInTheDocument();
+      expect(within(form).queryByText(notRecorded)).toBeNull();
+      await userEvent.click(within(form).getByRole('button', { name: 'Retry' }));
+      await within(form).findByText(/^Recorded:/);
+      expect(harness.sent.at(-1)).toMatchObject({ note: 'mine', supersedes_id: firstDecision.id });
+    });
   });
 
   it('shows the unknown-outcome message while it re-reads, and Check again when that fails', async () => {

@@ -339,9 +339,8 @@ The first of two waves. The second half is in §7.4.
 - **Review:** each of the four tasks was reviewed by a second author, who planted faults in copies: 30 in the data
   layer, 40 in the room, 71 in the panel and 30 for the browser tests. Two were left uncaught, and neither changes
   anything a reader can see.
-- **Known and left alone:** the CEO inbox's form for a brief is built as the War Room's was before the first fix above. By
-  its code, its Retry can also replace a decision that was recorded late. It belongs to VS-01's screen and awaits the
-  owner's word.
+- **The CEO inbox's form for a brief had the first of these faults too.** It belongs to VS-01's screen, so it was fixed
+  apart from M4, on the owner's word, on 2026-12-27 (`CONTEXT/FRONTEND_SPECIFICATION.md` §19 "The CEO inbox's Retry").
 - **Gate:** type, lint and format checks clean; 1,083 unit, component and contract tests pass, with `src/api` and
   `src/domain` at their 100% limit; all 160 browser tests pass, 35 of them this screen's, without the picture
   comparison; no serious or critical accessibility finding; first load 213.1 of 250 KB. The backend's code did not

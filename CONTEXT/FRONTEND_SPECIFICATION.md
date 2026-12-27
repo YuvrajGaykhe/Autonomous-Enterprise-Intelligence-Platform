@@ -2384,6 +2384,28 @@ also still open.
 **Next:** nothing in the frontend after M4. Merging and deployment each need the owner's go. Deployment also needs the
 two new tables in the live database first (plan §11).
 
+### The CEO inbox's Retry: 2026-12-27
+
+**The authority.** On 2026-12-27 the owner asked for this fix. It was found while the War Room was reviewed, and it
+changes only the decision form of a brief.
+
+**The fault.** A decision's answer could be lost, the check find nothing, and the API record the decision a moment later.
+A later chain then showed it, beside "It was not recorded, so you can send it again." and Retry, which would have replaced
+the person's own decision with a second one.
+
+**What it supersedes.** §7.6 said what one check after an unknown outcome shows. Now every later chain counts too:
+- the sent decision is in it: the form says that it was recorded, and offers no retry. A note that was changed since then
+  is kept;
+- somebody else's decision came first: the form says so before a retry supersedes it;
+- a retry is refused because the lost request had been recorded just before: the form says that it was recorded, and
+  blames nobody else.
+
+No route and no fixed string changes. The War Room's form already did this.
+
+**The gate, 2026-12-27.** Types, ESLint and Prettier: 0 errors, 0 warnings. Vitest: 1087 passed. Playwright: 160 passed,
+without the picture comparison. Initial JavaScript 213.3 KB of 250 KB gzip. Four new tests cover the fault, and each
+failed before the fix.
+
 ---
 
 ## Appendix A: fixed copy
