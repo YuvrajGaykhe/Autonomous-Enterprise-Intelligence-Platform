@@ -2406,6 +2406,27 @@ No route and no fixed string changes. The War Room's form already did this.
 without the picture comparison. Initial JavaScript 213.3 KB of 250 KB gzip. Four new tests cover the fault, and each
 failed before the fix.
 
+### Leaving the office and coming back: 2026-12-27
+
+**The fault.** React Three Fiber gives up the WebGL context once the office's canvas has unmounted, and the app counted
+that as a fault. The second visit to Classic view failed the office until a reload, with the notice that the device
+could not start it.
+
+**The change.** A lost context counts only while the office is mounted. Losses inside the office are treated as before
+(§9.11). A component test and a browser test, which switches view three times, cover it.
+
+### Typing a date: 2026-12-27
+
+**The fault.** The date field applied every real date on the way to the one being typed, and put the old date back after
+the others. Typing 5 May 2025 gave the figures of a date in 2026.
+
+**The change.** What is typed stays in the field and is applied when the field is left or on Enter. A date picked from
+the calendar with the mouse is applied at once; one picked with the keyboard, at the latest when the field is left or
+on Enter. An incomplete or impossible date, or one before 1900 or after 2199, is not applied, and the field returns to
+the date in use. Looking at another window is not leaving the field. The click that leaves it already uses the new
+date, also on a link or on Run assessment. Component tests, and browser tests with real key presses in Classic view and
+in the office, cover it.
+
 ---
 
 ## Appendix A: fixed copy

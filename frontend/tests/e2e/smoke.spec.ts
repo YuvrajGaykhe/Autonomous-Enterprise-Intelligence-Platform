@@ -49,6 +49,79 @@ test('/ opens the office with the default as_of', async ({ page }) => {
   await expect(page.getByLabel('as_of date')).toHaveValue('2026-09-18');
 });
 
+for (const [view, path] of [
+  ['Classic view', '/classic'],
+  ['the office', '/'],
+] as const) {
+  test(`a date typed key by key is applied whole, and only when left (${view})`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      const date = new URL(request.url()).searchParams.get('as_of');
+      if (date !== null) asked.push(date);
+    });
+    await page.goto(`${baseUrl()}${path}`);
+    const input = page.getByLabel('as_of date');
+    await expect(input).toHaveValue('2026-09-18');
+    // Month and day are equal, so the typed keys mean the same date in every locale. The first
+    // position in the box is the first of its three parts.
+    const type = async (keys: string) => {
+      await input.click({ position: { x: 14, y: 16 } });
+      await input.pressSequentially(keys, { delay: 100 });
+    };
+
+    await type('05052025');
+    await expect(input).toHaveValue('2025-05-05');
+    await expect(page).toHaveURL(`${baseUrl()}${path}`);
+    await input.press('Enter');
+    await expect(page).toHaveURL(`${baseUrl()}${path}?as_of=2025-05-05`);
+    await expect(input).toHaveValue('2025-05-05');
+
+    await input.blur();
+    await type('12122027');
+    // Leave as a keyboard does: past the last part and the calendar button, out of the field.
+    // (`input.press` would focus the first part again each time.)
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(input).not.toBeFocused();
+    await expect(page).toHaveURL(`${baseUrl()}${path}?as_of=2027-12-12`);
+    await expect(input).toHaveValue('2027-12-12');
+
+    // No date passed on the way was ever asked for.
+    expect(
+      asked.filter((date) => !['2026-09-18', '2025-05-05', '2027-12-12'].includes(date)),
+    ).toEqual([]);
+  });
+}
+
+test('the click that leaves the date field already uses the typed date', async ({ page }) => {
+  const sent: unknown[] = [];
+  await page.route('**/api/v1/risk/assessments', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    sent.push(route.request().postDataJSON());
+    // Nothing is assessed: only the date that was asked for matters here.
+    return route.abort();
+  });
+  await page.goto(`${baseUrl()}/classic`);
+  const input = page.getByLabel('as_of date');
+  const type = async (keys: string) => {
+    await input.click({ position: { x: 14, y: 16 } });
+    await input.pressSequentially(keys, { delay: 100 });
+  };
+
+  await type('05052025');
+  await page.getByRole('link', { name: 'CEO inbox' }).first().click();
+  await expect(page).toHaveURL(`${baseUrl()}/classic/inbox?as_of=2025-05-05`);
+  await expect(input).toHaveValue('2025-05-05');
+
+  await type('12122027');
+  await page.getByRole('banner').getByRole('button', { name: 'Run assessment' }).click();
+  await expect.poll(() => sent).toEqual([{ as_of: '2027-12-12', source_system: 'csv_demo' }]);
+  await expect(page).toHaveURL(/as_of=2027-12-12/);
+});
+
 test('the Classic overview has no serious or critical accessibility violations', async ({
   page,
 }) => {

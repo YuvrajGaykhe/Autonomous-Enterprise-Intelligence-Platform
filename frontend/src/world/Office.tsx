@@ -23,6 +23,7 @@ import { useCamera } from '@/state/camera';
 import { Arrows } from './Arrows';
 import { Batch } from './Batch';
 import { CameraRig } from './CameraRig';
+import { ContextLoss } from './ContextLoss';
 import { Crowd, type BodyPosition } from './Crowd';
 import { Hitboxes } from './Hitboxes';
 import { floorParts, groundParts, wallParts } from './kit/building';
@@ -116,6 +117,7 @@ function Scene(props: SceneProps) {
       {pixel && <PixelRenderer zoomIndex={zoomIndex} />}
       {props.perf && <PerfProbe />}
       <FirstFrame onReady={props.onReady} />
+      <ContextLoss onLost={props.onContextLost} />
     </>
   );
 }
@@ -150,9 +152,6 @@ export default function Office(props: WorldProps) {
         frameloop={props.still && !props.perf ? 'demand' : 'always'}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         camera={{ position: [40, 30, 40], zoom: 20, near: 0.1, far: 200 }}
-        onCreated={({ gl }) => {
-          gl.domElement.addEventListener('webglcontextlost', props.onContextLost);
-        }}
         aria-hidden="true"
         className="size-full"
       >

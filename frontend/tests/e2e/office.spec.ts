@@ -319,6 +319,25 @@ test.describe('the WebGL fallback (§9.11, AC-F-8)', () => {
     expect(scripts.filter((script) => !initial.has(script))).toEqual([]);
   });
 
+  test('leaving the office for Classic view and coming back is not a lost context', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await openOffice(page);
+    const views = page.getByRole('navigation', { name: 'View' });
+
+    for (let visit = 0; visit < 3; visit += 1) {
+      await views.getByRole('link', { name: 'Classic' }).click();
+      await expect(page).toHaveURL(`${baseUrl()}/classic`);
+      // The world's renderer gives up its context a moment after its canvas has left the page.
+      await page.waitForTimeout(1000);
+      await views.getByRole('link', { name: 'Office' }).click();
+      await expect(office(page)).toHaveAttribute('data-world', 'ready', { timeout: 15_000 });
+      await expect(page).toHaveURL(`${baseUrl()}/`);
+      await expect(page.getByText(COPY.webglFallback)).toHaveCount(0);
+    }
+  });
+
   test('a context lost once is survived; lost twice, the office falls back', async ({ page }) => {
     await openOffice(page);
     const lose = () =>

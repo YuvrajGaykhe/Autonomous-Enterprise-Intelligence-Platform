@@ -8,6 +8,7 @@ import {
   DEFAULT_AS_OF_DATE,
   formatAsOf,
   isCalendarDate,
+  isPickableDate,
   parseAsOf,
   requestAsOf,
 } from '@/domain/asOf';
@@ -28,6 +29,12 @@ describe('as_of', () => {
   it('keeps a real calendar date as the string it is', () => {
     expect(parseAsOf('2024-02-29')).toEqual({ kind: 'date', date: '2024-02-29' });
     expect(isCalendarDate('2026-12-31')).toBe(true);
+  });
+
+  it('takes a date from a reader only from 1900 to 2199', () => {
+    expect(['1900-01-01', '2026-09-18', '2199-12-31'].every(isPickableDate)).toBe(true);
+    const refused = ['0202-09-18', '1899-12-31', '2200-01-01', '12026-09-18', '2026-02-29', ''];
+    expect(refused.filter(isPickableDate)).toEqual([]);
   });
 
   it('reads auto as the Auto choice, which sends a null as_of', () => {
