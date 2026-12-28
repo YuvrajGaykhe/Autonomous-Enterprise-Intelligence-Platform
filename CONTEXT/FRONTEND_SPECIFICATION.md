@@ -2415,6 +2415,16 @@ could not start it.
 **The change.** A lost context counts only while the office is mounted. Losses inside the office are treated as before
 (§9.11). A component test and a browser test, which switches view three times, cover it.
 
+### Typing a date: 2026-12-27
+
+**The fault.** The date field applied every real date on the way to the one being typed, and put the old date back after
+the others. Typing 5 May 2025 gave the figures of a date in 2026.
+
+**The change.** What is typed stays in the field and is applied when the field is left or on Enter. A date picked from
+the calendar with the mouse is applied at once; one picked with the keyboard, when the field is left or on Enter. An
+incomplete or impossible date is not applied, and the field returns to the date in use. Component tests, and a browser
+test with real key presses in Classic view and in the office, cover it.
+
 ---
 
 ## Appendix A: fixed copy
