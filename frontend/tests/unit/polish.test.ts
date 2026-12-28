@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { COPY } from '@/copy';
+import { roomName } from '@/domain/roster';
 import { moveStep, TOUR_SEEN, TOUR_STEPS, tourOpensOnArrival } from '@/domain/tour';
 import { ART, runsOf } from '@/states/art';
 
@@ -40,6 +41,10 @@ describe('the tour (F6)', () => {
     expect(copy).toContain('rule-based');
     expect(copy).toContain('nothing is executed');
     expect(copy).toContain('replay its recorded results under a banner');
+  });
+
+  it('names the War Room, so that a reader can look for it (Z7-04)', () => {
+    expect(TOUR_STEPS[0]?.body).toContain(roomName('war-room'));
   });
 
   it('repeats no Appendix A string, so each stays exactly once in src/ (§12.4)', () => {

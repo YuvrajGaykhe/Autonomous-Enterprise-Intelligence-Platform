@@ -70,6 +70,32 @@ describe('the labels (§9.3)', () => {
     expect(container.querySelectorAll('[data-room] svg')).toHaveLength(1);
   });
 
+  it.each([
+    ['pipeline-room', 'pipeline'],
+    ['account-360', 'account'],
+    ['war-room', 'finance'],
+  ])(
+    'opens the panel of the %s on a click on its sign, outside the tab order',
+    async (id, agent) => {
+      const { container, onOpenAgent } = renderLabels();
+
+      const sign = container.querySelector<HTMLElement>(`button[data-room="${id}"]`)!;
+      expect(sign).toHaveAttribute('tabindex', '-1');
+      await userEvent.click(sign);
+      expect(onOpenAgent).toHaveBeenCalledExactlyOnceWith(agent);
+    },
+  );
+
+  it('leaves the sign of a room without a panel as plain text', () => {
+    const { container } = renderLabels();
+
+    expect(
+      [...container.querySelectorAll('button[data-room]')].map((sign) =>
+        sign.getAttribute('data-room'),
+      ),
+    ).toEqual(['pipeline-room', 'account-360', 'war-room']);
+  });
+
   it('tags every agent with its bulb glyph, and opens its panel or the inbox on a click', async () => {
     const { container, onOpenAgent, onOpenInbox } = renderLabels();
 

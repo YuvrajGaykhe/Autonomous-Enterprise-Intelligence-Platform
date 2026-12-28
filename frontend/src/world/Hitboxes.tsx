@@ -1,7 +1,7 @@
 /**
  * Click targets (spec §9, §8.1): an invisible box around each agent, which follows the agent as it
- * walks, and fixed ones on the CEO's desk, SIGNALS_AGENT's board and PIPELINE_AGENT's wall screen.
- * A click opens the agent's panel, or the CEO inbox; a drag is not a click.
+ * walks, and fixed ones on the CEO's desk, SIGNALS_AGENT's board, PIPELINE_AGENT's wall screen and
+ * the War Room's table. A click opens the agent's panel, or the CEO inbox; a drag is not a click.
  */
 
 import type { ThreeEvent } from '@react-three/fiber';
@@ -9,6 +9,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useRef } from 'react';
 import type { Mesh } from 'three';
 
+import { FURNITURE } from '@/domain/floorPlan';
+import { FINANCE_AGENT_ID } from '@/domain/roster';
 import type { WorldAgent } from '@/office/worldTypes';
 
 import type { BodyPosition } from './Crowd';
@@ -19,6 +21,10 @@ import { BOARD_ITEM } from './SignalsBoard';
 const CLICK_SLOP = 5;
 
 type Box = { at: [number, number, number]; size: [number, number, number] };
+
+const WAR_ROOM_TABLE = FURNITURE.find(
+  (item) => item.kind === 'longTable' && item.room === 'war-room',
+);
 
 const CEO_DESK: Box = { at: [28, 0.7, 3.9], size: [2.4, 1.4, 2.2] };
 
@@ -108,6 +114,13 @@ export function Hitboxes({
           }}
           label="hitbox:pipeline-screen"
           onOpen={() => onOpenAgent('pipeline')}
+        />
+      )}
+      {WAR_ROOM_TABLE !== undefined && (
+        <Target
+          box={{ at: [WAR_ROOM_TABLE.x, 0.7, WAR_ROOM_TABLE.z], size: [2.8, 1.4, 1.4] }}
+          label="hitbox:war-room-table"
+          onOpen={() => onOpenAgent(FINANCE_AGENT_ID)}
         />
       )}
     </>

@@ -13,7 +13,7 @@ import { Lock } from 'lucide-react';
 import { COPY, fill } from '@/copy';
 import type { Arrow } from '@/domain/director';
 import { ROOM_LABEL_POINTS, type Seat } from '@/domain/floorPlan';
-import { ROOMS } from '@/domain/roster';
+import { ROOMS, ROOM_PANELS, type Room } from '@/domain/roster';
 import { StatusBadge } from '@/office/StatusBadge';
 import type { WorldAgent } from '@/office/worldTypes';
 
@@ -53,6 +53,31 @@ export function labelAnchors(
   return anchors;
 }
 
+/** An open room's sign. One with a panel opens it (the directory is its accessible twin). */
+function OpenSign({ room, onOpenAgent }: { room: Room; onOpenAgent: (agentId: string) => void }) {
+  const look =
+    'block rounded bg-[#fff8e7]/85 px-1.5 font-pixel text-[0.625rem] whitespace-nowrap text-[#4a3a28] uppercase';
+  const agentId = ROOM_PANELS[room.id];
+  if (agentId === undefined) {
+    return (
+      <span data-room={room.id} className={look}>
+        {room.name}
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      data-room={room.id}
+      onClick={() => onOpenAgent(agentId)}
+      className={`${look} pointer-events-auto cursor-pointer underline hover:bg-[#fff8e7]`}
+    >
+      {room.name}
+    </button>
+  );
+}
+
 /** What an agent's bubble says: its step's caption, its welcome, else "?" or "…", else nothing. */
 export function bubbleText(world: WorldAgent): string | null {
   const caption = world.cue?.caption ?? null;
@@ -81,12 +106,7 @@ export function WorldLabels({
       {ROOMS.map((room) => (
         <Label key={room.id} layer={layer} id={`room:${room.id}`}>
           {room.opensWith === null ? (
-            <span
-              data-room={room.id}
-              className="block rounded bg-[#fff8e7]/85 px-1.5 font-pixel text-[0.625rem] whitespace-nowrap text-[#4a3a28] uppercase"
-            >
-              {room.name}
-            </span>
+            <OpenSign room={room} onOpenAgent={onOpenAgent} />
           ) : (
             <span
               data-room={room.id}
