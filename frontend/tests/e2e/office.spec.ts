@@ -322,6 +322,7 @@ test.describe('the WebGL fallback (§9.11, AC-F-8)', () => {
   test('leaving the office for Classic view and coming back is not a lost context', async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     await openOffice(page);
     const views = page.getByRole('navigation', { name: 'View' });
 

@@ -27,6 +27,14 @@ export function isCalendarDate(value: string): boolean {
   );
 }
 
+/**
+ * Whether a reader who enters `value` can mean it: a real date from 1900 to 2199. A year still
+ * being typed (0202 on the way to 2025) is a real one too.
+ */
+export function isPickableDate(value: string): boolean {
+  return isCalendarDate(value) && value >= '1900-01-01' && value <= '2199-12-31';
+}
+
 /** The choice a URL parameter states; anything unreadable is the default. */
 export function parseAsOf(value: string | null): AsOf {
   if (value === AUTO) return { kind: 'auto' };

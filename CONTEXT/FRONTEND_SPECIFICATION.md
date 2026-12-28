@@ -2421,9 +2421,11 @@ could not start it.
 the others. Typing 5 May 2025 gave the figures of a date in 2026.
 
 **The change.** What is typed stays in the field and is applied when the field is left or on Enter. A date picked from
-the calendar with the mouse is applied at once; one picked with the keyboard, when the field is left or on Enter. An
-incomplete or impossible date is not applied, and the field returns to the date in use. Component tests, and a browser
-test with real key presses in Classic view and in the office, cover it.
+the calendar with the mouse is applied at once; one picked with the keyboard, at the latest when the field is left or
+on Enter. An incomplete or impossible date, or one before 1900 or after 2199, is not applied, and the field returns to
+the date in use. Looking at another window is not leaving the field. The click that leaves it already uses the new
+date, also on a link or on Run assessment. Component tests, and browser tests with real key presses in Classic view and
+in the office, cover it.
 
 ---
 

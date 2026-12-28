@@ -153,6 +153,38 @@ describe('typing in the as_of date box', () => {
     await screen.findByTestId('health-light');
   });
 
+  it.each(['0202-09-01', '1899-12-31', '2200-01-01'])(
+    'treats %s, a year only passed or mistyped, as an incomplete date',
+    async (value) => {
+      const { router, input, type } = open();
+
+      type(value);
+      fireEvent.blur(input);
+      expect(input).toHaveValue('2026-09-01');
+
+      // The same without a key press, as from a screen reader's own command.
+      fireEvent.change(input, { target: { value } });
+      expect(router.state.location.search).toBe('?as_of=2026-09-01');
+      await screen.findByTestId('health-light');
+    },
+  );
+
+  it('keeps a half-typed date when the reader looks at another window', async () => {
+    const { router, input, type } = open();
+    act(() => input.focus());
+
+    // The browser blurs the field, which stays the page's active element.
+    type('');
+    type('2026-02-01');
+    fireEvent.blur(input);
+    expect(input).toHaveValue('2026-02-01');
+    expect(router.state.location.search).toBe('?as_of=2026-09-01');
+
+    act(() => input.blur());
+    expect(router.state.location.search).toBe('?as_of=2026-02-01');
+    await screen.findByTestId('health-light');
+  });
+
   it('applies a date picked after a click at once, even after typing', async () => {
     const { router, input, type } = open();
 

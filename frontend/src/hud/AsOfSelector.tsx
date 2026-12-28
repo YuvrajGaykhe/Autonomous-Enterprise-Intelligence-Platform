@@ -4,7 +4,7 @@
 
 import { useId, useLayoutEffect, useRef } from 'react';
 
-import { AUTO, DEFAULT_AS_OF_DATE, isCalendarDate } from '@/domain/asOf';
+import { AUTO, DEFAULT_AS_OF_DATE, isPickableDate } from '@/domain/asOf';
 
 import { useAsOf } from './useAsOf';
 
@@ -72,10 +72,10 @@ function DateBox({
     if (input.current !== null) input.current.value = date;
   }, [date]);
 
-  /** Apply what the field holds, or return to the date in use if it holds no real date. */
+  /** Apply what the field holds, or return to the date in use if it holds no date to pick. */
   const commit = (field: HTMLInputElement) => {
     typing.current = false;
-    if (!isCalendarDate(field.value)) field.value = date;
+    if (!isPickableDate(field.value)) field.value = date;
     else if (field.value !== date) onPick(field.value);
   };
 
@@ -94,9 +94,12 @@ function DateBox({
         else if (event.key !== 'Tab') typing.current = true;
       }}
       onChange={(event) => {
-        if (!typing.current && isCalendarDate(event.target.value)) onPick(event.target.value);
+        if (!typing.current && isPickableDate(event.target.value)) onPick(event.target.value);
       }}
-      onBlur={(event) => commit(event.currentTarget)}
+      onBlur={(event) => {
+        // Another window took the focus: the field is still the active one, and typing goes on.
+        if (document.activeElement !== event.currentTarget) commit(event.currentTarget);
+      }}
     />
   );
 }
