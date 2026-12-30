@@ -116,6 +116,26 @@ describe('the office at / (D-F-6, §9.2)', () => {
     );
   });
 
+  it.each([
+    ['pipeline', 'PIPELINE_AGENT', 'Pipeline Room'],
+    ['account', 'ACCOUNT_AGENT', 'Account 360'],
+    ['finance', 'FINANCE_AGENT', 'War Room'],
+  ])("names %s's room in the directory and in its panel's title", async (id, tag, room) => {
+    await openOffice(`/?as_of=2026-09-18&agent=${id}`);
+
+    const entry = document.querySelector(`a[data-agent="${id}"]`);
+    expect(entry).toHaveTextContent(`${tag}, ${room}`);
+    const drawer = await screen.findByRole('dialog', { name: `${room} · ${tag}` });
+    expect(within(drawer).getByRole('heading', { level: 1 })).toHaveTextContent(`${room} ${tag}`);
+  });
+
+  it('names no room with an agent whose room has no panel of its own', async () => {
+    await openOffice('/?as_of=2026-09-18&agent=memory');
+
+    expect(await screen.findByRole('dialog', { name: 'MEMORY' })).toBeInTheDocument();
+    expect(document.querySelector('a[data-agent="memory"]')).not.toHaveTextContent('Data Dock');
+  });
+
   it("hands the world every agent's state, from the requests behind its panel", async () => {
     await openOffice();
 

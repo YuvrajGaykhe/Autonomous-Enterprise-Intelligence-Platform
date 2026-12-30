@@ -1,7 +1,7 @@
 /**
  * F5's gate against the deployed site (spec §14 F5, AC-F-10, D-F-8): one origin for the frontend
- * and the API with no CORS, the clean demo dataset, the brief, the pipeline, a customer's account, an
- * approval, and the mock sources' honest caption. `@clean` tests only read; the `@write` test records one approval.
+ * and the API with no CORS, the clean demo dataset, the brief, the pipeline, a customer's account, the
+ * War Room, an approval, and the mock sources' honest caption. `@clean` tests only read; the `@write` test records one approval.
  */
 
 import { readFileSync } from 'node:fs';
@@ -149,6 +149,25 @@ test("answers with a customer's account of VS-03, and opens it from the inbox @c
   const glance = page.getByRole('region', { name: 'At a glance' });
   await expect(glance).toContainText('5 tickets, 4 open (3 high priority)');
   await expect(glance).toContainText('1 open deal, USD 5,361.44');
+});
+
+test('answers with the situations of VS-04, and shows DEAL-001 in the War Room @clean', async ({
+  page,
+  request,
+}) => {
+  // The one route that reads the War Room's tables: a site without them fails here.
+  const answer = await json<{
+    situations: { payload: { object_ref: string }; decision_status: string }[];
+  }>(request, '/api/v1/situations?as_of=2026-09-18&source_system=csv_demo');
+  // Undecided, as a clean site leaves it.
+  expect(
+    answer.situations.map((item) => [item.payload.object_ref, item.decision_status]),
+  ).toContainEqual(['DEAL-001', 'PENDING']);
+
+  await page.goto('/classic/agents/finance?as_of=2026-09-18');
+  await expect(
+    page.getByRole('main').getByRole('article').filter({ hasText: 'DEAL-001' }),
+  ).toBeVisible();
 });
 
 test('records an approval of CUST-007 @write', async ({ page, request }) => {

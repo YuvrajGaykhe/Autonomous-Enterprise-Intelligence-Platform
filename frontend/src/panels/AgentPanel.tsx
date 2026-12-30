@@ -43,7 +43,7 @@ import { COPY } from '@/copy';
 import { buildBriefView, derivationViews, signalRows } from '@/domain/briefView';
 import { formatTimestamp } from '@/domain/dates';
 import { shortFingerprint } from '@/domain/inbox';
-import { isMockSource, type Agent, type AgentKind } from '@/domain/roster';
+import { isMockSource, panelRoomName, roomName, type Agent, type AgentKind } from '@/domain/roster';
 import { useSelectedRow, type SelectedRowState } from '@/data/useSelectedRow';
 import { HOSTED } from '@/lib/hosting';
 import { CeoInbox } from '@/panels/CeoInbox';
@@ -769,7 +769,7 @@ function Content({ agent }: { agent: Agent }): ReactElement {
       );
     case 'finance':
       return (
-        <Suspense fallback={<LoadingState label="the War Room" lines={6} />}>
+        <Suspense fallback={<LoadingState label={`the ${roomName('war-room')}`} lines={6} />}>
           <WarRoomPanel />
         </Suspense>
       );
@@ -780,6 +780,7 @@ function Content({ agent }: { agent: Agent }): ReactElement {
 
 export function AgentHeader({ agent }: { agent: Agent }) {
   const Avatar = AVATARS[agent.kind];
+  const room = panelRoomName(agent.id);
   return (
     <header className="flex items-start gap-3">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-full border bg-muted">
@@ -787,7 +788,7 @@ export function AgentHeader({ agent }: { agent: Agent }) {
       </span>
       <div className="min-w-0 space-y-1">
         <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
-          <NameTag tag={agent.tag} />
+          {room !== null && <span>{room}</span>} <NameTag tag={agent.tag} />
         </h1>
         <p className="font-mono text-xs text-muted-foreground">{agent.module}</p>
         <p className="text-sm">{agent.role}</p>

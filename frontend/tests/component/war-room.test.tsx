@@ -287,7 +287,7 @@ describe('what the room shows', () => {
         }
       });
       expect(headings()).toEqual([
-        ['H1', 'FINANCE_AGENT'],
+        ['H1', 'War Room FINANCE_AGENT'],
         ...situations.flatMap(({ payload }) => [
           ['H2', payload.object_name],
           ['H3', 'What each function wants'],

@@ -9,6 +9,8 @@
  * (§11).
  */
 
+import { roomName } from './roster';
+
 export type TourSpot = 'agents' | 'run' | 'inbox';
 
 export interface TourStep {
@@ -21,7 +23,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     spot: 'agents',
     title: 'Meet the agents',
-    body: "Each agent is one of the system's rule-based components. Open one, in the office or from the staff directory, to see its real output and the API calls behind it.",
+    body: `Each agent is one of the system's rule-based components. Open one, in the office or from the staff directory, to see its real output and the API calls behind it. In the ${roomName('war-room')} you decide on a deal that two teams want to handle differently.`,
   },
   {
     spot: 'run',

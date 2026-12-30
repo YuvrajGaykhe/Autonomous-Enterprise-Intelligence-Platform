@@ -49,6 +49,20 @@ describe('the overview and the staff directory (§9.2, §10)', () => {
     );
   });
 
+  it.each([
+    ['pipeline', 'PIPELINE_AGENT', 'Pipeline Room'],
+    ['account', 'ACCOUNT_AGENT', 'Account 360'],
+    ['finance', 'FINANCE_AGENT', 'War Room'],
+  ])("names %s's room in the Classic navigation, which is all a phone has", (id, tag, room) => {
+    renderRoute('/classic');
+
+    const directory = screen.getByRole('list', { name: 'Staff directory' });
+    const entry = within(directory).getByText(room).closest('a');
+    expect(entry).toHaveAttribute('href', `/classic/agents/${id}`);
+    expect(entry).toHaveTextContent(`${tag}, ${room}`);
+    expect(within(directory).getByRole('link', { name: 'MEMORY' })).toBeInTheDocument();
+  });
+
   it('says when the connectors are loading or cannot be listed', async () => {
     server.use(http.get('*/api/v1/sources', hang));
     const { unmount } = renderRoute('/classic');

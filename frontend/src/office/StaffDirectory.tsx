@@ -8,6 +8,7 @@ import { Inbox } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { COPY } from '@/copy';
+import { panelRoomName } from '@/domain/roster';
 import { addressOf } from '@/domain/views';
 import { cn } from '@/lib/utils';
 import { useTourSpot } from '@/state/tour';
@@ -52,25 +53,34 @@ export function StaffDirectory({
             <span className="text-sm font-medium">CEO inbox</span>
           </Link>
         </li>
-        {agents.map(({ agent, state, detail }) => (
-          <li key={agent.id}>
-            <Link
-              to={addressOf('office', { kind: 'agent', agentId: agent.id }, search)}
-              aria-current={openAgentId === agent.id ? 'true' : undefined}
-              className={entry}
-              data-agent={agent.id}
-            >
-              <StatusBadge state={state} className="mt-0.5" />
-              <span className="min-w-0">
-                <span className="block font-pixel text-xs">{agent.tag}</span>
-                <span className="block text-xs text-muted-foreground">
-                  <span className="sr-only">: </span>
-                  {detail}
+        {agents.map(({ agent, state, detail }) => {
+          const room = panelRoomName(agent.id);
+          return (
+            <li key={agent.id}>
+              <Link
+                to={addressOf('office', { kind: 'agent', agentId: agent.id }, search)}
+                aria-current={openAgentId === agent.id ? 'true' : undefined}
+                className={entry}
+                data-agent={agent.id}
+              >
+                <StatusBadge state={state} className="mt-0.5" />
+                <span className="min-w-0">
+                  <span className="block font-pixel text-xs">{agent.tag}</span>
+                  {room !== null && (
+                    <span className="block text-xs font-medium">
+                      <span className="sr-only">, </span>
+                      {room}
+                    </span>
+                  )}
+                  <span className="block text-xs text-muted-foreground">
+                    <span className="sr-only">: </span>
+                    {detail}
+                  </span>
                 </span>
-              </span>
-            </Link>
-          </li>
-        ))}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       {loadingConnectors && (
         <p className="px-2 text-xs text-muted-foreground">Loading the connectors…</p>

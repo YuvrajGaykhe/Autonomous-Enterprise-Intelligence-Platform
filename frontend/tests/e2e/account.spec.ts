@@ -483,7 +483,7 @@ test.describe('the ways into the page (§8)', () => {
       .getByRole('link', { name: 'ACCOUNT_AGENT' })
       .click();
     const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1 })).toHaveText('ACCOUNT_AGENT');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText('Account 360 ACCOUNT_AGENT');
     await expect(main.getByText(COPY.accountChoose)).toBeVisible();
 
     await picker(main).selectOption(`${MERIDIAN.name} (${MERIDIAN.id})`);

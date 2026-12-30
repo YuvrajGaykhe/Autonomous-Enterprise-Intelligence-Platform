@@ -16,6 +16,7 @@ import { expect, type APIRequestContext, type Locator, type Page } from '@playwr
 
 import type { SituationsResponse } from '../../src/api/schemas/situations';
 import { COPY, fill } from '../../src/copy';
+import { FURNITURE, ROOM_LABEL_POINTS } from '../../src/domain/floorPlan';
 
 import { apiUrl, baseUrl, expectAccessible, meet, test } from './support';
 
@@ -133,6 +134,38 @@ async function openOffice(page: Page, url = `${baseUrl()}/?as_of=${AS_OF}`): Pro
   });
   return page.getByRole('dialog', { name: 'FINANCE_AGENT' });
 }
+
+/** Where a point of the floor plan stands on the page, from where three room signs stand. */
+async function onScreen(page: Page, [x, z]: readonly [number, number]) {
+  const ids = ['pipeline-room', 'war-room', 'data-dock'] as const;
+  const [a, b, c] = await Promise.all(
+    ids.map(async (id) => {
+      const anchor = await page.locator(`[data-label="room:${id}"]`).evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return { x: box.x, y: box.y };
+      });
+      return { floor: ROOM_LABEL_POINTS[id], anchor };
+    }),
+  );
+  // The camera is orthographic, so the floor maps to the page by one affine map.
+  const [ux, uz] = [b!.floor[0] - a!.floor[0], b!.floor[1] - a!.floor[1]];
+  const [vx, vz] = [c!.floor[0] - a!.floor[0], c!.floor[1] - a!.floor[1]];
+  const [dx, dz] = [x - a!.floor[0], z - a!.floor[1]];
+  const det = ux * vz - vx * uz;
+  const u = (dx * vz - vx * dz) / det;
+  const v = (ux * dz - dx * uz) / det;
+  return {
+    x: a!.anchor.x + u * (b!.anchor.x - a!.anchor.x) + v * (c!.anchor.x - a!.anchor.x),
+    y: a!.anchor.y + u * (b!.anchor.y - a!.anchor.y) + v * (c!.anchor.y - a!.anchor.y),
+  };
+}
+
+/** The long table's place on the floor plan. */
+const WAR_ROOM_TABLE = (() => {
+  const table = FURNITURE.find((item) => item.kind === 'longTable' && item.room === 'war-room');
+  if (table === undefined) throw new Error('the War Room has no table');
+  return [table.x, table.z] as const;
+})();
 
 const section = (panel: Panel, name: string) => panel.getByRole('region', { name, exact: true });
 
@@ -400,6 +433,44 @@ test.describe('the ways into the page (§8, §9 item 9)', () => {
     await expect(drawer.getByRole('article')).toHaveCount(1);
   });
 
+  test('by its name: a click on the sign over the room, or on its table', async ({ page }) => {
+    const drawer = await openOffice(page, `${baseUrl()}/?as_of=${AS_OF}&still=1`);
+
+    await page.locator('button[data-room="war-room"]').click();
+    await expect(page).toHaveURL(`${baseUrl()}/?as_of=${AS_OF}&still=1&agent=finance`);
+    await expect(drawer.getByRole('article')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+
+    const table = await onScreen(page, WAR_ROOM_TABLE);
+    await page.mouse.click(table.x, table.y);
+    await expect(drawer.getByRole('article')).toHaveCount(1);
+  });
+
+  test('not by a drag of the view that starts on the sign', async ({ page }) => {
+    const drawer = await openOffice(page, `${baseUrl()}/?as_of=${AS_OF}&still=1`);
+    const sign = page.locator('button[data-room="war-room"]');
+    const from = await sign.boundingBox();
+    if (from === null) throw new Error("the War Room's sign is not on screen");
+    const [x, y] = [from.x + from.width / 2, from.y + from.height / 2];
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 120, y - 60, { steps: 8 });
+    await page.mouse.up();
+    // The view moved with the pointer, and the sign with the view.
+    await expect.poll(async () => (await sign.boundingBox())?.x).toBeLessThan(from.x - 60);
+    await expect(page).toHaveURL(`${baseUrl()}/?as_of=${AS_OF}&still=1`);
+    await expect(drawer).toBeHidden();
+
+    // A click still opens the room, and closing it leaves the focus outside the hidden labels.
+    await sign.click();
+    await expect(drawer.getByRole('article')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+    await expect(page.locator('[aria-hidden="true"] :focus')).toHaveCount(0);
+  });
+
   test("from Classic view's agent list", async ({ page, request }) => {
     await page.goto(`${baseUrl()}/classic?as_of=${AS_OF}`);
     await page
@@ -408,7 +479,7 @@ test.describe('the ways into the page (§8, §9 item 9)', () => {
       .click();
     await expect(page).toHaveURL(classicUrl(AS_OF));
     const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1 })).toHaveText('FINANCE_AGENT');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText('War Room FINANCE_AGENT');
     await expectWarRoom(main, await situationsAt(request, AS_OF));
   });
 

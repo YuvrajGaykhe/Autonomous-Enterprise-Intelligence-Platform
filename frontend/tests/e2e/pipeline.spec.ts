@@ -148,7 +148,9 @@ test.describe('opening the panel (§9 item 1)', () => {
 
   test('by its deep link, over the office, accessible', async ({ page, request }) => {
     const drawer = await openOffice(page, '?agent=pipeline');
-    await expect(drawer.getByRole('heading', { level: 1 })).toHaveText('PIPELINE_AGENT');
+    await expect(drawer.getByRole('heading', { level: 1 })).toHaveText(
+      'Pipeline Room PIPELINE_AGENT',
+    );
     await expectHeadline(drawer, await viewAt(request, AS_OF));
     await expectAccessible(page);
   });
@@ -160,7 +162,9 @@ test.describe('opening the panel (§9 item 1)', () => {
       .getByRole('link', { name: 'PIPELINE_AGENT' })
       .click();
     await expect(page).toHaveURL(`${baseUrl()}/classic/agents/pipeline`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('PIPELINE_AGENT');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Pipeline Room PIPELINE_AGENT',
+    );
     await expect(section(page, 'Technical details')).toBeVisible();
     await page.getByText('Show the API call').click();
     await expectAccessible(page);

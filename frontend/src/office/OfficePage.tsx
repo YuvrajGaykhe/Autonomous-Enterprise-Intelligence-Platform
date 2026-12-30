@@ -14,7 +14,7 @@ import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 
 import { Navigate, useLocation, useMatch, useNavigate } from 'react-router';
 
 import { useRoster } from '@/data/useRoster';
-import { agentById } from '@/domain/roster';
+import { agentById, panelRoomName } from '@/domain/roster';
 import {
   addressOf,
   flag,
@@ -142,6 +142,7 @@ function Office() {
 
   const agentId = target.kind === 'agent' ? target.agentId : null;
   const agent = agentId === null ? null : agentById(roster, agentId);
+  const room = agent === null ? null : panelRoomName(agent.id);
   const welcomed = newHires.find((hire) => hire.welcomed);
 
   return (
@@ -217,7 +218,7 @@ function Office() {
 
       <OfficeDialog
         open={agentId !== null}
-        title={agent === null ? 'Agent' : agent.tag}
+        title={agent === null ? 'Agent' : room === null ? agent.tag : `${room} · ${agent.tag}`}
         variant="drawer"
         onClose={close}
         returnFocus={returnFocus}

@@ -11,6 +11,7 @@ import { NavLink, NavigationType, Outlet, useLocation, useNavigationType } from 
 
 import { COPY } from '@/copy';
 import { useRoster } from '@/data/useRoster';
+import { panelRoomName } from '@/domain/roster';
 import { cn } from '@/lib/utils';
 import { OFFICE_MIN_WIDTH, useNarrowWindow } from '@/lib/viewport';
 import { useSession } from '@/state/session';
@@ -23,11 +24,14 @@ function Item({
   to,
   end = false,
   spot,
+  room = null,
   children,
 }: {
   to: string;
   end?: boolean;
   spot?: 'on' | undefined;
+  /** The room that the agent's panel is, named under its tag. */
+  room?: string | null;
   children: string;
 }) {
   const { search } = useLocation();
@@ -44,6 +48,12 @@ function Item({
         }
       >
         {children}
+        {room !== null && (
+          <span className="block text-xs text-muted-foreground">
+            <span className="sr-only">, </span>
+            {room}
+          </span>
+        )}
       </NavLink>
     </li>
   );
@@ -107,7 +117,11 @@ export function ClassicLayout() {
             )}
           >
             {roster.map((agent) => (
-              <Item key={agent.id} to={`/classic/agents/${agent.id}`}>
+              <Item
+                key={agent.id}
+                to={`/classic/agents/${agent.id}`}
+                room={panelRoomName(agent.id)}
+              >
                 {agent.tag}
               </Item>
             ))}

@@ -2429,6 +2429,25 @@ in the office, cover it.
 
 ---
 
+### Rooms open by their name: 2026-12-28
+
+**The authority.** On 2026-12-28 the owner asked for this fix. A visitor could not find the War Room by its name: its
+sign and its table did nothing, and neither the staff directory, the panel nor the tour named it.
+
+**What changed.**
+- The signs of the War Room, the Pipeline Room and Account 360, and the War Room's table, open that room's panel at the
+  address it already has. The staff directory stays the keyboard and screen reader path, so the signs are outside the tab
+  order, as the name tags are (§9.3). Rooms without a panel are unchanged.
+- A drag of the view that starts on a sign or a name tag moves the view and opens nothing, as one on the floor does. A
+  click on either leaves the focus where it was, so the hidden labels stay hidden from a screen reader.
+- The directory, the drawer's title and the panel's heading name the room beside its agent. So does Classic view's list
+  of agents, the only one on a phone. The tour names the War Room.
+- The names come from `ROOMS` alone, and `ROOM_PANELS` says which room opens which panel (`src/domain/roster.ts`).
+
+No route changes.
+
+---
+
 ## Appendix A: fixed copy
 
 These strings are DIRECTED (D-F-1, D-F-2, D-F-7, D-F-13). Each appears exactly once in `src/`.

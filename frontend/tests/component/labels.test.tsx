@@ -70,6 +70,64 @@ describe('the labels (§9.3)', () => {
     expect(container.querySelectorAll('[data-room] svg')).toHaveLength(1);
   });
 
+  it.each([
+    ['pipeline-room', 'pipeline'],
+    ['account-360', 'account'],
+    ['war-room', 'finance'],
+  ])(
+    'opens the panel of the %s on a click on its sign, outside the tab order',
+    async (id, agent) => {
+      const { container, onOpenAgent } = renderLabels();
+
+      const sign = container.querySelector<HTMLElement>(`button[data-room="${id}"]`)!;
+      expect(sign).toHaveAttribute('tabindex', '-1');
+      await userEvent.click(sign);
+      expect(onOpenAgent).toHaveBeenCalledExactlyOnceWith(agent);
+    },
+  );
+
+  it('leaves the sign of a room without a panel as plain text', () => {
+    const { container } = renderLabels();
+
+    expect(
+      [...container.querySelectorAll('button[data-room]')].map((sign) =>
+        sign.getAttribute('data-room'),
+      ),
+    ).toEqual(['pipeline-room', 'account-360', 'war-room']);
+  });
+
+  it.each([
+    ["a room's sign", 'button[data-room="war-room"]', 'finance'],
+    ['a name tag', '[data-agent-tag="csv_demo"]', 'csv_demo'],
+  ])('opens nothing when a drag of the view starts on %s', async (_, selector, agent) => {
+    const { container, onOpenAgent } = renderLabels();
+    const label = container.querySelector<HTMLElement>(selector)!;
+
+    // The label follows the view, so it is still under the pointer when the drag ends.
+    await userEvent.pointer([
+      { keys: '[MouseLeft>]', target: label, coords: { clientX: 100, clientY: 100 } },
+      { target: label, coords: { clientX: 160, clientY: 80 } },
+      { keys: '[/MouseLeft]', target: label, coords: { clientX: 160, clientY: 80 } },
+    ]);
+    expect(onOpenAgent).not.toHaveBeenCalled();
+
+    // A hand that shakes a little still clicks.
+    await userEvent.pointer([
+      { keys: '[MouseLeft>]', target: label, coords: { clientX: 160, clientY: 80 } },
+      { keys: '[/MouseLeft]', target: label, coords: { clientX: 163, clientY: 82 } },
+    ]);
+    expect(onOpenAgent).toHaveBeenCalledExactlyOnceWith(agent);
+  });
+
+  it('never takes the focus, which would show the hidden labels to a screen reader', async () => {
+    const { container } = renderLabels();
+
+    for (const selector of ['button[data-room="war-room"]', '[data-agent-tag="csv_demo"]']) {
+      await userEvent.click(container.querySelector<HTMLElement>(selector)!);
+      expect(container).not.toContainElement(document.activeElement as HTMLElement);
+    }
+  });
+
   it('tags every agent with its bulb glyph, and opens its panel or the inbox on a click', async () => {
     const { container, onOpenAgent, onOpenInbox } = renderLabels();
 

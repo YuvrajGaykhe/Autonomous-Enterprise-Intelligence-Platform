@@ -65,11 +65,36 @@ export function isLocked(room: Room): boolean {
   return room.opensWith !== null;
 }
 
+const ROOM_NAMES = Object.fromEntries(ROOMS.map((room) => [room.id, room.name])) as Readonly<
+  Record<RoomId, string>
+>;
+
+/** A room's name, as `ROOMS` has it. */
+export function roomName(id: RoomId): string {
+  return ROOM_NAMES[id];
+}
+
 /** ACCOUNT_AGENT's id. Its panel is the one whose address also names a customer. */
 export const ACCOUNT_AGENT_ID = 'account';
 
 /** FINANCE_AGENT's id. */
 export const FINANCE_AGENT_ID = 'finance';
+
+/**
+ * The rooms that open a panel by their name, each with the agent whose panel it is (spec §19,
+ * 2026-12-28): the room's sign opens it, and the room is named beside the agent.
+ */
+export const ROOM_PANELS: Readonly<Partial<Record<RoomId, string>>> = {
+  'pipeline-room': 'pipeline',
+  'account-360': ACCOUNT_AGENT_ID,
+  'war-room': FINANCE_AGENT_ID,
+};
+
+/** The name of the room that opens this agent's panel; null when no room does. */
+export function panelRoomName(agentId: string): string | null {
+  const room = ROOMS.find(({ id }) => ROOM_PANELS[id] === agentId);
+  return room?.name ?? null;
+}
 
 /**
  * The agents that joined after the office opened, by id, oldest first: each is welcomed once in
