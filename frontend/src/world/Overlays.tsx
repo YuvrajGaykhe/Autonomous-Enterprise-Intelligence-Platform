@@ -9,6 +9,7 @@
  */
 
 import { Lock } from 'lucide-react';
+import { useRef } from 'react';
 
 import { COPY, fill } from '@/copy';
 import type { Arrow } from '@/domain/director';
@@ -17,6 +18,7 @@ import { ROOMS, ROOM_PANELS, type Room } from '@/domain/roster';
 import { StatusBadge } from '@/office/StatusBadge';
 import type { WorldAgent } from '@/office/worldTypes';
 
+import { CLICK_SLOP } from './Hitboxes';
 import { bulbHeight } from './kit/characters';
 import { Label, type Anchor, type LabelLayer } from './LabelLayer';
 
@@ -101,8 +103,25 @@ export function WorldLabels({
   onOpenAgent: (agentId: string) => void;
   onOpenInbox: () => void;
 }) {
+  const pressed = useRef<{ x: number; y: number } | null>(null);
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+      // A label moves with the view, so a drag that starts on one also ends on it: not a click.
+      onPointerDown={(event) => {
+        pressed.current = { x: event.clientX, y: event.clientY };
+      }}
+      onClickCapture={(event) => {
+        const from = pressed.current;
+        pressed.current = null;
+        if (from === null) return;
+        const moved = Math.hypot(event.clientX - from.x, event.clientY - from.y);
+        if (moved > CLICK_SLOP) event.stopPropagation();
+      }}
+      // Focus inside a hidden subtree makes the browser show all of it to a screen reader.
+      onMouseDown={(event) => event.preventDefault()}
+    >
       {ROOMS.map((room) => (
         <Label key={room.id} layer={layer} id={`room:${room.id}`}>
           {room.opensWith === null ? (

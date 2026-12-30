@@ -2417,7 +2417,10 @@ sign and its table did nothing, and neither the staff directory, the panel nor t
 - The signs of the War Room, the Pipeline Room and Account 360, and the War Room's table, open that room's panel at the
   address it already has. The staff directory stays the keyboard and screen reader path, so the signs are outside the tab
   order, as the name tags are (§9.3). Rooms without a panel are unchanged.
-- The directory, the drawer's title and the panel's heading name the room beside its agent. The tour names the War Room.
+- A drag of the view that starts on a sign or a name tag moves the view and opens nothing, as one on the floor does. A
+  click on either leaves the focus where it was, so the hidden labels stay hidden from a screen reader.
+- The directory, the drawer's title and the panel's heading name the room beside its agent. So does Classic view's list
+  of agents, the only one on a phone. The tour names the War Room.
 - The names come from `ROOMS` alone, and `ROOM_PANELS` says which room opens which panel (`src/domain/roster.ts`).
 
 No route changes.

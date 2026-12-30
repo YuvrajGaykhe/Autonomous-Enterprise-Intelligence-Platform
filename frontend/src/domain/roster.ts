@@ -65,9 +65,13 @@ export function isLocked(room: Room): boolean {
   return room.opensWith !== null;
 }
 
+const ROOM_NAMES = Object.fromEntries(ROOMS.map((room) => [room.id, room.name])) as Readonly<
+  Record<RoomId, string>
+>;
+
 /** A room's name, as `ROOMS` has it. */
 export function roomName(id: RoomId): string {
-  return ROOMS.find((room) => room.id === id)?.name ?? id;
+  return ROOM_NAMES[id];
 }
 
 /** ACCOUNT_AGENT's id. Its panel is the one whose address also names a customer. */

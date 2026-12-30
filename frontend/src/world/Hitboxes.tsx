@@ -18,7 +18,7 @@ import { PIPELINE_SCREEN_ITEM } from './PipelineScreen';
 import { BOARD_ITEM } from './SignalsBoard';
 
 /** How far, in pixels, the pointer may move between press and release for a click. */
-const CLICK_SLOP = 5;
+export const CLICK_SLOP = 5;
 
 type Box = { at: [number, number, number]; size: [number, number, number] };
 

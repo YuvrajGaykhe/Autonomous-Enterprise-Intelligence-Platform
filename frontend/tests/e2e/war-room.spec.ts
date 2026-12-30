@@ -447,6 +447,30 @@ test.describe('the ways into the page (§8, §9 item 9)', () => {
     await expect(drawer.getByRole('article')).toHaveCount(1);
   });
 
+  test('not by a drag of the view that starts on the sign', async ({ page }) => {
+    const drawer = await openOffice(page, `${baseUrl()}/?as_of=${AS_OF}&still=1`);
+    const sign = page.locator('button[data-room="war-room"]');
+    const from = await sign.boundingBox();
+    if (from === null) throw new Error("the War Room's sign is not on screen");
+    const [x, y] = [from.x + from.width / 2, from.y + from.height / 2];
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 120, y - 60, { steps: 8 });
+    await page.mouse.up();
+    // The view moved with the pointer, and the sign with the view.
+    await expect.poll(async () => (await sign.boundingBox())?.x).toBeLessThan(from.x - 60);
+    await expect(page).toHaveURL(`${baseUrl()}/?as_of=${AS_OF}&still=1`);
+    await expect(drawer).toBeHidden();
+
+    // A click still opens the room, and closing it leaves the focus outside the hidden labels.
+    await sign.click();
+    await expect(drawer.getByRole('article')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+    await expect(page.locator('[aria-hidden="true"] :focus')).toHaveCount(0);
+  });
+
   test("from Classic view's agent list", async ({ page, request }) => {
     await page.goto(`${baseUrl()}/classic?as_of=${AS_OF}`);
     await page

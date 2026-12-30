@@ -156,11 +156,13 @@ test('answers with the situations of VS-04, and shows DEAL-001 in the War Room @
   request,
 }) => {
   // The one route that reads the War Room's tables: a site without them fails here.
-  const answer = await json<{ situations: { payload: { object_ref: string } }[] }>(
-    request,
-    '/api/v1/situations?as_of=2026-09-18&source_system=csv_demo',
-  );
-  expect(answer.situations.map((item) => item.payload.object_ref)).toContain('DEAL-001');
+  const answer = await json<{
+    situations: { payload: { object_ref: string }; decision_status: string }[];
+  }>(request, '/api/v1/situations?as_of=2026-09-18&source_system=csv_demo');
+  // Undecided, as a clean site leaves it.
+  expect(
+    answer.situations.map((item) => [item.payload.object_ref, item.decision_status]),
+  ).toContainEqual(['DEAL-001', 'PENDING']);
 
   await page.goto('/classic/agents/finance?as_of=2026-09-18');
   await expect(
